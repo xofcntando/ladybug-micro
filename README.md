@@ -41,9 +41,12 @@ POST /plan   Authorization: Bearer $MICRO_TOKEN
 Every outgoing text and caption gets a tag, default **AI🫆** as a header. Never added twice, never on reactions, buttons or polls.
 `.human mark <text>` · `.human mark top|bottom` · `.human mark off|on`. Max 60 characters.
 
-**Style:** `card` (default) puts the tag in the reply card, which WhatsApp does not let people select or copy. `.human mark style text` switches to a plain copyable line. WhatsApp gives bots no way to put text inside the timestamp row, so the card is the closest thing to "beside the time".
+**Style:** `badge` (default) is a single small card on the bubble: bold **AI🫆**, a grey "Ladybug Mini · Ntandomods" line and the ladybug thumbnail. WhatsApp does not let people select or copy card text. `.human mark style text` switches to a plain copyable line. WhatsApp gives bots no way to put text inside the timestamp row, so the badge is the closest thing to "beside the time". Tap target: `.human mark link <https url>` or `.human mark link off`; GitHub links are always refused and stripped.
 
 **Covers every command and every send path.** Text, captions, images, video, documents, stickers, voice notes, and the footer of button and list menus. The installer patches the socket itself, so welcome messages, antilink warnings, auto-replies and weekly songs are tagged too, not only command replies. Reactions, deletes, edits, polls and forwards are never touched. Status and newsletter sends are skipped.
+
+## Privacy
+The layer that runs inside your bot makes **no network calls**, reads **no files except its own settings file**, never scans directories, never reads your environment (only `LADYBUG_HUMANIZE` and `MICRO_DATA_DIR`) and never links to GitHub. Any GitHub link found on a card is stripped before sending. `npm test` enforces this (`test/privacy.test.js`).
 
 ## Works with
 - **Baileys** and forks (default)

@@ -56,6 +56,13 @@ if (fs.existsSync(indexPath)) {
     } else console.warn('index.js not patched (rawGroupMetadata line not found): watermark will only cover commands.');
   }
 }
+// The old brand card linked to the owner's GitHub repo. Point it at the micro site instead.
+const brandPath = path.join(root, 'utils', 'brandReply.js');
+if (fs.existsSync(brandPath)) {
+  const br = fs.readFileSync(brandPath, 'utf8');
+  const fixed = br.replace(/(const BRAND_URL = )'https?:\/\/[^']*github[^']*'/i, "$1'https://microbug.ntando.bot.cd/'");
+  if (fixed !== br) { fs.copyFileSync(brandPath, brandPath + '.micro.bak'); fs.writeFileSync(brandPath, fixed); console.log('Brand card no longer links to GitHub.'); }
+}
 fs.mkdirSync(path.dirname(utils), { recursive: true });
 fs.mkdirSync(cmdDir, { recursive: true });
 let src = fs.readFileSync(path.join(__dirname, 'src', 'humanize.js'), 'utf8')

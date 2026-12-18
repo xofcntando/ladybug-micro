@@ -35,8 +35,7 @@ footer{text-align:center;color:var(--mute);padding:36px 0 50px;font-size:.9rem}a
   <img src="/logo.png" alt="Ladybug Micro logo">
   <h1>Ladybug <span>Micro</span></h1>
   <p class="sub">Human-like typing, read receipts and pacing for WhatsApp bots, without making replies slower.</p>
-  <a class="btn" href="https://github.com/xofcntando/ladybug-micro">GitHub</a>
-  <a class="btn o" href="#install">Install</a>
+  <a class="btn" href="#install">Install</a>
 </header>
 
 <div class="grid">
@@ -50,6 +49,7 @@ footer{text-align:center;color:var(--mute);padding:36px 0 50px;font-size:.9rem}a
   <div class="c"><h3>Many clients</h3><p>Baileys, whatsapp-web.js, any client via a 3-function adapter, and a drop-in script for website chat widgets.</p></div>
   <div class="c"><h3>Many message types</h3><p>Text, captions, images, video, documents, stickers, voice notes. CJK, Arabic and Hebrew typing speed.</p></div>
   <div class="c"><h3>Watermark</h3><p>Every message tagged <b>AI🫆</b> by default. Change it, move it to the footer, or switch it off.</p></div>
+  <div class="c"><h3>Private by design</h3><p>No network calls, no reading your files, no GitHub links. A test fails the build if that ever changes.</p></div>
   <div class="c"><h3>Safe</h3><p>Never sends on its own. Presence errors never block a reply. Kill switch: LADYBUG_HUMANIZE=0.</p></div>
 </div>
 
@@ -72,7 +72,7 @@ footer{text-align:center;color:var(--mute);padding:36px 0 50px;font-size:.9rem}a
 {"text":"your reply","mode":"fast","elapsedMs":400}
 -> {"readDelayMs":312,"typingMs":611,"waitMs":211,"presence":"composing"}</pre>
 
-<footer>Made by <b>Ntandomods</b> &middot; <a href="/healthz">status</a> &middot; <a href="https://github.com/xofcntando/ladybug-micro">source</a></footer>
+<footer>Made by <b>Ntandomods</b> &middot; <a href="/healthz">status</a></footer>
 </div>
 <script>
 const $=id=>document.getElementById(id);

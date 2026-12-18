@@ -43,7 +43,8 @@ const DEFAULTS = {
   dedupe: true,        // drop duplicate deliveries of the same message id
   limit: 6,            // max commands per sender per 10 s (0 = off)
   watermark: 'AI\u{1FAC6}', // tag added to every outgoing text/caption ('' = off)
-  markStyle: 'card',    // 'card' = tag in the reply card (cannot be selected or copied), 'text' = plain line
+  link: 'https://microbug.ntando.bot.cd/', // tap target of the badge; '' = no link. Never a GitHub URL.
+  markStyle: 'badge',    // 'card' = tag in the reply card (cannot be selected or copied), 'text' = plain line
   markPos: 'top',       // 'top' (header) or 'bottom' (footer)
   quiet: null,         // { from: 'HH:MM', to: 'HH:MM' } -> natural pacing at night
 };
@@ -123,9 +124,21 @@ function typingTarget(text, mode = load().mode, jitter = rand(0.8, 1.2)) {
  *  - reactions, deletes, edits, polls, forwards and raw interactive messages are left alone
  * Idempotent: running it twice never double-marks.
  */
+const THUMB = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/7QBQUGhvdG9zaG9wIDMuMAA4QklNBAQAAAAAABgcAm4AE01hZGUgd2l0aCBHb29nbGUgQUk4QklNBCUAAAAAABDIs4lltEU3qRin51mYyOP2/+EDAWh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC8APHg6eG1wbWV0YSB4bWxuczp4PSJhZG9iZTpuczptZXRhLyIgeDp4bXB0az0iQWRvYmUgWE1QIENvcmUgNy4wLWMwMDAiPgo8cmRmOlJERiB4bWxuczpyZGY9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkvMDIvMjItcmRmLXN5bnRheC1ucyMiIHhtbG5zOnhtcD0iaHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wLyIgeG1sbnM6ZGM9Imh0dHA6Ly9wdXJsLm9yZy9kYy9lbGVtZW50cy8xLjEvIiB4bWxuczpleGlmPSJodHRwOi8vbnMuYWRvYmUuY29tL2V4aWYvMS4wLyIgeG1sbnM6eG1sPSJodHRwOi8vd3d3LnczLm9yZy9YTUwvMTk5OC9uYW1lc3BhY2UiIHhtbG5zOklwdGM0eG1wRXh0PSJodHRwOi8vaXB0Yy5vcmcvc3RkL0lwdGM0eG1wRXh0LzIwMDgtMDItMjkvIiB4bWxuczpwaG90b3Nob3A9Imh0dHA6Ly9ucy5hZG9iZS5jb20vcGhvdG9zaG9wLzEuMC8iPgogIDxyZGY6RGVzY3JpcHRpb24gcmRmOmFib3V0PSIiIElwdGM0eG1wRXh0OkRpZ2l0YWxTb3VyY2VGaWxlVHlwZT0iaHR0cDovL2N2LmlwdGMub3JnL25ld3Njb2Rlcy9kaWdpdGFsc291cmNldHlwZS90cmFpbmVkQWxnb3JpdGhtaWNNZWRpYSIgSXB0YzR4bXBFeHQ6RGlnaXRhbFNvdXJjZVR5cGU9Imh0dHA6Ly9jdi5pcHRjLm9yZy9uZXdzY29kZXMvZGlnaXRhbHNvdXJjZXR5cGUvdHJhaW5lZEFsZ29yaXRobWljTWVkaWEiIHBob3Rvc2hvcDpDcmVkaXQ9Ik1hZGUgd2l0aCBHb29nbGUgQUkiLz4KPC9yZGY6UkRGPgo8L3g6eG1wbWV0YT4K/9sAQwAJBgcIBwYJCAcICgoJCw0WDw0MDA0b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', 'base64');
 const NEVER_MARK = ['react', 'delete', 'edit', 'poll', 'forward', 'interactiveMessage', 'disappearingMessagesInChat', 'groupInvite'];
 const MEDIA_KEYS = ['image', 'video', 'document', 'audio', 'sticker'];
+const GITHUB = /github(usercontent|assets)?\.com|git\.io/i;
+/** Badges must never point at GitHub: strip those links from any externalAdReply. */
+function scrubLinks(content) {
+  const ad = content && content.contextInfo && content.contextInfo.externalAdReply;
+  if (!ad || !(GITHUB.test(ad.sourceUrl || '') || GITHUB.test(ad.mediaUrl || ''))) return content;
+  const clean = { ...ad };
+  for (const k of ['sourceUrl', 'mediaUrl']) if (GITHUB.test(clean[k] || '')) delete clean[k];
+  return { ...content, contextInfo: { ...content.contextInfo, externalAdReply: clean } };
+}
+
 function applyWatermark(content, cfg = load()) {
+  if (content && typeof content === 'object') content = scrubLinks(content);
   const mark = String(cfg.watermark || '').trim().slice(0, 60);
   if (!mark || !content || typeof content !== 'object') return content;
   if (NEVER_MARK.some((k) => k in content)) return content;
@@ -141,12 +154,25 @@ function applyWatermark(content, cfg = load()) {
   const hasMedia = MEDIA_KEYS.some((k) => k in content);
   if (!hasText && !hasMedia) return content;
 
-  if (cfg.markStyle === 'card') {
-    // WhatsApp renders contextInfo.externalAdReply as a card, not selectable text. It sits on the
-    // bubble, not in the timestamp row (the protocol gives bots no way to write beside the time).
+  if (cfg.markStyle === 'badge' || cfg.markStyle === 'card') {
+    // Badge style: ONE small card on the bubble. Bold title = the tag, grey line = who sent it,
+    // ladybug thumbnail on the left. contextInfo.externalAdReply is a card, not text, so it cannot
+    // be selected or copied. It sits on the bubble, not in the timestamp row (the protocol gives
+    // bots no way to write beside the time).
     const ci = content.contextInfo || {};
     const old = ci.externalAdReply;
-    const card = old ? { ...old, body: mark } : { title: mark, mediaType: 1, showAdAttribution: false, renderLargerThumbnail: false };
+    if (old && old.title === mark) return content; // already marked
+    const sub = old ? [old.title, old.body].filter(Boolean).join(' \u00b7 ') : 'Ladybug Mini \u00b7 Ntandomods';
+    const card = {
+      ...(old || {}),
+      title: mark,
+      body: sub.slice(0, 80),
+      mediaType: 1,
+      thumbnail: (old && old.thumbnail) || THUMB,
+      showAdAttribution: false,
+      renderLargerThumbnail: false,
+    };
+    if (cfg.link) { card.sourceUrl = cfg.link; card.mediaUrl = cfg.link; }
     return { ...content, contextInfo: { ...ci, externalAdReply: card } };
   }
 
@@ -369,6 +395,7 @@ module.exports = {
   typingTarget,
   presenceFor,
   applyWatermark,
+  scrubLinks,
   markSocket,
   onIncoming,
   getStats,

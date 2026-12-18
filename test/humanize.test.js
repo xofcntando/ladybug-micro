@@ -13,20 +13,33 @@ assert.strictEqual(h.presenceFor({ audio: {}, ptt: true }), 'recording');
 
 // watermark
 const W = { watermark: 'AI\u{1FAC6}', markPos: 'top', markStyle: 'text' };
-const card = h.applyWatermark({ text: 'hi' }, { watermark: 'AI\u{1FAC6}', markStyle: 'card' });
+const card = h.applyWatermark({ text: 'hi' }, { watermark: 'AI\u{1FAC6}', markStyle: 'badge' });
 assert.strictEqual(card.text, 'hi');
 assert.strictEqual(card.contextInfo.externalAdReply.title, 'AI\u{1FAC6}');
-const card2 = h.applyWatermark({ text: 'hi', contextInfo: { externalAdReply: { title: 'Brand', body: 'x' } } }, { watermark: 'AI\u{1FAC6}', markStyle: 'card' });
-assert.strictEqual(card2.contextInfo.externalAdReply.body, 'AI\u{1FAC6}');
-assert.strictEqual(card2.contextInfo.externalAdReply.title, 'Brand');
+const card2 = h.applyWatermark({ text: 'hi', contextInfo: { externalAdReply: { title: 'Brand', body: 'x' } } }, { watermark: 'AI\u{1FAC6}', markStyle: 'badge' });
+assert.strictEqual(card2.contextInfo.externalAdReply.title, 'AI\u{1FAC6}');
+assert.strictEqual(card2.contextInfo.externalAdReply.body, 'Brand \u00b7 x');
 assert.strictEqual(h.applyWatermark({ text: 'hi' }, W).text, 'AI\u{1FAC6}\nhi');
 assert.strictEqual(h.applyWatermark({ text: 'hi' }, { ...W, markPos: 'bottom' }).text, 'hi\n\nAI\u{1FAC6}');
 assert.strictEqual(h.applyWatermark({ text: 'AI\u{1FAC6}\nhi' }, W).text, 'AI\u{1FAC6}\nhi');
 assert.strictEqual(h.applyWatermark({ caption: 'pic', image: {} }, W).caption, 'AI\u{1FAC6}\npic');
 assert.deepStrictEqual(h.applyWatermark({ react: { text: 'x' } }, W), { react: { text: 'x' } });
 assert.deepStrictEqual(h.applyWatermark({ text: 'hi' }, { watermark: '' }), { text: 'hi' });
+// badge style: one card, thumbnail, no GitHub
+{
+  const cc = { watermark: 'AI\u{1FAC6}', markStyle: 'badge', link: 'https://microbug.ntando.bot.cd/' };
+  const x = h.applyWatermark({ text: 'a' }, cc).contextInfo.externalAdReply;
+  assert.strictEqual(x.title, 'AI\u{1FAC6}'); assert.ok(x.thumbnail.length > 500); assert.strictEqual(x.sourceUrl, cc.link);
+  const gh = { text: 'a', contextInfo: { externalAdReply: { title: 'Ntandomods', body: 'Ladybug Mini', sourceUrl: 'https://github.com/x/y', mediaUrl: 'https://github.com/x/y' } } };
+  const y = h.applyWatermark(gh, cc).contextInfo.externalAdReply;
+  assert.strictEqual(y.title, 'AI\u{1FAC6}'); assert.strictEqual(y.body, 'Ntandomods \u00b7 Ladybug Mini');
+  assert.ok(!/github/.test(JSON.stringify({ ...y, thumbnail: 0 })));
+  assert.strictEqual(h.applyWatermark(h.applyWatermark(gh, cc), cc).contextInfo.externalAdReply.body, 'Ntandomods \u00b7 Ladybug Mini');
+  assert.ok(!h.applyWatermark(gh, { watermark: '' }).contextInfo.externalAdReply.sourceUrl); // scrubbed even when off
+  assert.ok(!h.applyWatermark({ text: 'a' }, { ...cc, link: '' }).contextInfo.externalAdReply.sourceUrl);
+}
 // every payload type
-const C = { watermark: 'AI\u{1FAC6}', markStyle: 'card' };
+const C = { watermark: 'AI\u{1FAC6}', markStyle: 'badge' };
 const T = { watermark: 'AI\u{1FAC6}', markStyle: 'text', markPos: 'top' };
 assert.ok(h.applyWatermark({ image: { url: 'x' } }, C).contextInfo.externalAdReply.title === 'AI\u{1FAC6}');
 assert.ok(h.applyWatermark({ sticker: {} }, C).contextInfo);
