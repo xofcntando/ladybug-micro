@@ -27,7 +27,7 @@
       o = o || {}; var d = dots(); container.appendChild(d);
       return new Promise(function (ok) {
         setTimeout(function () {
-          d.remove(); var m = document.createElement('div'); m.className = 'lbm-msg'; m.textContent = text;
+          d.remove(); var m = document.createElement('div'); m.className = 'lbm-msg'; m.textContent = (o.watermark ? o.watermark + '\n' : '') + text; m.style.whiteSpace = 'pre-wrap';
           container.appendChild(m); ok(m);
         }, delay(text, o.mode, o.elapsedMs));
       });

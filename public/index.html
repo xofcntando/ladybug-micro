@@ -49,6 +49,7 @@ footer{text-align:center;color:var(--mute);padding:36px 0 50px;font-size:.9rem}a
   <div class="c"><h3>Live stats</h3><p><code>.human stats</code> or <code>GET /stats</code>: handled, duplicates, wait saved.</p></div>
   <div class="c"><h3>Many clients</h3><p>Baileys, whatsapp-web.js, any client via a 3-function adapter, and a drop-in script for website chat widgets.</p></div>
   <div class="c"><h3>Many message types</h3><p>Text, captions, images, video, documents, stickers, voice notes. CJK, Arabic and Hebrew typing speed.</p></div>
+  <div class="c"><h3>Watermark</h3><p>Every message tagged <b>AI🫆</b> by default. Change it, move it to the footer, or switch it off.</p></div>
   <div class="c"><h3>Safe</h3><p>Never sends on its own. Presence errors never block a reply. Kill switch: LADYBUG_HUMANIZE=0.</p></div>
 </div>
 
@@ -78,7 +79,7 @@ const $=id=>document.getElementById(id);
 $('go').onclick=()=>{const t=$('t').value,m=$('m').value;
  const typingMs=Math.round(Math.min(m==='fast'?1200:6000,Math.max(m==='fast'?250:700,t.length/(m==='fast'?45:14)*1000)));
  $('out').innerHTML='<span class="dots"><span>●</span><span>●</span><span>●</span></span> typing for '+typingMs+' ms';
- setTimeout(()=>{$('out').textContent='✅ Sent: '+t},typingMs)};
+ setTimeout(()=>{$('out').textContent='✅ Sent: AI\u{1FAC6} / '+t},typingMs)};
 </script>
 </body>
 </html>

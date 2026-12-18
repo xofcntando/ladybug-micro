@@ -9,7 +9,7 @@ module.exports = {
   aliases: ['humanmode', 'micro'],
   category: 'owner',
   description: 'Human-like typing, read receipts and pacing (owner only)',
-  usage: '.human <on|off|fast|natural|read|typing|dedupe on/off|limit N|quiet 23:00 06:00|quiet off|stats>',
+  usage: '.human <on|off|fast|natural|read|typing|dedupe on/off|limit N|quiet 23:00 06:00|quiet off|mark <text>|mark on/off|mark top/bottom|stats>',
   ownerOnly: true,
 
   async execute(sock, msg, args, extra) {
@@ -24,6 +24,9 @@ module.exports = {
     else if (a === 'limit' && /^\d+$/.test(b)) h.save({ limit: Math.min(60, Number(b)) });
     else if (a === 'quiet' && b === 'off') h.save({ quiet: null });
     else if (a === 'quiet' && /^\d{1,2}:\d{2}$/.test(b) && /^\d{1,2}:\d{2}$/.test(args[2] || '')) h.save({ quiet: { from: b, to: args[2] } });
+    else if (a === 'mark' && (b === 'off' || b === 'on')) h.save({ watermark: b === 'off' ? '' : (h.settings().watermark || h.DEFAULTS.watermark) });
+    else if (a === 'mark' && (b === 'top' || b === 'bottom')) h.save({ markPos: b });
+    else if (a === 'mark' && args.length > 1) h.save({ watermark: args.slice(1).join(' ').slice(0, 60) });
     else if (a === 'stats') {
       const t = h.getStats();
       return extra.reply(`\ud83d\udcca *Ladybug Micro stats*\n\nHandled: *${t.handled}*\nDuplicates dropped: *${t.duplicates}*\nRate-limited: *${t.limited}*\nAvg typing wait: *${t.avgTypingMs} ms*\nWait saved by overlap: *${Math.round(t.savedMs / 1000)} s*\nRead receipts: *${t.reads}*`);
@@ -40,6 +43,7 @@ module.exports = {
       `Typing indicator: *${s.typing ? 'on' : 'off'}*\n` +
       `Duplicate guard: *${s.dedupe ? 'on' : 'off'}*\n` +
       `Flood limit: *${s.limit ? s.limit + ' cmds / 10 s' : 'off'}*\n` +
+      `Watermark: *${s.watermark ? s.watermark + ' (' + s.markPos + ')' : 'off'}*\n` +
       `Quiet hours: *${s.quiet ? s.quiet.from + ' - ' + s.quiet.to : 'off'}*\n\n` +
       `fast = replies never wait more than ~1.2 s\nnatural = longer, length-based typing time`
     );

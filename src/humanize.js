@@ -42,6 +42,8 @@ const DEFAULTS = {
   enabled: true, mode: 'fast', read: true, typing: true,
   dedupe: true,        // drop duplicate deliveries of the same message id
   limit: 6,            // max commands per sender per 10 s (0 = off)
+  watermark: 'AI\u{1FAC6}', // tag added to every outgoing text/caption ('' = off)
+  markPos: 'top',       // 'top' (header) or 'bottom' (footer)
   quiet: null,         // { from: 'HH:MM', to: 'HH:MM' } -> natural pacing at night
 };
 
@@ -109,6 +111,21 @@ function typingTarget(text, mode = load().mode, jitter = rand(0.8, 1.2)) {
   const wide = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u0590-\u06ff]/.test(str) ? 0.5 : 1;
   const raw = (str.length / (p.cps * wide)) * 1000 * jitter;
   return Math.round(Math.min(p.maxType, Math.max(p.minType, raw)));
+}
+
+
+/** Add the watermark to a text/caption payload. Idempotent; skips interactive payloads. */
+const SKIP_MARK = ['react', 'delete', 'edit', 'poll', 'forward', 'buttons', 'templateButtons', 'interactiveButtons', 'sections', 'listMessage', 'interactiveMessage'];
+function applyWatermark(content, cfg = load()) {
+  const mark = String(cfg.watermark || '').trim().slice(0, 60);
+  if (!mark || !content || typeof content !== 'object') return content;
+  if (SKIP_MARK.some((k) => k in content)) return content;
+  const key = typeof content.text === 'string' && content.text.trim() ? 'text'
+    : typeof content.caption === 'string' && content.caption.trim() ? 'caption' : null;
+  if (!key) return content;
+  const body = content[key];
+  if (body.startsWith(mark) || body.endsWith(mark)) return content;
+  return { ...content, [key]: cfg.markPos === 'bottom' ? `${body}\n\n${mark}` : `${mark}\n${body}` };
 }
 
 /** What the bot would "be doing" for this payload: composing, recording or nothing. */
@@ -250,6 +267,7 @@ function humanizeSocket(sock) {
   proxy.sendMessage = async (jid, content, options) => {
     if (!isEnabled() || isSystemJid(jid)) return sock.sendMessage(jid, content, options);
     const cfg = load();
+    content = applyWatermark(content, cfg);
     const kind = cfg.typing ? presenceFor(content) : null;
     if (!kind) return sock.sendMessage(jid, content, options);
 
@@ -299,6 +317,7 @@ module.exports = {
   readDelay,
   typingTarget,
   presenceFor,
+  applyWatermark,
   onIncoming,
   getStats,
   isDuplicate,

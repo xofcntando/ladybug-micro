@@ -11,6 +11,14 @@ assert.strictEqual(h.presenceFor({ react: {} }), null);
 assert.strictEqual(h.presenceFor({ text: 'a' }), 'composing');
 assert.strictEqual(h.presenceFor({ audio: {}, ptt: true }), 'recording');
 
+// watermark
+const W = { watermark: 'AI\u{1FAC6}', markPos: 'top' };
+assert.strictEqual(h.applyWatermark({ text: 'hi' }, W).text, 'AI\u{1FAC6}\nhi');
+assert.strictEqual(h.applyWatermark({ text: 'hi' }, { ...W, markPos: 'bottom' }).text, 'hi\n\nAI\u{1FAC6}');
+assert.strictEqual(h.applyWatermark({ text: 'AI\u{1FAC6}\nhi' }, W).text, 'AI\u{1FAC6}\nhi');
+assert.strictEqual(h.applyWatermark({ caption: 'pic', image: {} }, W).caption, 'AI\u{1FAC6}\npic');
+assert.deepStrictEqual(h.applyWatermark({ react: { text: 'x' } }, W), { react: { text: 'x' } });
+assert.deepStrictEqual(h.applyWatermark({ text: 'hi' }, { watermark: '' }), { text: 'hi' });
 // new features
 h._reset();
 assert.strictEqual(h.isDuplicate('abc'), false);
@@ -64,6 +72,12 @@ h._reset();
   assert.strictEqual(h.onIncoming(sock, m('d3'), { sender: 's' }), false);
   assert.strictEqual(h.onIncoming(sock, m('d4'), { sender: 's', isOwner: true }), true);
   assert.ok(h.getStats().duplicates >= 1 && h.getStats().limited >= 1);
+
+  // watermark lands on the wire
+  sent.length = 0;
+  h.save({ watermark: 'AI\u{1FAC6}', markPos: 'top', limit: 0 });
+  await hs.sendMessage('9@s.whatsapp.net', { text: 'ping' });
+  assert.strictEqual(sent[0].text, 'AI\u{1FAC6}\nping');
 
   // kill switch
   process.env.LADYBUG_HUMANIZE = '0';
