@@ -42,7 +42,8 @@ const DEFAULTS = {
   enabled: true, mode: 'fast', read: true, typing: true,
   dedupe: true,        // drop duplicate deliveries of the same message id
   limit: 6,            // max commands per sender per 10 s (0 = off)
-  watermark: 'AI\u{1FAC6}', // tag added to every outgoing text/caption ('' = off)
+  watermark: 'AI \u{1FAC6} LADYBUG MINI', // tag added to every outgoing text/caption ('' = off)
+  markFont: 'smallcaps', // smallcaps | bold | mono | italic | plain
   link: 'https://microbug.ntando.bot.cd/', // tap target of the badge; '' = no link. Never a GitHub URL.
   markStyle: 'badge',    // 'card' = tag in the reply card (cannot be selected or copied), 'text' = plain line
   markPos: 'top',       // 'top' (header) or 'bottom' (footer)
@@ -125,8 +126,28 @@ function typingTarget(text, mode = load().mode, jitter = rand(0.8, 1.2)) {
  * Idempotent: running it twice never double-marks.
  */
 const THUMB = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/7QBQUGhvdG9zaG9wIDMuMAA4QklNBAQAAAAAABgcAm4AE01hZGUgd2l0aCBHb29nbGUgQUk4QklNBCUAAAAAABDIs4lltEU3qRin51mYyOP2/+EDAWh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC8APHg6eG1wbWV0YSB4bWxuczp4PSJhZG9iZTpuczptZXRhLyIgeDp4bXB0az0iQWRvYmUgWE1QIENvcmUgNy4wLWMwMDAiPgo8cmRmOlJERiB4bWxuczpyZGY9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkvMDIvMjItcmRmLXN5bnRheC1ucyMiIHhtbG5zOnhtcD0iaHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wLyIgeG1sbnM6ZGM9Imh0dHA6Ly9wdXJsLm9yZy9kYy9lbGVtZW50cy8xLjEvIiB4bWxuczpleGlmPSJodHRwOi8vbnMuYWRvYmUuY29tL2V4aWYvMS4wLyIgeG1sbnM6eG1sPSJodHRwOi8vd3d3LnczLm9yZy9YTUwvMTk5OC9uYW1lc3BhY2UiIHhtbG5zOklwdGM0eG1wRXh0PSJodHRwOi8vaXB0Yy5vcmcvc3RkL0lwdGM0eG1wRXh0LzIwMDgtMDItMjkvIiB4bWxuczpwaG90b3Nob3A9Imh0dHA6Ly9ucy5hZG9iZS5jb20vcGhvdG9zaG9wLzEuMC8iPgogIDxyZGY6RGVzY3JpcHRpb24gcmRmOmFib3V0PSIiIElwdGM0eG1wRXh0OkRpZ2l0YWxTb3VyY2VGaWxlVHlwZT0iaHR0cDovL2N2LmlwdGMub3JnL25ld3Njb2Rlcy9kaWdpdGFsc291cmNldHlwZS90cmFpbmVkQWxnb3JpdGhtaWNNZWRpYSIgSXB0YzR4bXBFeHQ6RGlnaXRhbFNvdXJjZVR5cGU9Imh0dHA6Ly9jdi5pcHRjLm9yZy9uZXdzY29kZXMvZGlnaXRhbHNvdXJjZXR5cGUvdHJhaW5lZEFsZ29yaXRobWljTWVkaWEiIHBob3Rvc2hvcDpDcmVkaXQ9Ik1hZGUgd2l0aCBHb29nbGUgQUkiLz4KPC9yZGY6UkRGPgo8L3g6eG1wbWV0YT4K/9sAQwAJBgcIBwYJCAcICgoJCw0WDw0MDA0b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', 'base64');
-const NEVER_MARK = ['react', 'delete', 'edit', 'poll', 'forward', 'interactiveMessage', 'disappearingMessagesInChat', 'groupInvite'];
+const NEVER_MARK = ['react', 'delete', 'poll', 'forward', 'interactiveMessage', 'disappearingMessagesInChat', 'groupInvite'];
 const MEDIA_KEYS = ['image', 'video', 'document', 'audio', 'sticker'];
+// ---- tag fonts: letters are swapped for Unicode look-alikes, emoji and symbols are untouched ----
+const SMALLCAPS = { a: '\u1d00', b: '\u0299', c: '\u1d04', d: '\u1d05', e: '\u1d07', f: '\ua730', g: '\u0262', h: '\u029c', i: '\u026a', j: '\u1d0a', k: '\u1d0b', l: '\u029f', m: '\u1d0d', n: '\u0274', o: '\u1d0f', p: '\u1d18', q: '\u01eb', r: '\u0280', s: '\ua731', t: '\u1d1b', u: '\u1d1c', v: '\u1d20', w: '\u1d21', x: 'x', y: '\u028f', z: '\u1d22' };
+const MATH = { bold: [0x1d5d4, 0x1d5ee], mono: [0x1d670, 0x1d68a], italic: [0x1d63c, 0x1d656] };
+function styleText(str, font) {
+  const text = String(str || '');
+  if (!font || font === 'plain') return text;
+  let out = '';
+  for (const ch of text) {
+    const lower = ch.toLowerCase();
+    if (font === 'smallcaps') { out += /[a-z]/.test(lower) ? SMALLCAPS[lower] : ch; continue; }
+    const base = MATH[font];
+    if (!base) { out += ch; continue; }
+    const c = ch.codePointAt(0);
+    if (c >= 65 && c <= 90) out += String.fromCodePoint(base[0] + c - 65);
+    else if (c >= 97 && c <= 122) out += String.fromCodePoint(base[1] + c - 97);
+    else out += ch;
+  }
+  return out;
+}
+
 const GITHUB = /github(usercontent|assets)?\.com|git\.io/i;
 /** Badges must never point at GitHub: strip those links from any externalAdReply. */
 function scrubLinks(content) {
@@ -139,7 +160,7 @@ function scrubLinks(content) {
 
 function applyWatermark(content, cfg = load()) {
   if (content && typeof content === 'object') content = scrubLinks(content);
-  const mark = String(cfg.watermark || '').trim().slice(0, 60);
+  const mark = styleText(String(cfg.watermark || '').trim().slice(0, 60), cfg.markFont);
   if (!mark || !content || typeof content !== 'object') return content;
   if (NEVER_MARK.some((k) => k in content)) return content;
 
@@ -395,6 +416,7 @@ module.exports = {
   typingTarget,
   presenceFor,
   applyWatermark,
+  styleText,
   scrubLinks,
   markSocket,
   onIncoming,

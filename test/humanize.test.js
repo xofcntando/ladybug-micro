@@ -12,7 +12,7 @@ assert.strictEqual(h.presenceFor({ text: 'a' }), 'composing');
 assert.strictEqual(h.presenceFor({ audio: {}, ptt: true }), 'recording');
 
 // watermark
-const W = { watermark: 'AI\u{1FAC6}', markPos: 'top', markStyle: 'text' };
+const W = { watermark: 'AI\u{1FAC6}', markPos: 'top', markStyle: 'text', markFont: 'plain' };
 const card = h.applyWatermark({ text: 'hi' }, { watermark: 'AI\u{1FAC6}', markStyle: 'badge' });
 assert.strictEqual(card.text, 'hi');
 assert.strictEqual(card.contextInfo.externalAdReply.title, 'AI\u{1FAC6}');
@@ -38,9 +38,19 @@ assert.deepStrictEqual(h.applyWatermark({ text: 'hi' }, { watermark: '' }), { te
   assert.ok(!h.applyWatermark(gh, { watermark: '' }).contextInfo.externalAdReply.sourceUrl); // scrubbed even when off
   assert.ok(!h.applyWatermark({ text: 'a' }, { ...cc, link: '' }).contextInfo.externalAdReply.sourceUrl);
 }
+// fonts + edits
+assert.strictEqual(h.styleText('AI x', 'smallcaps'), '\u1d00\u026a x');
+assert.strictEqual(h.styleText('Ai', 'bold'), '\u{1D5D4}\u{1D5F6}');
+assert.strictEqual(h.styleText('AI\u{1FAC6}', 'plain'), 'AI\u{1FAC6}');
+{
+  const E = { watermark: 'AI \u{1FAC6} LADYBUG', markFont: 'smallcaps', markStyle: 'badge', link: '' };
+  const ed = h.applyWatermark({ text: 'Pong', edit: { id: '1' } }, E);
+  assert.ok(ed.edit && ed.contextInfo.externalAdReply.title.startsWith('\u1d00\u026a'));
+  assert.strictEqual(h.applyWatermark(ed, E), ed);
+}
 // every payload type
 const C = { watermark: 'AI\u{1FAC6}', markStyle: 'badge' };
-const T = { watermark: 'AI\u{1FAC6}', markStyle: 'text', markPos: 'top' };
+const T = { watermark: 'AI\u{1FAC6}', markStyle: 'text', markFont: 'plain', markPos: 'top' };
 assert.ok(h.applyWatermark({ image: { url: 'x' } }, C).contextInfo.externalAdReply.title === 'AI\u{1FAC6}');
 assert.ok(h.applyWatermark({ sticker: {} }, C).contextInfo);
 assert.ok(h.applyWatermark({ audio: {}, ptt: true }, C).contextInfo);
@@ -53,7 +63,7 @@ assert.ok(!h.applyWatermark({ poll: {} }, C).contextInfo);
 { // markSocket covers raw sends from any code path
   const got = [];
   const raw = { sendMessage: async (j, c) => got.push(c) };
-  h.save({ watermark: 'AI\u{1FAC6}', markStyle: 'text', markPos: 'top', enabled: true });
+  h.save({ watermark: 'AI\u{1FAC6}', markStyle: 'text', markFont: 'plain', markPos: 'top', enabled: true });
   h.markSocket(raw); h.markSocket(raw);
   raw.sendMessage('1@s.whatsapp.net', { text: 'welcome' });
   raw.sendMessage('status@broadcast', { text: 'skip' });
@@ -117,7 +127,7 @@ h._reset();
 
   // watermark lands on the wire
   sent.length = 0;
-  h.save({ watermark: 'AI\u{1FAC6}', markPos: 'top', markStyle: 'text', limit: 0 });
+  h.save({ watermark: 'AI\u{1FAC6}', markPos: 'top', markStyle: 'text', markFont: 'plain', limit: 0 });
   await hs.sendMessage('9@s.whatsapp.net', { text: 'ping' });
   assert.strictEqual(sent[0].text, 'AI\u{1FAC6}\nping');
 
