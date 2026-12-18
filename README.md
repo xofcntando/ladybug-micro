@@ -7,7 +7,7 @@
 A tiny, zero-dependency layer that makes a WhatsApp bot feel human **without making it slower**.
 
 - Read receipt after a short jittered pause
-- "typing..." / "recording..." shown **while the command runs**
+- "typing..." shown **while the command runs** (no auditory/recording presence)
 - Typing time is topped up only by the remainder: slow commands get **zero** extra delay
 - Per-chat ordering with a small gap between bursts
 - **Duplicate guard:** the same message delivered twice runs once
@@ -60,16 +60,25 @@ Bots installed with v1.0 or v1.1 have no loader yet, so they need the installer 
 Keep the signing key safe. If it leaks, publish a new keypair (`keys/update.pub`) and re-run the installer on bots, since the public key is baked in.
 
 ## Service presets (v1.1): personal bots, small businesses, banks
-`.human preset personal|business|regulated` (owner only)
+`.human preset advanced|personal|business|regulated` (owner only)
 
-| | personal | business | regulated (bank, lender, insurer) |
-|---|---|---|---|
-| Pacing | fast | natural | natural |
-| Flood limit | 6 | 8 | 5 (locked to 1-10) |
-| Duplicate guard | on | on, locked | on, locked |
-| Audit trail | off | on | on, locked |
-| AI disclosure tag | owner's choice | owner's choice | plain-text tag, cannot be removed |
-| Pacing can be turned off | yes | yes | no |
+### v1.3 — `advanced` preset (default) and no auditory presence
+`advanced` is the default preset. It turns on the full feature set: natural pacing,
+flood limit 10, duplicate guard, read receipts, typing, audit trail, quiet hours
+(23:00-06:00) and the badge/smallcaps watermark.
+
+Auditory presence is **removed**: voice notes and audio files never trigger a
+"recording..." indicator. `presenceFor()` returns `null` for any audio payload and
+the whatsapp-web.js adapter no longer calls `sendStateRecording()`.
+
+| | advanced | personal | business | regulated (bank, lender, insurer) |
+|---|---|---|---|---|
+| Pacing | natural | fast | natural | natural |
+| Flood limit | 10 | 6 | 8 | 5 (locked to 1-10) |
+| Duplicate guard | on | on | on, locked | on, locked |
+| Audit trail | on | off | on | on, locked |
+| AI disclosure tag | owner's choice | owner's choice | owner's choice | plain-text tag, cannot be removed |
+| Pacing can be turned off | yes | yes | yes | no |
 
 Locks are enforced when saving **and** when loading, so editing `database/humanize.json` by hand cannot weaken the regulated preset. Only the `LADYBUG_HUMANIZE=0` kill switch (remove the layer entirely) and `--uninstall` bypass it.
 
@@ -98,7 +107,7 @@ The layer that runs inside your bot makes **no network calls**, reads **no files
 - **whatsapp-web.js** (`wrap(client)` auto-detects it)
 - **Any other client** via `wrap({}, 'generic', { sendText, setTyping, markRead })`
 - **Website chat widgets**: `<script src="https://YOUR-SERVICE.onrender.com/micro-widget.js"></script>` then `LadybugMicro.reply(box, text, {mode:'fast'})`
-- Text, captions, images, video, documents, stickers, voice notes (recording), CJK/Arabic/Hebrew typing speed
+- Text, captions, images, video, documents, stickers, voice notes (no presence), CJK/Arabic/Hebrew typing speed
 
 ```js
 const { wrap } = require('./src/adapters');

@@ -30,7 +30,7 @@ function wwebjs(client) {
     sendPresenceUpdate: async (type, jid) => {
       const chat = await client.getChatById(jid);
       if (type === 'composing') return chat.sendStateTyping();
-      if (type === 'recording') return chat.sendStateRecording();
+      // Auditory presence removed: never send a recording state.
       return chat.clearState();
     },
     readMessages: async (keys) => {

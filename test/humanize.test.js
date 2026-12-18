@@ -9,7 +9,7 @@ assert.strictEqual(h.typingTarget('x'.repeat(5000), 'fast', 1), 1200);
 assert.strictEqual(h.typingTarget('x'.repeat(5000), 'natural', 1), 6000);
 assert.strictEqual(h.presenceFor({ react: {} }), null);
 assert.strictEqual(h.presenceFor({ text: 'a' }), 'composing');
-assert.strictEqual(h.presenceFor({ audio: {}, ptt: true }), 'recording');
+assert.strictEqual(h.presenceFor({ audio: {}, ptt: true }), null, 'no auditory presence: voice notes never show recording');
 
 // watermark
 const W = { watermark: 'AI\u{1FAC6}', markPos: 'top', markStyle: 'text', markFont: 'plain' };

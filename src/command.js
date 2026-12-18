@@ -6,7 +6,7 @@
 const h = require('./humanize');
 
 const USAGE = '.human on|off|fast|natural|read|typing|dedupe on/off|limit N|quiet HH:MM HH:MM|quiet off|' +
-  'preset personal|business|regulated|hours HH:MM HH:MM [weekdays|daily|mon,tue..]|hours off|' +
+  'preset advanced|personal|business|regulated|hours HH:MM HH:MM [weekdays|daily|mon,tue..]|hours off|' +
   'afterhours <text>|afterhours off|audit [N]|audit on/off|update|mark ...|stats';
 
 const DAY_NAMES = { mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6, sun: 7 };
@@ -48,12 +48,12 @@ module.exports = {
     else if (a === 'limit' && /^\d+$/.test(b)) apply({ limit: Math.min(60, Number(b)) });
     else if (a === 'quiet' && b === 'off') apply({ quiet: null });
     else if (a === 'quiet' && time(b) && time(args[2])) apply({ quiet: { from: b, to: args[2] } });
-    else if (a === 'preset' && ['personal', 'business', 'regulated', 'bank'].includes(b)) {
+    else if (a === 'preset' && ['advanced', 'personal', 'business', 'regulated', 'bank'].includes(b)) {
       h.applyPreset(b);
       notice = `\n\n✅ Preset *${h.PRESETS[h.settings().preset].label}* applied.`;
     }
     else if (a === 'preset') {
-      return extra.reply('Presets:\n• *personal* - fast, light limits\n• *business* - natural pacing, audit trail, duplicate guard locked\n• *regulated* - for banks and lenders: AI disclosure tag and audit trail cannot be turned off, flood limit 1-10\n\nUse: .human preset personal|business|regulated');
+      return extra.reply('Presets:\n• *advanced* - full feature set, natural pacing, audit trail, quiet hours, badge watermark\n• *personal* - fast, light limits\n• *business* - natural pacing, audit trail, duplicate guard locked\n• *regulated* - for banks and lenders: AI disclosure tag and audit trail cannot be turned off, flood limit 1-10\n\nUse: .human preset advanced|personal|business|regulated');
     }
     else if (a === 'hours' && b === 'off') apply({ hours: null });
     else if (a === 'hours' && time(b) && time(args[2])) {
