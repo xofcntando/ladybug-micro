@@ -43,6 +43,7 @@ const DEFAULTS = {
   dedupe: true,        // drop duplicate deliveries of the same message id
   limit: 6,            // max commands per sender per 10 s (0 = off)
   watermark: 'AI\u{1FAC6}', // tag added to every outgoing text/caption ('' = off)
+  markStyle: 'card',    // 'card' = tag in the reply card (cannot be selected or copied), 'text' = plain line
   markPos: 'top',       // 'top' (header) or 'bottom' (footer)
   quiet: null,         // { from: 'HH:MM', to: 'HH:MM' } -> natural pacing at night
 };
@@ -123,6 +124,15 @@ function applyWatermark(content, cfg = load()) {
   const key = typeof content.text === 'string' && content.text.trim() ? 'text'
     : typeof content.caption === 'string' && content.caption.trim() ? 'caption' : null;
   if (!key) return content;
+  if (cfg.markStyle === 'card') {
+    // WhatsApp renders contextInfo.externalAdReply as a small card: it is not selectable text,
+    // so the tag cannot be copied. It sits on the bubble, not inside the timestamp row
+    // (the protocol gives bots no way to put text beside the time).
+    const ci = content.contextInfo || {};
+    const card = ci.externalAdReply || { title: mark, mediaType: 1, showAdAttribution: false, renderLargerThumbnail: false };
+    const marked = ci.externalAdReply ? { ...card, body: mark } : card;
+    return { ...content, contextInfo: { ...ci, externalAdReply: marked } };
+  }
   const body = content[key];
   if (body.startsWith(mark) || body.endsWith(mark)) return content;
   return { ...content, [key]: cfg.markPos === 'bottom' ? `${body}\n\n${mark}` : `${mark}\n${body}` };

@@ -12,7 +12,13 @@ assert.strictEqual(h.presenceFor({ text: 'a' }), 'composing');
 assert.strictEqual(h.presenceFor({ audio: {}, ptt: true }), 'recording');
 
 // watermark
-const W = { watermark: 'AI\u{1FAC6}', markPos: 'top' };
+const W = { watermark: 'AI\u{1FAC6}', markPos: 'top', markStyle: 'text' };
+const card = h.applyWatermark({ text: 'hi' }, { watermark: 'AI\u{1FAC6}', markStyle: 'card' });
+assert.strictEqual(card.text, 'hi');
+assert.strictEqual(card.contextInfo.externalAdReply.title, 'AI\u{1FAC6}');
+const card2 = h.applyWatermark({ text: 'hi', contextInfo: { externalAdReply: { title: 'Brand', body: 'x' } } }, { watermark: 'AI\u{1FAC6}', markStyle: 'card' });
+assert.strictEqual(card2.contextInfo.externalAdReply.body, 'AI\u{1FAC6}');
+assert.strictEqual(card2.contextInfo.externalAdReply.title, 'Brand');
 assert.strictEqual(h.applyWatermark({ text: 'hi' }, W).text, 'AI\u{1FAC6}\nhi');
 assert.strictEqual(h.applyWatermark({ text: 'hi' }, { ...W, markPos: 'bottom' }).text, 'hi\n\nAI\u{1FAC6}');
 assert.strictEqual(h.applyWatermark({ text: 'AI\u{1FAC6}\nhi' }, W).text, 'AI\u{1FAC6}\nhi');
@@ -75,7 +81,7 @@ h._reset();
 
   // watermark lands on the wire
   sent.length = 0;
-  h.save({ watermark: 'AI\u{1FAC6}', markPos: 'top', limit: 0 });
+  h.save({ watermark: 'AI\u{1FAC6}', markPos: 'top', markStyle: 'text', limit: 0 });
   await hs.sendMessage('9@s.whatsapp.net', { text: 'ping' });
   assert.strictEqual(sent[0].text, 'AI\u{1FAC6}\nping');
 

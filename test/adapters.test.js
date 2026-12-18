@@ -1,7 +1,7 @@
 const assert = require('assert');
 const h = require('../src/humanize');
 const { wrap, detect } = require('../src/adapters');
-h._reset(); h.save({ mode: 'fast', enabled: true, limit: 0 });
+h._reset(); h.save({ mode: 'fast', enabled: true, limit: 0, markStyle: 'text' });
 assert.strictEqual(h.presenceFor({ sticker: {} }), 'composing');
 assert.ok(h.typingTarget('你好'.repeat(20), 'natural', 1) > h.typingTarget('ab'.repeat(20), 'natural', 1));
 (async () => {

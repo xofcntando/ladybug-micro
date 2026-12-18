@@ -41,6 +41,8 @@ POST /plan   Authorization: Bearer $MICRO_TOKEN
 Every outgoing text and caption gets a tag, default **AI🫆** as a header. Never added twice, never on reactions, buttons or polls.
 `.human mark <text>` · `.human mark top|bottom` · `.human mark off|on`. Max 60 characters.
 
+**Style:** `card` (default) puts the tag in the reply card, which WhatsApp does not let people select or copy. `.human mark style text` switches to a plain copyable line. WhatsApp gives bots no way to put text inside the timestamp row, so the card is the closest thing to "beside the time".
+
 ## Works with
 - **Baileys** and forks (default)
 - **whatsapp-web.js** (`wrap(client)` auto-detects it)
