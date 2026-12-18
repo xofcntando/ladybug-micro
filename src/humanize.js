@@ -104,8 +104,10 @@ function readDelay(mode = load().mode) {
  */
 function typingTarget(text, mode = load().mode, jitter = rand(0.8, 1.2)) {
   const p = PROFILES[mode] || PROFILES.fast;
-  const chars = String(text || '').length;
-  const raw = (chars / p.cps) * 1000 * jitter;
+  const str = String(text || '');
+  // CJK, Hangul, Arabic and Hebrew take longer per character to type.
+  const wide = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u0590-\u06ff]/.test(str) ? 0.5 : 1;
+  const raw = (str.length / (p.cps * wide)) * 1000 * jitter;
   return Math.round(Math.min(p.maxType, Math.max(p.minType, raw)));
 }
 
@@ -116,6 +118,8 @@ function presenceFor(content) {
   if (content.audio) return content.ptt ? 'recording' : null;
   if (typeof content.text === 'string' && content.text.trim()) return 'composing';
   if (typeof content.caption === 'string' && content.caption.trim()) return 'composing';
+  // images, video, documents, stickers, locations, contacts: a short "picking it" beat
+  if (['image', 'video', 'document', 'sticker', 'location', 'contacts'].some((k) => k in content)) return 'composing';
   return null;
 }
 

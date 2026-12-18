@@ -13,13 +13,13 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const PUBLIC = path.join(__dirname, '..', 'public');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.png': 'image/png' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.png': 'image/png', '.js': 'application/javascript; charset=utf-8' };
 
 function serveStatic(req, res) {
   const name = req.url === '/' ? '/index.html' : req.url.split('?')[0];
   const file = path.join(PUBLIC, path.normalize(name));
   if (!file.startsWith(PUBLIC) || !TYPES[path.extname(file)] || !fs.existsSync(file)) return false;
-  res.writeHead(200, { 'content-type': TYPES[path.extname(file)], 'cache-control': 'public, max-age=3600' });
+  res.writeHead(200, { 'content-type': TYPES[path.extname(file)], 'cache-control': 'public, max-age=3600', 'access-control-allow-origin': '*' });
   fs.createReadStream(file).pipe(res);
   return true;
 }

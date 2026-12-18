@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Tiny human-like pacing layer (typing, read receipts, fast replies) for WhatsApp bots, plus a standalone Render service.",
   "main": "src/humanize.js",
-  "scripts": { "start": "node src/server.js", "test": "node test/humanize.test.js && node test/server.test.js" },
+  "scripts": { "start": "node src/server.js", "test": "node test/humanize.test.js && node test/server.test.js && node test/adapters.test.js" },
   "engines": { "node": ">=18" },
   "license": "MIT"
 }
