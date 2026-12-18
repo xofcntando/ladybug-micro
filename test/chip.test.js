@@ -65,3 +65,18 @@ assert.throws(() => chip.profileOf('nope'), /unknown profile/);
   assert.throws(() => chip({}, { profile: 'bank', unlimited: true, adapter: 'generic', generic: { sendText() {} } }), /not available on the bank/);
   console.log('chip: all tests passed');
 })().catch((e) => { console.error(e); process.exit(1); });
+// .human chip command
+(async () => {
+  const cmd = require('../src/command');
+  h._reset();
+  const replies = [];
+  const extra = { reply: async (t) => replies.push(t) };
+  await cmd.execute({}, {}, ['chip', 'unlimited'], extra);
+  assert.strictEqual(h.settings().limit, 0);
+  await cmd.execute({}, {}, ['chip', 'bank'], extra);
+  assert.strictEqual(h.settings().preset, 'regulated');
+  assert.ok(h.settings().limit >= 1);
+  await cmd.execute({}, {}, ['chip'], extra);
+  assert.ok(/Chip profiles/.test(replies[replies.length - 1]));
+  console.log('chip command: all tests passed');
+})().catch((e) => { console.error(e); process.exit(1); });

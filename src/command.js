@@ -6,7 +6,7 @@
 const h = require('./humanize');
 
 const USAGE = '.human on|off|fast|natural|read|typing|dedupe on/off|limit N|quiet HH:MM HH:MM|quiet off|' +
-  'preset advanced|personal|business|regulated|hours HH:MM HH:MM [weekdays|daily|mon,tue..]|hours off|' +
+  'chip student|business|bank|advanced|unlimited|preset advanced|personal|business|regulated|hours HH:MM HH:MM [weekdays|daily|mon,tue..]|hours off|' +
   'afterhours <text>|afterhours off|audit [N]|audit on/off|update|stats|' +
   'split on/off|split <min chars>|think on/off|chatlimit N|warmup on/off|vip add|del <number>|vip list|' +
   'mark [text]|mark style badge|text|mark font ...|mark frame none|box|pill|line|brackets|' +
@@ -52,8 +52,17 @@ module.exports = {
     else if (a === 'quiet' && b === 'off') apply({ quiet: null });
     else if (a === 'quiet' && time(b) && time(args[2])) apply({ quiet: { from: b, to: args[2] } });
     else if (a === 'preset' && ['advanced', 'personal', 'business', 'regulated', 'bank'].includes(b)) {
-      h.applyPreset(b);
+      h.applyPreset(b === 'bank' ? 'regulated' : b);
       notice = `\n\n✅ Preset *${h.PRESETS[h.settings().preset].label}* applied.`;
+    }
+    else if (a === 'chip' && ['student', 'business', 'bank', 'advanced', 'unlimited'].includes(b)) {
+      const map = { student: 'personal', business: 'business', bank: 'regulated', advanced: 'advanced', unlimited: 'advanced' };
+      h.applyPreset(map[b]);
+      if (b === 'unlimited') h.save({ limit: 0, chatLimit: 0, warmup: false });
+      notice = `\n\n✅ Chip profile *${b}* applied (${h.PRESETS[h.settings().preset].label}).${b === 'unlimited' ? '\nFlood limit, per-chat limit and warm-up are off. Duplicate guard and AI tag stay on.' : ''}`;
+    }
+    else if (a === 'chip') {
+      return extra.reply('Chip profiles:\n• *student* - fast, light\n• *business* - natural pacing, audit trail\n• *bank* - regulated, locks on\n• *advanced* - full feature set\n• *unlimited* - no flood limit, no per-chat limit, no warm-up\n\nUse: .human chip student|business|bank|advanced|unlimited');
     }
     else if (a === 'preset') {
       return extra.reply('Presets:\n• *advanced* - full feature set, natural pacing, audit trail, quiet hours, badge watermark\n• *personal* - fast, light limits\n• *business* - natural pacing, audit trail, duplicate guard locked\n• *regulated* - for banks and lenders: AI disclosure tag and audit trail cannot be turned off, flood limit 1-10\n\nUse: .human preset advanced|personal|business|regulated');
