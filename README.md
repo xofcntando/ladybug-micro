@@ -1,4 +1,6 @@
-# 🐞 Ladybug Micro
+<p align="center"><img src="public/logo.png" width="120" alt="Ladybug Micro"></p>
+
+# Ladybug Micro
 
 A tiny, zero-dependency layer that makes a WhatsApp bot feel human **without making it slower**.
 

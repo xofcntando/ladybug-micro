@@ -10,6 +10,19 @@
  * Set MICRO_TOKEN to require "Authorization: Bearer <token>" on /plan.
  */
 const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const PUBLIC = path.join(__dirname, '..', 'public');
+const TYPES = { '.html': 'text/html; charset=utf-8', '.png': 'image/png' };
+
+function serveStatic(req, res) {
+  const name = req.url === '/' ? '/index.html' : req.url.split('?')[0];
+  const file = path.join(PUBLIC, path.normalize(name));
+  if (!file.startsWith(PUBLIC) || !TYPES[path.extname(file)] || !fs.existsSync(file)) return false;
+  res.writeHead(200, { 'content-type': TYPES[path.extname(file)], 'cache-control': 'public, max-age=3600' });
+  fs.createReadStream(file).pipe(res);
+  return true;
+}
 const h = require('./humanize');
 
 const PORT = process.env.PORT || 10000;
@@ -22,7 +35,8 @@ const send = (res, code, body) => {
 };
 
 function handle(req, res) {
-  if (req.method === 'GET' && (req.url === '/healthz' || req.url === '/')) {
+  if (req.method === 'GET' && req.url !== '/healthz' && serveStatic(req, res)) return;
+  if (req.method === 'GET' && req.url === '/healthz') {
     return send(res, 200, { ok: true, service: 'ladybug-micro', mode: h.settings().mode, enabled: h.isEnabled() });
   }
   if (req.method === 'POST' && req.url === '/plan') {
