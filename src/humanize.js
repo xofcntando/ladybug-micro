@@ -29,9 +29,13 @@
 
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
+const VERSION = '1.1.0';
 const DB_PATH = process.env.MICRO_DATA_DIR || path.join(__dirname, '../data');
 const FILE = path.join(DB_PATH, 'humanize.json');
+const AUDIT_FILE = path.join(DB_PATH, 'humanize-audit.jsonl');
+const AUDIT_MAX_BYTES = 512 * 1024; // rotate to .1 after this size
 
 const PROFILES = {
   fast: { readMin: 150, readMax: 450, cps: 45, minType: 250, maxType: 1200, gap: 250 },
@@ -48,6 +52,42 @@ const DEFAULTS = {
   markStyle: 'badge',    // 'card' = tag in the reply card (cannot be selected or copied), 'text' = plain line
   markPos: 'top',       // 'top' (header) or 'bottom' (footer)
   quiet: null,         // { from: 'HH:MM', to: 'HH:MM' } -> natural pacing at night
+  preset: 'personal',  // personal | business | regulated (see PRESETS)
+  hours: null,         // { from: 'HH:MM', to: 'HH:MM', days: [1..7] } business hours; outside them pacing goes natural
+  afterHours: '',      // optional one-line note sent ONLY as a reply to someone who just messaged outside hours
+  audit: false,        // metadata-only audit trail (never message text)
+};
+
+/**
+ * Service presets for Ladybug Mini deployments that answer customers: personal bots,
+ * small businesses, and regulated businesses such as banks and lenders.
+ * lock = settings the owner cannot switch off while the preset is active.
+ */
+const PRESETS = {
+  personal: {
+    label: 'Personal bot',
+    settings: { mode: 'fast', limit: 6, dedupe: true, audit: false },
+    lock: [],
+  },
+  business: {
+    label: 'Small business',
+    settings: { mode: 'natural', limit: 8, dedupe: true, read: true, typing: true, audit: true },
+    lock: ['dedupe'],
+  },
+  regulated: {
+    label: 'Regulated (bank, lender, insurer)',
+    settings: { mode: 'natural', limit: 5, dedupe: true, read: true, typing: true, audit: true, markStyle: 'text', markPos: 'top', markFont: 'plain', watermark: 'AI \u{1FAC6} Automated assistant' },
+    // the customer must always be told they are talking to automation, and every action is on record
+    lock: ['enabled', 'watermark', 'dedupe', 'audit', 'limit'],
+  },
+};
+const LOCKED_MIN_LIMIT = 1, LOCKED_MAX_LIMIT = 10;
+const LOCKED_MSG = {
+  enabled: 'pacing cannot be turned off in the regulated preset',
+  watermark: 'the AI disclosure tag cannot be removed in the regulated preset',
+  dedupe: 'the duplicate guard stays on in this preset',
+  audit: 'the audit trail stays on in the regulated preset',
+  limit: 'the flood limit stays between 1 and 10 in the regulated preset',
 };
 
 const stats = { handled: 0, duplicates: 0, limited: 0, typed: 0, typedMs: 0, savedMs: 0, reads: 0, since: Date.now() };
@@ -65,18 +105,61 @@ function load() {
   } catch (e) {
     console.error('[humanize] load error:', e.message);
   }
-  cache = { ...DEFAULTS, ...saved };
-  if (!PROFILES[cache.mode]) cache.mode = DEFAULTS.mode;
+  cache = enforce({ ...DEFAULTS, ...saved });
+  if (!cache.salt) { cache.salt = crypto.randomBytes(16).toString('hex'); persist(cache); }
   return cache;
 }
 
-function save(patch) {
-  const next = { ...load(), ...patch };
-  if (!PROFILES[next.mode]) next.mode = DEFAULTS.mode;
-  cache = next;
+/** Clamp and repair a settings object, and re-apply the locks of the active preset. */
+function enforce(cfg) {
+  const c = { ...cfg };
+  if (!PROFILES[c.mode]) c.mode = DEFAULTS.mode;
+  if (!PRESETS[c.preset]) c.preset = DEFAULTS.preset;
+  c.limit = Math.max(0, Math.min(60, Math.floor(Number(c.limit) || 0)));
+  c.watermark = String(c.watermark == null ? '' : c.watermark).slice(0, 60);
+  c.afterHours = String(c.afterHours || '').replace(/[\r\n]+/g, ' ').slice(0, 300);
+  if (c.link && (!/^https:\/\/\S+$/i.test(c.link) || GITHUB.test(c.link))) c.link = '';
+  const okTime = (t) => /^\d{1,2}:\d{2}$/.test(String(t || ''));
+  if (c.quiet && !(okTime(c.quiet.from) && okTime(c.quiet.to))) c.quiet = null;
+  if (c.hours) {
+    if (!(okTime(c.hours.from) && okTime(c.hours.to))) c.hours = null;
+    else c.hours = { from: c.hours.from, to: c.hours.to, days: normDays(c.hours.days) };
+  }
+  const lock = PRESETS[c.preset].lock;
+  if (lock.includes('enabled')) c.enabled = true;
+  if (lock.includes('dedupe')) c.dedupe = true;
+  if (lock.includes('audit')) c.audit = true;
+  if (lock.includes('limit')) c.limit = Math.max(LOCKED_MIN_LIMIT, Math.min(LOCKED_MAX_LIMIT, c.limit || LOCKED_MAX_LIMIT));
+  if (lock.includes('watermark') && !c.watermark.trim()) c.watermark = PRESETS[c.preset].settings.watermark || DEFAULTS.watermark;
+  return c;
+}
+
+function normDays(d) {
+  const all = [1, 2, 3, 4, 5, 6, 7];
+  if (!Array.isArray(d)) return [1, 2, 3, 4, 5];
+  const out = [...new Set(d.map(Number).filter((n) => all.includes(n)))].sort();
+  return out.length ? out : [1, 2, 3, 4, 5];
+}
+
+/** Which keys of a patch the active preset refuses. Returns [] when everything is allowed. */
+function blockedBy(patch, cfg = load()) {
+  const lock = PRESETS[cfg.preset].lock;
+  const out = [];
+  if (lock.includes('enabled') && patch.enabled === false) out.push('enabled');
+  if (lock.includes('watermark') && 'watermark' in patch && !String(patch.watermark || '').trim()) out.push('watermark');
+  if (lock.includes('dedupe') && patch.dedupe === false) out.push('dedupe');
+  if (lock.includes('audit') && patch.audit === false) out.push('audit');
+  if (lock.includes('limit') && 'limit' in patch && !(patch.limit >= LOCKED_MIN_LIMIT && patch.limit <= LOCKED_MAX_LIMIT)) out.push('limit');
+  return out;
+}
+
+/** Atomic write: a crash mid-save can never leave a half-written settings file. */
+function persist(cfg) {
   try {
     if (!fs.existsSync(DB_PATH)) fs.mkdirSync(DB_PATH, { recursive: true });
-    fs.writeFileSync(FILE, JSON.stringify(next, null, 2), 'utf8');
+    const tmp = FILE + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(cfg, null, 2), 'utf8');
+    fs.renameSync(tmp, FILE);
     return true;
   } catch (e) {
     console.error('[humanize] save error:', e.message);
@@ -84,8 +167,33 @@ function save(patch) {
   }
 }
 
+function save(patch) {
+  const cur = load();
+  const blocked = blockedBy(patch || {}, cur);
+  const safe = { ...(patch || {}) };
+  for (const k of blocked) delete safe[k];
+  const next = enforce({ ...cur, ...safe });
+  const before = cur;
+  cache = next;
+  if (!persist(next)) return false;
+  const changed = Object.keys(safe).filter((k) => JSON.stringify(before[k]) !== JSON.stringify(next[k]));
+  if (changed.length) audit('config', { keys: changed });
+  return blocked.length ? { ok: true, blocked: blocked.map((k) => LOCKED_MSG[k]) } : true;
+}
+
+/** Switch service preset and apply its recommended settings. */
+function applyPreset(name, extra = {}) {
+  const key = String(name || '').toLowerCase().replace(/^bank$|^lender$/, 'regulated');
+  if (!PRESETS[key]) return false;
+  audit('preset', { from: load().preset, to: key });
+  // leaving a locked preset first drops its locks so the new settings can be written
+  cache = { ...load(), preset: 'personal' };
+  return save({ ...PRESETS[key].settings, ...extra, preset: key, enabled: true });
+}
+
 function settings() {
-  return { ...load() };
+  const { salt, ...pub } = load(); // the audit salt never leaves this module
+  return pub;
 }
 
 function isEnabled() {
@@ -305,6 +413,8 @@ function overLimit(sender, limit) {
   return arr.length > limit;
 }
 const warned = new Map();
+const noted = new Map();      // jid -> last after-hours note, so a customer gets it once per 6 h
+const NOTE_EVERY = 6 * 60 * 60 * 1000;
 
 // ---- quiet hours: more human (slower) pacing at night, never a refusal ----
 function inQuiet(q, date = new Date()) {
@@ -314,8 +424,43 @@ function inQuiet(q, date = new Date()) {
   const a = toMin(q.from), b = toMin(q.to);
   return a <= b ? cur >= a && cur < b : cur >= a || cur < b;
 }
+/** True while the business is open (always true when no hours are set). days: 1 = Monday ... 7 = Sunday. */
+function isOpen(hours, date = new Date()) {
+  if (!hours || !hours.from || !hours.to) return true;
+  const day = date.getDay() === 0 ? 7 : date.getDay();
+  const toMin = (t) => { const [h, m] = String(t).split(':').map(Number); return h * 60 + (m || 0); };
+  const cur = date.getHours() * 60 + date.getMinutes();
+  const a = toMin(hours.from), b = toMin(hours.to);
+  const days = normDays(hours.days);
+  if (a <= b) return days.includes(day) && cur >= a && cur < b;
+  // overnight shift, e.g. 22:00-06:00: the early-morning part belongs to the previous day's shift
+  const prev = day === 1 ? 7 : day - 1;
+  return (cur >= a && days.includes(day)) || (cur < b && days.includes(prev));
+}
 function effectiveMode(cfg = load()) {
-  return inQuiet(cfg.quiet) ? 'natural' : cfg.mode;
+  return inQuiet(cfg.quiet) || !isOpen(cfg.hours) ? 'natural' : cfg.mode;
+}
+
+// ---- audit trail: WHAT happened, never the message. Ring buffer in memory + append-only file ----
+const auditRing = [];
+function audit(type, data = {}) {
+  try {
+    const entry = { t: new Date().toISOString(), type, ...data };
+    auditRing.push(entry);
+    if (auditRing.length > 100) auditRing.shift();
+    if (!cache || !cache.audit) return;
+    if (!fs.existsSync(DB_PATH)) fs.mkdirSync(DB_PATH, { recursive: true });
+    try { if (fs.statSync(AUDIT_FILE).size > AUDIT_MAX_BYTES) fs.renameSync(AUDIT_FILE, AUDIT_FILE + '.1'); } catch (_) { /* no file yet */ }
+    fs.appendFileSync(AUDIT_FILE, JSON.stringify(entry) + '\n', 'utf8');
+  } catch (_) { /* auditing must never stop a reply */ }
+}
+function recentAudit(n = 10) {
+  return auditRing.slice(-Math.max(1, Math.min(50, n)));
+}
+// Keyed hash (per-install secret salt) so the audit trail can tell customers apart without storing
+// phone numbers. Without the salt in humanize.json the ids cannot be matched back to numbers.
+function anon(jid) {
+  return crypto.createHmac('sha256', String(load().salt || '')).update(String(jid || '')).digest('hex').slice(0, 12);
 }
 
 function getStats() {
@@ -333,10 +478,11 @@ function onIncoming(sock, msg, info = {}) {
     if (isSystemJid(jid)) return true;
     const cfg = load();
 
-    if (cfg.dedupe && isDuplicate(msg.key.id)) { stats.duplicates++; return false; }
+    if (cfg.dedupe && isDuplicate(msg.key.id)) { stats.duplicates++; audit('duplicate', { c: anon(jid) }); return false; }
 
     if (!info.isOwner && overLimit(info.sender || msg.key.participant || jid, cfg.limit)) {
       stats.limited++;
+      audit('limited', { c: anon(info.sender || jid) });
       const who = info.sender || jid;
       if (Date.now() - (warned.get(who) || 0) > WINDOW) {
         warned.set(who, Date.now());
@@ -347,6 +493,14 @@ function onIncoming(sock, msg, info = {}) {
     }
 
     stats.handled++;
+    const open = isOpen(cfg.hours);
+    audit('handled', { c: anon(jid), open });
+    if (!open && cfg.afterHours && !info.isOwner && Date.now() - (noted.get(jid) || 0) > NOTE_EVERY) {
+      noted.set(jid, Date.now());
+      if (noted.size > 2000) noted.clear();
+      sock.sendMessage(jid, { text: cfg.afterHours }, { quoted: msg }).catch(() => {});
+      audit('after_hours_note', { c: anon(jid) });
+    }
     chatState(jid).at = Date.now();
     const mode = effectiveMode(cfg);
     if (cfg.typing) safePresence(sock, 'composing', jid);
@@ -416,6 +570,8 @@ function humanizeSocket(sock) {
 }
 
 module.exports = {
+  VERSION,
+  PRESETS,
   PROFILES,
   DEFAULTS,
   load,
@@ -434,9 +590,16 @@ module.exports = {
   isDuplicate,
   overLimit,
   inQuiet,
+  isOpen,
+  effectiveMode,
+  applyPreset,
+  blockedBy,
+  audit,
+  recentAudit,
+  anon,
   humanizeSocket,
   _reset: () => {
     cache = null;
-    chats.clear(); seen.clear(); hits.clear(); warned.clear();
+    chats.clear(); seen.clear(); hits.clear(); warned.clear(); noted.clear(); auditRing.length = 0;
   },
 };
