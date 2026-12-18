@@ -175,6 +175,16 @@ function applyWatermark(content, cfg = load()) {
   const hasMedia = MEDIA_KEYS.some((k) => k in content);
   if (!hasText && !hasMedia) return content;
 
+  // Edited messages: WhatsApp ignores cards on an edit, so the tag has to live in the text.
+  // It joins the bot's own "> footer" quote block when there is one, so it reads as one signature.
+  if ('edit' in content && hasText) {
+    const body = content.text;
+    if (body.includes(mark)) return content;
+    const last = body.trimEnd().split('\n').pop();
+    const sep = last.startsWith('>') ? '\n' : '\n\n';
+    return { ...content, text: `${body.trimEnd()}${sep}> ${mark}` };
+  }
+
   if (cfg.markStyle === 'badge' || cfg.markStyle === 'card') {
     // Badge style: ONE small card on the bubble. Bold title = the tag, grey line = who sent it,
     // ladybug thumbnail on the left. contextInfo.externalAdReply is a card, not text, so it cannot

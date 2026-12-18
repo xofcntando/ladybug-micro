@@ -45,7 +45,9 @@ assert.strictEqual(h.styleText('AI\u{1FAC6}', 'plain'), 'AI\u{1FAC6}');
 {
   const E = { watermark: 'AI \u{1FAC6} LADYBUG', markFont: 'smallcaps', markStyle: 'badge', link: '' };
   const ed = h.applyWatermark({ text: 'Pong', edit: { id: '1' } }, E);
-  assert.ok(ed.edit && ed.contextInfo.externalAdReply.title.startsWith('\u1d00\u026a'));
+  assert.ok(ed.edit && !ed.contextInfo && ed.text.endsWith('\n\n> \u1d00\u026a \u{1FAC6} \u029f\u1d00\u1d05\u028f\u0299\u1d1c\u0262'));
+  const ed2 = h.applyWatermark({ text: 'Pong\n> \ud83d\udc1e *Ladybug Mini* \u2022 Ntandomods', edit: { id: '1' } }, E);
+  assert.ok(ed2.text.includes('Ntandomods\n> \u1d00\u026a'));
   assert.strictEqual(h.applyWatermark(ed, E), ed);
 }
 // every payload type
