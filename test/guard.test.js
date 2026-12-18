@@ -1,0 +1,14 @@
+const assert = require('assert');
+const { spin, circadian, Guard } = require('../src/guard');
+assert.strictEqual(spin('plain text'), 'plain text');
+assert.strictEqual(spin('{a|b} {c|d}', 's'), spin('{a|b} {c|d}', 's'), 'same seed, same pick');
+assert.ok(['Hi there', 'Hello there'].includes(spin('{Hi|Hello} there')));
+assert.strictEqual(spin('{"json": 1}'), '{"json": 1}', 'braces without a pipe are untouched');
+assert.ok(circadian(new Date(2026, 0, 1, 3)) > circadian(new Date(2026, 0, 1, 10)));
+let t = 1e12; const g = new Guard({ dailyCap: 2, failLimit: 2, cooldownMs: 5000, minGapMs: 1000, now: () => t });
+assert.strictEqual(g.before('a'), 0);
+g.fail(); g.fail(); assert.ok(g.stats().circuitOpen);
+assert.strictEqual(g.before('b'), 5000, 'circuit delays, never drops');
+assert.throws(() => g.before('c'), /daily send cap/);
+t += 86400000; assert.strictEqual(g.before('a'), 0, 'cap resets next day');
+console.log('guard ok');

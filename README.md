@@ -170,3 +170,10 @@ It copies the layer, adds the owner command `.human on|off|fast|natural|read on/
 and patches `handler.js` (backup: `handler.js.micro.bak`). Safe to run twice; stops without changes
 if `handler.js` differs from what it expects. Remove with `--uninstall`.
 Restart the bot afterwards. In the full Ladybug Cloud Platform this is already built in.
+
+### v1.5 — account-safety guard (`src/guard.js`)
+- **Spintax:** `guard.spin('{Hi|Hello|Hey} there')` varies broadcast text; a seed makes retries identical. Braces without `|` are untouched.
+- **Circuit breaker:** `new guard.Guard({failLimit, cooldownMs})` — `.before(chat)` returns ms to wait, `.ok()` / `.fail()` feed it send results. A burst of failures delays sends, it never drops them.
+- **Daily cap and per-chat minimum gap:** `dailyCap`, `minGapMs`; `before()` throws `DAILY_CAP` once the cap is hit, and resets at UTC midnight.
+- **Circadian pacing:** `guard.circadian()` returns a 0.6-1.3 multiplier for typing delays by time of day.
+Exposed as `require('ladybug-micro').guard`; wire it in front of your send function.

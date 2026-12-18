@@ -808,7 +808,9 @@ let shimApi = null;
 function attachShim(api) { shimApi = api; }
 function shim() { return shimApi; }
 
+const guard = require('./guard');
 module.exports = {
+  guard,
   attachShim,
   shim,
   VERSION,
