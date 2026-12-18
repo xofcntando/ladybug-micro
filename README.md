@@ -194,3 +194,5 @@ sock.chip.switch('business');                      // change profile at runtime
 - Works outside Ladybug: a client that only has `sendMessage` is wrapped automatically; for anything else pass `{ adapter: 'generic', generic: { sendText, setTyping, markRead } }`.
 - `unlimited` lifts every throttle this layer owns. WhatsApp's own server-side limits still apply, and the duplicate guard, circuit breaker and AI tag stay on. It is refused on `bank`, whose limits are locked.
 - Build fix: the signed core now bundles `guard.js` (it was missing, so a downloaded core could not load). Run `node scripts/release.js` with `MICRO_SIGNING_KEY` to publish v1.6.0.
+
+**Key rotation (v1.6.0).** The release key was replaced with a new Ed25519 pair (`keys/update.pub`). Bots installed before v1.6.0 trust the old public key, so they cannot verify v1.6.0: re-run the installer once on each of them (`node install-into-ladybug-mini.js <bot folder>`). After that, `.human update` works as described above. The private key is stored as `MICRO_SIGNING_KEY` in the Ninja vault, never in the repo.
