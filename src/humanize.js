@@ -5,7 +5,7 @@
  * What it does, per command:
  *   1. Marks the incoming message as read after a short, jittered pause
  *      (blue ticks arrive like a human glanced at the phone, not instantly).
- *   2. Shows "typing..." (or "recording audio...") the moment the command
+ *   2. Shows "typing..." the moment the command
  *      starts, so the indicator is visible *while the work happens*.
  *   3. Before the answer goes out, tops the typing time up to a length-based
  *      target. Time already spent running the command counts toward it, so a
@@ -31,7 +31,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const VERSION = '1.2.0';
+const VERSION = '1.3.0';
 const DB_PATH = process.env.MICRO_DATA_DIR || path.join(__dirname, '../data');
 const FILE = path.join(DB_PATH, 'humanize.json');
 const AUDIT_FILE = path.join(DB_PATH, 'humanize-audit.jsonl');
@@ -52,7 +52,7 @@ const DEFAULTS = {
   markStyle: 'badge',    // 'card' = tag in the reply card (cannot be selected or copied), 'text' = plain line
   markPos: 'top',       // 'top' (header) or 'bottom' (footer)
   quiet: null,         // { from: 'HH:MM', to: 'HH:MM' } -> natural pacing at night
-  preset: 'personal',  // personal | business | regulated (see PRESETS)
+  preset: 'advanced',  // advanced | personal | business | regulated (see PRESETS)
   hours: null,         // { from: 'HH:MM', to: 'HH:MM', days: [1..7] } business hours; outside them pacing goes natural
   afterHours: '',      // optional one-line note sent ONLY as a reply to someone who just messaged outside hours
   audit: false,        // metadata-only audit trail (never message text)
@@ -64,6 +64,15 @@ const DEFAULTS = {
  * lock = settings the owner cannot switch off while the preset is active.
  */
 const PRESETS = {
+  advanced: {
+    label: 'Advanced (full feature set)',
+    settings: {
+      mode: 'natural', limit: 10, dedupe: true, read: true, typing: true, audit: true,
+      quiet: { from: '23:00', to: '06:00' },
+      markStyle: 'badge', markFont: 'smallcaps', markPos: 'top',
+    },
+    lock: [],
+  },
   personal: {
     label: 'Personal bot',
     settings: { mode: 'fast', limit: 6, dedupe: true, audit: false },
@@ -348,7 +357,8 @@ function markSocket(sock) {
 function presenceFor(content) {
   if (!content || typeof content !== 'object') return null;
   if (NO_TYPING_KEYS.some((k) => k in content)) return null;
-  if (content.audio) return content.ptt ? 'recording' : null;
+  // Auditory presence removed: voice notes never show a "recording..." indicator.
+  if (content.audio) return null;
   if (typeof content.text === 'string' && content.text.trim()) return 'composing';
   if (typeof content.caption === 'string' && content.caption.trim()) return 'composing';
   // images, video, documents, stickers, locations, contacts: a short "picking it" beat
@@ -540,7 +550,7 @@ function humanizeSocket(sock) {
     // Serialise per chat so quick bursts stay in order with a human-sized gap.
     const run = async () => {
       const started = state.at || Date.now();
-      const target = kind === 'recording' ? p.maxType / 2 : typingTarget(textOf(content), mode);
+      const target = typingTarget(textOf(content), mode);
       const alreadySpent = Date.now() - started;
       const sinceLast = Date.now() - state.last;
       const wait = Math.max(target - alreadySpent, p.gap - sinceLast, 0);

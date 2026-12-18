@@ -147,4 +147,21 @@ if (enabled() && !/^(0|false|off|no)$/i.test(process.env.LADYBUG_HUMANIZE || '')
   if (first.unref) first.unref();
   if (every.unref) every.unref();
 }
+function attach(sock) {
+  try {
+    if (!sock || typeof sock.sendMessage !== 'function' || sock.__microAttached) return sock;
+    const original = sock.sendMessage.bind(sock);
+    const bridge = {
+      sendMessage: original,
+      sendPresenceUpdate: (type, jid) => (typeof sock.sendPresenceUpdate === 'function' ? sock.sendPresenceUpdate(type, jid) : Promise.resolve()),
+      readMessages: (keys) => (typeof sock.readMessages === 'function' ? sock.readMessages(keys) : Promise.resolve()),
+    };
+    const paced = core.humanizeSocket(bridge);
+    sock.sendMessage = (jid, content, options) => paced.sendMessage(jid, content, options);
+    sock.__microAttached = true;
+    console.log(`[micro] Ladybug Micro v${core.VERSION} attached (preset: ${core.load().preset}, no auditory presence)`);
+  } catch (e) { console.error('[micro] attach failed:', e.message); }
+  return sock;
+}
+core.attach = attach;
 module.exports = core;
