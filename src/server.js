@@ -35,6 +35,7 @@ const send = (res, code, body) => {
 };
 
 function handle(req, res) {
+  if (req.method === 'HEAD') req.method = 'GET'; // uptime monitors and link previews use HEAD
   if (req.method === 'GET' && req.url !== '/healthz' && serveStatic(req, res)) return;
   if (req.method === 'GET' && req.url === '/healthz') {
     return send(res, 200, { ok: true, service: 'ladybug-micro', mode: h.settings().mode, enabled: h.isEnabled() });
