@@ -7,7 +7,10 @@ const h = require('./humanize');
 
 const USAGE = '.human on|off|fast|natural|read|typing|dedupe on/off|limit N|quiet HH:MM HH:MM|quiet off|' +
   'preset advanced|personal|business|regulated|hours HH:MM HH:MM [weekdays|daily|mon,tue..]|hours off|' +
-  'afterhours <text>|afterhours off|audit [N]|audit on/off|update|mark ...|stats';
+  'afterhours <text>|afterhours off|audit [N]|audit on/off|update|stats|' +
+  'split on/off|split <min chars>|think on/off|chatlimit N|warmup on/off|vip add|del <number>|vip list|' +
+  'mark [text]|mark style badge|text|mark font ...|mark frame none|box|pill|line|brackets|' +
+  'mark time on/off|mark hidden on/off|mark sub <text>|mark link <url>|mark top|bottom|mark preview';
 
 const DAY_NAMES = { mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6, sun: 7 };
 function parseDays(word) {
@@ -79,10 +82,45 @@ module.exports = {
     }
     else if (a === 'mark' && (b === 'off' || b === 'on')) apply({ watermark: b === 'off' ? '' : (h.settings().watermark || h.DEFAULTS.watermark) });
     else if (a === 'mark' && b === 'style' && ['badge', 'card', 'text'].includes((args[2] || '').toLowerCase())) apply({ markStyle: args[2].toLowerCase() });
-    else if (a === 'mark' && b === 'font' && ['smallcaps', 'bold', 'mono', 'italic', 'plain'].includes((args[2] || '').toLowerCase())) apply({ markFont: args[2].toLowerCase() });
+    else if (a === 'mark' && b === 'font' && ['smallcaps', 'bold', 'mono', 'italic', 'plain', 'fullwidth', 'circled', 'serif', 'double'].includes((args[2] || '').toLowerCase())) apply({ markFont: args[2].toLowerCase() });
     else if (a === 'mark' && b === 'link' && (args[2] || '').toLowerCase() === 'off') apply({ link: '' });
     else if (a === 'mark' && b === 'link' && /^https:\/\/\S+$/i.test(args[2] || '') && !/github/i.test(args[2])) apply({ link: args[2] });
     else if (a === 'mark' && (b === 'top' || b === 'bottom')) apply({ markPos: b });
+    else if (a === 'split' && flag(b) !== null) apply({ split: flag(b) });
+    else if (a === 'split' && /^\d+$/.test(b)) apply({ split: true, splitMin: Math.min(1000, Number(b)) });
+    else if (a === 'think' && flag(b) !== null) apply({ think: flag(b) });
+    else if (a === 'warmup' && flag(b) !== null) apply({ warmup: flag(b) });
+    else if (a === 'chatlimit' && /^\d+$/.test(b)) apply({ chatLimit: Math.min(60, Number(b)) });
+    else if (a === 'vip' && b === 'list') {
+      const list = h.settings().vip || [];
+      return extra.reply(list.length
+        ? '\ud83d\udc51 *VIP fast lane*\n\n' + list.map((v) => '\u2022 +' + v).join('\n') + '\n\nUse: .human vip del <number>'
+        : '\ud83d\udc51 No VIP chats yet. Add one with: .human vip add 263771234567');
+    }
+    else if (a === 'vip' && (b === 'add' || b === 'del' || b === 'remove') && args[2]) {
+      const num = String(args[2]).replace(/\D/g, '');
+      if (num.length < 6) return extra.reply('\u274c Send a number or a jid, e.g. .human vip add 263771234567');
+      const cur = h.settings().vip || [];
+      if (b === 'add') apply({ vip: [...cur, num] });
+      else apply({ vip: cur.filter((v) => !num.endsWith(v) && !v.endsWith(num)) });
+    }
+    else if (a === 'mark' && b === 'frame' && ['none', 'box', 'pill', 'line', 'brackets'].includes((args[2] || '').toLowerCase())) {
+      apply({ markFrame: args[2].toLowerCase() });
+    }
+    else if (a === 'mark' && b === 'time' && flag(args[2]) !== null) apply({ markTime: flag(args[2]) });
+    else if (a === 'mark' && (b === 'hidden' || b === 'invisible') && flag(args[2]) !== null) apply({ markInvisible: flag(args[2]) });
+    else if (a === 'mark' && b === 'sub' && args.length > 2) apply({ markSub: args.slice(2).join(' ') });
+    else if (a === 'mark' && b === 'preview') {
+      const s0 = h.settings();
+      const m = h.renderMark(s0);
+      return extra.reply(
+        `\ud83d\udc1e *Watermark preview*\n\n` +
+        `Style: *${s0.markStyle}*  \u00b7  Font: *${s0.markFont}*  \u00b7  Frame: *${s0.markFrame}*\n` +
+        `Time: *${s0.markTime ? 'on' : 'off'}*  \u00b7  Hidden fingerprint: *${s0.markInvisible ? 'on' : 'off'}*\n\n` +
+        `On a reply it looks like:\n\n${m.display}\n\nYour message goes here.\n\n` +
+        `Change it with: .human mark frame box|pill|line|brackets|none, .human mark font smallcaps|bold|mono|italic|serif|double|circled|fullwidth|plain, .human mark time on|off`
+      );
+    }
     else if (a === 'mark' && args.length > 1) apply({ watermark: args.slice(1).join(' ').slice(0, 60) });
     else if (a === 'stats') {
       const t = h.getStats();
@@ -102,6 +140,12 @@ module.exports = {
       `Duplicate guard: *${s.dedupe ? 'on' : 'off'}*\n` +
       `Flood limit: *${s.limit ? s.limit + ' cmds / 10 s' : 'off'}*\n` +
       `Watermark: *${s.watermark ? h.styleText(s.watermark, s.markFont) + ' (' + (s.markStyle !== 'text' ? 'badge, not copyable' : 'text ' + s.markPos) + ')' : 'off'}*\n` +
+      `  frame *${s.markFrame}* \u00b7 clock *${s.markTime ? 'on' : 'off'}* \u00b7 hidden id *${s.markInvisible ? 'on' : 'off'}*\n` +
+      `Burst split: *${s.split ? 'on, ' + s.splitMin + ' chars, max ' + s.splitMax : 'off'}*\n` +
+      `Thinking pause: *${s.think ? 'on' : 'off'}*\n` +
+      `VIP fast lane: *${(s.vip || []).length ? s.vip.length + ' chat(s)' : 'off'}*\n` +
+      `Per-chat limit: *${s.chatLimit ? s.chatLimit + ' msgs / min' : 'off'}*\n` +
+      `Warm-up ramp: *${s.warmup ? 'on (limit now ' + h.rampLimit(s) + ')' : 'off'}*\n` +
       `Business hours: *${s.hours ? s.hours.from + ' - ' + s.hours.to + ' ' + dayLabel(s.hours.days) + (h.isOpen(s.hours) ? ' (open now)' : ' (closed now)') : 'always open'}*\n` +
       `After-hours note: *${s.afterHours ? 'on' : 'off'}*\n` +
       `Quiet hours: *${s.quiet ? s.quiet.from + ' - ' + s.quiet.to : 'off'}*\n` +
