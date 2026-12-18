@@ -33,3 +33,12 @@ POST /plan   Authorization: Bearer $MICRO_TOKEN
 
 ## Test
 `npm test`
+
+## Add it to Ladybug Mini (one command)
+```
+node install-into-ladybug-mini.js /path/to/Ladybug-Mini   # folder that contains handler.js
+```
+It copies the layer, adds the owner command `.human on|off|fast|natural|read on/off|typing on/off`,
+and patches `handler.js` (backup: `handler.js.micro.bak`). Safe to run twice; stops without changes
+if `handler.js` differs from what it expects. Remove with `--uninstall`.
+Restart the bot afterwards. In the full Ladybug Cloud Platform this is already built in.

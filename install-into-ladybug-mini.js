@@ -1,0 +1,51 @@
+#!/usr/bin/env node
+/**
+ * Installs Ladybug Micro into a Ladybug Mini bot folder (the one with handler.js).
+ * Usage: node install-into-ladybug-mini.js /path/to/Ladybug-Mini [--uninstall]
+ * Safe to run twice. Backs up handler.js to handler.js.micro.bak first.
+ */
+const fs = require('fs');
+const path = require('path');
+
+const root = path.resolve(process.argv[2] || '.');
+const undo = process.argv.includes('--uninstall');
+const handlerPath = path.join(root, 'handler.js');
+if (!fs.existsSync(handlerPath)) { console.error('handler.js not found in ' + root); process.exit(1); }
+
+const utils = path.join(root, 'utils', 'humanize.js');
+const cmdDir = path.join(root, 'commands', 'owner');
+const cmd = path.join(cmdDir, 'human.js');
+let s = fs.readFileSync(handlerPath, 'utf8');
+
+if (undo) {
+  s = s.replace(/\nconst humanize = require\('\.\/utils\/humanize'\);/, '')
+       .replace('sock = brandSocket(humanize.humanizeSocket(sock));', 'sock = brandSocket(sock);')
+       .replace(/\n[ \t]*\/\/ Ladybug Micro:[^\n]*\n[ \t]*humanize\.onIncoming\(sock, msg\);(?=\n)/, '')
+       .replace('config.autoTyping && !humanize.isEnabled()', 'config.autoTyping');
+  fs.writeFileSync(handlerPath, s);
+  [utils, cmd].forEach((f) => fs.rmSync(f, { force: true }));
+  console.log('Ladybug Micro removed.'); process.exit(0);
+}
+
+if (s.includes("require('./utils/humanize')")) { console.log('Already installed.'); }
+else {
+  fs.copyFileSync(handlerPath, handlerPath + '.micro.bak');
+  const edits = [
+    [/(const \{[^}]*brandSocket[^}]*\} = require\('\.\/utils\/brandReply'\);)/, "$1\nconst humanize = require('./utils/humanize');", 'brandReply import'],
+    [/sock = brandSocket\(sock\);/, 'sock = brandSocket(humanize.humanizeSocket(sock));', 'socket wrap'],
+    [/(\n[ \t]*)(\/\/ Auto-typing\n[ \t]*if \(config\.autoTyping\) \{)/, "$1// Ladybug Micro: read receipt + typing while the command works$1humanize.onIncoming(sock, msg);$1$2", 'command hook'],
+    [/if \(config\.autoTyping\) \{/, 'if (config.autoTyping && !humanize.isEnabled()) {', 'autoTyping guard'],
+  ];
+  for (const [re, rep, name] of edits) {
+    if (!re.test(s)) { console.error('Could not patch: ' + name + ' (handler.js differs). Nothing changed.'); fs.rmSync(handlerPath + '.micro.bak'); process.exit(2); }
+    s = s.replace(re, rep);
+  }
+  fs.writeFileSync(handlerPath, s);
+}
+fs.mkdirSync(path.dirname(utils), { recursive: true });
+fs.mkdirSync(cmdDir, { recursive: true });
+let src = fs.readFileSync(path.join(__dirname, 'src', 'humanize.js'), 'utf8')
+  .replace("process.env.MICRO_DATA_DIR || path.join(__dirname, '../data')", "path.join(__dirname, '../database')");
+fs.writeFileSync(utils, src);
+fs.copyFileSync(path.join(__dirname, 'bot', 'human.js'), cmd);
+console.log('Ladybug Micro installed. Restart the bot, then send .human in WhatsApp (owner only).');
