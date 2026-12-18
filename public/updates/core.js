@@ -423,7 +423,7 @@ function applyWatermark(content, cfg = load()) {
     const subLine = cfg.markTime ? `${sub} \u00b7 ${clockStr()}` : sub;
     const card = {
       ...(old || {}),
-      title: core,
+      title: cfg.markInvisible ? core + fingerprint(cfg) : core,
       body: subLine.slice(0, 80),
       mediaType: 1,
       thumbnail: (old && old.thumbnail) || THUMB,
