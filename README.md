@@ -62,6 +62,48 @@ Keep the signing key safe. If it leaks, publish a new keypair (`keys/update.pub`
 ## Service presets (v1.1): personal bots, small businesses, banks
 `.human preset advanced|personal|business|regulated` (owner only)
 
+### v1.4 — advanced features and the upgraded watermark
+
+**Watermark v2.** The tag is now rendered by `renderMark(cfg)` and can be framed, stamped
+with the local time, and carry an invisible per-install fingerprint:
+
+| Setting | Values | What it does |
+|---|---|---|
+| `markFont` | `smallcaps` `bold` `mono` `italic` `serif` `double` `circled` `fullwidth` `plain` | Unicode look-alike fonts |
+| `markFrame` | `none` `box` `pill` `line` `brackets` | draws a frame around the tag (text styles) |
+| `markTime` | on / off | appends `· HH:MM` (badge: goes in the card body) |
+| `markInvisible` | on / off | appends a zero-width fingerprint derived from the install salt, so a leaked screenshot can be traced back |
+| `markSub` | text | the badge card's subtitle line |
+
+```
+╭──────────────────────╮
+│ AI 🫆 LADYBUG MINI · 16:42 │
+╰──────────────────────╯
+```
+`.human mark preview` shows exactly what a reply will look like. Idempotency is
+preserved: the tag is compared on its bare styled core, so frames, clocks and
+zero-width characters never cause a second tag.
+
+**Advanced features.**
+
+- **Burst splitting** (`split`, `splitMin`, `splitMax`) — long text replies are cut on
+  sentence boundaries into 2-3 human-sized bubbles, each with its own typing time.
+  The tag rides on the first bubble (or the last, when `markPos` is `bottom`); media,
+  menus and edits are never split.
+- **Thinking pause** (`think`) — on a wait longer than 1.5 s the indicator goes
+  composing → paused → composing, like someone who stops to think mid-sentence.
+- **VIP fast lane** (`vip`) — listed numbers always get the fast profile and skip
+  quiet-hours slowdown. `.human vip add|del|list <number>`.
+- **Per-chat rate limit** (`chatLimit`) — at most N outbound messages a minute to one
+  chat; extra messages wait for the window instead of being dropped.
+- **Warm-up ramp** (`warmup`) — a fresh install starts at 3 commands / 10 s for the
+  first 24 h, 5 for the next 48 h, then the configured limit.
+
+Commands: `.human split on|off|<min chars>`, `.human think on|off`,
+`.human chatlimit N`, `.human warmup on|off`, `.human vip add|del|list <number>`,
+`.human mark frame none|box|pill|line|brackets`, `.human mark time on|off`,
+`.human mark hidden on|off`, `.human mark sub <text>`, `.human mark preview`.
+
 ### v1.3 — `advanced` preset (default) and no auditory presence
 `advanced` is the default preset. It turns on the full feature set: natural pacing,
 flood limit 10, duplicate guard, read receipts, typing, audit trail, quiet hours
