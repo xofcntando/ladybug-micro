@@ -1,6 +1,8 @@
 <p align="center"><img src="public/logo.png" width="120" alt="Ladybug Micro"></p>
 
-# Ladybug Micro
+# Ladybug Micro (Beta)
+
+> **Beta.** Personal and business presets are ready to try. The regulated (bank) preset provides building blocks, not a compliance certificate: have your legal and security team review it, and use the official WhatsApp Business Platform for customer service at a bank. Use `MICRO_AUTOUPDATE=0` to pin a bot if you need change control during the beta.
 
 A tiny, zero-dependency layer that makes a WhatsApp bot feel human **without making it slower**.
 
