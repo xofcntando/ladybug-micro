@@ -43,6 +43,8 @@ Every outgoing text and caption gets a tag, default **AI🫆** as a header. Neve
 
 **Style:** `card` (default) puts the tag in the reply card, which WhatsApp does not let people select or copy. `.human mark style text` switches to a plain copyable line. WhatsApp gives bots no way to put text inside the timestamp row, so the card is the closest thing to "beside the time".
 
+**Covers every command and every send path.** Text, captions, images, video, documents, stickers, voice notes, and the footer of button and list menus. The installer patches the socket itself, so welcome messages, antilink warnings, auto-replies and weekly songs are tagged too, not only command replies. Reactions, deletes, edits, polls and forwards are never touched. Status and newsletter sends are skipped.
+
 ## Works with
 - **Baileys** and forks (default)
 - **whatsapp-web.js** (`wrap(client)` auto-detects it)

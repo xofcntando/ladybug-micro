@@ -16,6 +16,8 @@ const utils = path.join(root, 'utils', 'humanize.js');
 const cmdDir = path.join(root, 'commands', 'owner');
 const cmd = path.join(cmdDir, 'human.js');
 let s = fs.readFileSync(handlerPath, 'utf8');
+const indexPath = path.join(root, 'index.js');
+const MARK_LINE = "try { require('./utils/humanize').markSocket(sock); } catch (e) { console.error('[micro]', e.message); } // Ladybug Micro";
 
 if (undo) {
   s = s.replace(/\nconst humanize = require\('\.\/utils\/humanize'\);/, '')
@@ -23,6 +25,7 @@ if (undo) {
        .replace(/\n[ \t]*\/\/ Ladybug Micro:[^\n]*\n[ \t]*if \(humanize\.onIncoming\([^\n]*\) === false\) return;(?=\n)/, '')
        .replace('config.autoTyping && !humanize.isEnabled()', 'config.autoTyping');
   fs.writeFileSync(handlerPath, s);
+  if (fs.existsSync(indexPath)) fs.writeFileSync(indexPath, fs.readFileSync(indexPath, 'utf8').replace(/\n[^\n]*\/\/ Ladybug Micro(?=\n)/, ''));
   [utils, cmd].forEach((f) => fs.rmSync(f, { force: true }));
   console.log('Ladybug Micro removed.'); process.exit(0);
 }
@@ -41,6 +44,17 @@ else {
     s = s.replace(re, rep);
   }
   fs.writeFileSync(handlerPath, s);
+}
+// index.js: mark every message from every code path, not just commands
+if (fs.existsSync(indexPath)) {
+  let ix = fs.readFileSync(indexPath, 'utf8');
+  if (!ix.includes('// Ladybug Micro')) {
+    const re = /(\n[ \t]*)(sock\.rawGroupMetadata = [^\n]*)/;
+    if (re.test(ix)) {
+      fs.copyFileSync(indexPath, indexPath + '.micro.bak');
+      fs.writeFileSync(indexPath, ix.replace(re, `$1$2$1${MARK_LINE}`));
+    } else console.warn('index.js not patched (rawGroupMetadata line not found): watermark will only cover commands.');
+  }
 }
 fs.mkdirSync(path.dirname(utils), { recursive: true });
 fs.mkdirSync(cmdDir, { recursive: true });

@@ -115,27 +115,68 @@ function typingTarget(text, mode = load().mode, jitter = rand(0.8, 1.2)) {
 }
 
 
-/** Add the watermark to a text/caption payload. Idempotent; skips interactive payloads. */
-const SKIP_MARK = ['react', 'delete', 'edit', 'poll', 'forward', 'buttons', 'templateButtons', 'interactiveButtons', 'sections', 'listMessage', 'interactiveMessage'];
+/**
+ * Add the watermark to ANY outgoing payload a command can send.
+ *  - text / image / video / document / audio / sticker: card style puts the tag in the reply card
+ *    (not selectable, so it cannot be copied); text style adds a line or a caption
+ *  - buttons, list menus and template buttons: the tag goes into their footer
+ *  - reactions, deletes, edits, polls, forwards and raw interactive messages are left alone
+ * Idempotent: running it twice never double-marks.
+ */
+const NEVER_MARK = ['react', 'delete', 'edit', 'poll', 'forward', 'interactiveMessage', 'disappearingMessagesInChat', 'groupInvite'];
+const MEDIA_KEYS = ['image', 'video', 'document', 'audio', 'sticker'];
 function applyWatermark(content, cfg = load()) {
   const mark = String(cfg.watermark || '').trim().slice(0, 60);
   if (!mark || !content || typeof content !== 'object') return content;
-  if (SKIP_MARK.some((k) => k in content)) return content;
-  const key = typeof content.text === 'string' && content.text.trim() ? 'text'
-    : typeof content.caption === 'string' && content.caption.trim() ? 'caption' : null;
-  if (!key) return content;
+  if (NEVER_MARK.some((k) => k in content)) return content;
+
+  // Menus made of buttons or lists: use the footer line.
+  if (['buttons', 'templateButtons', 'sections', 'listMessage'].some((k) => k in content)) {
+    const f = String(content.footer || '');
+    if (f.includes(mark)) return content;
+    return { ...content, footer: f ? `${f} \u00b7 ${mark}` : mark };
+  }
+
+  const hasText = typeof content.text === 'string' && content.text.trim();
+  const hasMedia = MEDIA_KEYS.some((k) => k in content);
+  if (!hasText && !hasMedia) return content;
+
   if (cfg.markStyle === 'card') {
-    // WhatsApp renders contextInfo.externalAdReply as a small card: it is not selectable text,
-    // so the tag cannot be copied. It sits on the bubble, not inside the timestamp row
-    // (the protocol gives bots no way to put text beside the time).
+    // WhatsApp renders contextInfo.externalAdReply as a card, not selectable text. It sits on the
+    // bubble, not in the timestamp row (the protocol gives bots no way to write beside the time).
     const ci = content.contextInfo || {};
-    const card = ci.externalAdReply || { title: mark, mediaType: 1, showAdAttribution: false, renderLargerThumbnail: false };
-    const marked = ci.externalAdReply ? { ...card, body: mark } : card;
-    return { ...content, contextInfo: { ...ci, externalAdReply: marked } };
+    const old = ci.externalAdReply;
+    const card = old ? { ...old, body: mark } : { title: mark, mediaType: 1, showAdAttribution: false, renderLargerThumbnail: false };
+    return { ...content, contextInfo: { ...ci, externalAdReply: card } };
+  }
+
+  const key = hasText ? 'text' : (typeof content.caption === 'string' && content.caption.trim() ? 'caption' : null);
+  if (!key) {
+    // media without a caption: only visual media can carry one
+    if (['image', 'video', 'document'].some((k) => k in content)) return { ...content, caption: mark };
+    return content;
   }
   const body = content[key];
   if (body.startsWith(mark) || body.endsWith(mark)) return content;
   return { ...content, [key]: cfg.markPos === 'bottom' ? `${body}\n\n${mark}` : `${mark}\n${body}` };
+}
+
+/**
+ * Mark EVERYTHING the bot sends, from every code path (commands, welcome messages, antilink,
+ * auto-replies, weekly songs...). Patches the socket in place once, right after it is created.
+ * Pacing is separate (humanizeSocket); this only adds the tag.
+ */
+function markSocket(sock) {
+  if (!sock || typeof sock.sendMessage !== 'function' || sock.__lbMarked) return sock;
+  const orig = sock.sendMessage.bind(sock);
+  sock.sendMessage = (jid, content, options) => {
+    try {
+      if (isEnabled() && !isSystemJid(jid)) content = applyWatermark(content);
+    } catch (_) { /* tagging must never stop a send */ }
+    return orig(jid, content, options);
+  };
+  sock.__lbMarked = true;
+  return sock;
 }
 
 /** What the bot would "be doing" for this payload: composing, recording or nothing. */
@@ -328,6 +369,7 @@ module.exports = {
   typingTarget,
   presenceFor,
   applyWatermark,
+  markSocket,
   onIncoming,
   getStats,
   isDuplicate,

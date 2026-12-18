@@ -25,6 +25,29 @@ assert.strictEqual(h.applyWatermark({ text: 'AI\u{1FAC6}\nhi' }, W).text, 'AI\u{
 assert.strictEqual(h.applyWatermark({ caption: 'pic', image: {} }, W).caption, 'AI\u{1FAC6}\npic');
 assert.deepStrictEqual(h.applyWatermark({ react: { text: 'x' } }, W), { react: { text: 'x' } });
 assert.deepStrictEqual(h.applyWatermark({ text: 'hi' }, { watermark: '' }), { text: 'hi' });
+// every payload type
+const C = { watermark: 'AI\u{1FAC6}', markStyle: 'card' };
+const T = { watermark: 'AI\u{1FAC6}', markStyle: 'text', markPos: 'top' };
+assert.ok(h.applyWatermark({ image: { url: 'x' } }, C).contextInfo.externalAdReply.title === 'AI\u{1FAC6}');
+assert.ok(h.applyWatermark({ sticker: {} }, C).contextInfo);
+assert.ok(h.applyWatermark({ audio: {}, ptt: true }, C).contextInfo);
+assert.strictEqual(h.applyWatermark({ image: {} }, T).caption, 'AI\u{1FAC6}');
+assert.strictEqual(h.applyWatermark({ sticker: {} }, T).caption, undefined);
+assert.strictEqual(h.applyWatermark({ text: 'Menu', footer: 'x', buttons: [] }, C).footer, 'x \u00b7 AI\u{1FAC6}');
+assert.strictEqual(h.applyWatermark({ text: 'Menu', sections: [] }, C).footer, 'AI\u{1FAC6}');
+assert.strictEqual(h.applyWatermark(h.applyWatermark({ text: 'Menu', sections: [] }, C), C).footer, 'AI\u{1FAC6}');
+assert.ok(!h.applyWatermark({ poll: {} }, C).contextInfo);
+{ // markSocket covers raw sends from any code path
+  const got = [];
+  const raw = { sendMessage: async (j, c) => got.push(c) };
+  h.save({ watermark: 'AI\u{1FAC6}', markStyle: 'text', markPos: 'top', enabled: true });
+  h.markSocket(raw); h.markSocket(raw);
+  raw.sendMessage('1@s.whatsapp.net', { text: 'welcome' });
+  raw.sendMessage('status@broadcast', { text: 'skip' });
+  assert.strictEqual(got[0].text, 'AI\u{1FAC6}\nwelcome');
+  assert.strictEqual(got[1].text, 'skip');
+  h._reset();
+}
 // new features
 h._reset();
 assert.strictEqual(h.isDuplicate('abc'), false);
