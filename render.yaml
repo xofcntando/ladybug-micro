@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: ladybug-micro
+    runtime: node
+    plan: free
+    region: oregon
+    buildCommand: npm install --omit=dev
+    startCommand: node src/server.js
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MICRO_TOKEN
+        generateValue: true
+      - key: LADYBUG_HUMANIZE
+        value: "1"
