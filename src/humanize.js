@@ -31,7 +31,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const DB_PATH = process.env.MICRO_DATA_DIR || path.join(__dirname, '../data');
 const FILE = path.join(DB_PATH, 'humanize.json');
 const AUDIT_FILE = path.join(DB_PATH, 'humanize-audit.jsonl');
@@ -569,7 +569,14 @@ function humanizeSocket(sock) {
   return proxy;
 }
 
+// The loader (utils/humanize.js in the bot) attaches itself here so `.human update` can talk to it.
+let shimApi = null;
+function attachShim(api) { shimApi = api; }
+function shim() { return shimApi; }
+
 module.exports = {
+  attachShim,
+  shim,
   VERSION,
   PRESETS,
   PROFILES,

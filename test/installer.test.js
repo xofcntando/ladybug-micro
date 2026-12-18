@@ -29,17 +29,24 @@ assert.ok(read('handler.js').includes("require('./utils/humanize')"));
 assert.ok(fs.existsSync(path.join(root, 'commands', 'owner', 'human.js')));
 const v = require('../src/humanize').VERSION;
 assert.ok(new RegExp('v' + v.replace(/\./g, '\\.')).test(run('--check')), 'check reports the installed version');
-assert.ok(read('utils/humanize.js').includes("path.join(__dirname, '../database')"), 'data goes to the bot database folder');
+assert.ok(read('utils/humanize.js').includes('crypto.verify'), 'loader installed');
+assert.ok(read('utils/humanize-core.js').includes('Ladybug Micro core v' + v), 'core installed');
+assert.ok(read('utils/humanize.js').includes('https://microbug.ntando.bot.cd'), 'default service url');
+assert.ok(!read('utils/humanize.js').includes('__MICRO_URL__') && !read('utils/humanize.js').includes('__PUBLIC_KEY__'), 'placeholders filled');
+assert.ok(/Auto-update: on/.test(run('--check')));
+assert.ok(/--url must be/.test((() => { try { run('--url', 'http://github.com/x'); } catch (e) { return String(e.stderr); } })()), 'github/non-https url refused');
 
 // settings survive an upgrade (the installer never touches database/)
 fs.mkdirSync(path.join(root, 'database'));
 fs.writeFileSync(path.join(root, 'database', 'humanize.json'), '{"preset":"business"}');
-fs.writeFileSync(path.join(root, 'utils', 'humanize.js'), '// old version');
+fs.writeFileSync(path.join(root, 'utils', 'humanize.js'), "// old v1.1 full layer\nconst VERSION = '1.1.0';");
+fs.rmSync(path.join(root, 'utils', 'humanize-core.js'));
+assert.ok(/Old layout/.test(run('--check')), 'old install is recognised');
 run();
-assert.ok(read('utils/humanize.js').includes('VERSION'), 'upgrade replaces the layer');
+assert.ok(read('utils/humanize.js').includes('crypto.verify'), 'upgrade replaces the old layer with the loader');
 assert.strictEqual(read('database/humanize.json'), '{"preset":"business"}');
 
 run('--uninstall');
 assert.ok(!read('handler.js').includes('humanize'));
-assert.ok(!fs.existsSync(path.join(root, 'utils', 'humanize.js')));
+assert.ok(!fs.existsSync(path.join(root, 'utils', 'humanize.js')) && !fs.existsSync(path.join(root, 'utils', 'humanize-core.js')));
 console.log('installer: all tests passed');

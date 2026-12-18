@@ -13,6 +13,9 @@ const srv = http.createServer(handle).listen(0, async () => {
   const p = await call('POST', '/plan', { text: 'x'.repeat(3000), mode: 'fast', elapsedMs: 500 });
   assert.strictEqual(p.body.typingMs, 1200);
   assert.strictEqual(p.body.waitMs, 700);
+  const man = await call('GET', '/updates/manifest.json');
+  assert.strictEqual(man.code, 200); assert.ok(man.body.payload && man.body.sig, 'signed manifest is served');
+  assert.strictEqual((await call('GET', '/updates/core.js')).code, 200);
   assert.strictEqual((await call('GET', '/nope')).code, 404);
   assert.strictEqual((await call('GET', '/../package.json')).code, 404);
   srv.close(); console.log('server: all tests passed');
