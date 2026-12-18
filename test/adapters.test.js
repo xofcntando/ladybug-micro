@@ -13,11 +13,11 @@ assert.ok(h.typingTarget('你好'.repeat(20), 'natural', 1) > h.typingTarget('ab
   const w = wrap(wweb);
   w.micro.onIncoming({ from: 'a@c.us', fromMe: false, id: { _serialized: 'm1' } });
   await w.sendMessage('a@c.us', 'hello');
-  assert.ok(calls.includes('typing') && calls.includes('send:hello'));
+  assert.ok(calls.includes('typing') && calls.includes('send:AI\u{1FAC6}\nhello'));
   // generic
   const out = [];
   const g = wrap({}, 'generic', { sendText: async (j, t) => out.push(t), setTyping: () => {} });
   await g.send('x', 'yo');
-  assert.deepStrictEqual(out, ['yo']);
+  assert.deepStrictEqual(out, ['AI\u{1FAC6}\nyo']);
   console.log('adapters: all tests passed');
 })().catch((e) => { console.error(e); process.exit(1); });
