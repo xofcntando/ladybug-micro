@@ -11,6 +11,19 @@ assert.strictEqual(h.presenceFor({ react: {} }), null);
 assert.strictEqual(h.presenceFor({ text: 'a' }), 'composing');
 assert.strictEqual(h.presenceFor({ audio: {}, ptt: true }), 'recording');
 
+// new features
+h._reset();
+assert.strictEqual(h.isDuplicate('abc'), false);
+assert.strictEqual(h.isDuplicate('abc'), true);
+for (let i = 0; i < 6; i++) assert.strictEqual(h.overLimit('u', 6), false);
+assert.strictEqual(h.overLimit('u', 6), true);
+assert.strictEqual(h.overLimit('o', 0), false);
+const at = (hh, mm) => { const d = new Date(); d.setHours(hh, mm, 0, 0); return d; };
+assert.strictEqual(h.inQuiet({ from: '23:00', to: '06:00' }, at(2, 0)), true);
+assert.strictEqual(h.inQuiet({ from: '23:00', to: '06:00' }, at(12, 0)), false);
+assert.strictEqual(h.inQuiet(null), false);
+h._reset();
+
 (async () => {
   const sent = [], pres = [];
   const sock = {
@@ -41,6 +54,16 @@ assert.strictEqual(h.presenceFor({ audio: {}, ptt: true }), 'recording');
   await hs.sendMessage('2@s.whatsapp.net', { react: { text: '✅' } });
   await hs.sendMessage('status@broadcast', { text: 'x' });
   assert.ok(Date.now() - t < 50);
+
+  // duplicates are dropped, owner exempt from limiter
+  h._reset(); h.save({ mode: 'fast', enabled: true, limit: 2 });
+  const m = (id) => ({ key: { remoteJid: '3@s.whatsapp.net', fromMe: false, id } });
+  assert.strictEqual(h.onIncoming(sock, m('d1'), { sender: 's' }), true);
+  assert.strictEqual(h.onIncoming(sock, m('d1'), { sender: 's' }), false);
+  assert.strictEqual(h.onIncoming(sock, m('d2'), { sender: 's' }), true);
+  assert.strictEqual(h.onIncoming(sock, m('d3'), { sender: 's' }), false);
+  assert.strictEqual(h.onIncoming(sock, m('d4'), { sender: 's', isOwner: true }), true);
+  assert.ok(h.getStats().duplicates >= 1 && h.getStats().limited >= 1);
 
   // kill switch
   process.env.LADYBUG_HUMANIZE = '0';

@@ -38,7 +38,14 @@ const PROFILES = {
   natural: { readMin: 600, readMax: 2000, cps: 14, minType: 700, maxType: 6000, gap: 600 },
 };
 
-const DEFAULTS = { enabled: true, mode: 'fast', read: true, typing: true };
+const DEFAULTS = {
+  enabled: true, mode: 'fast', read: true, typing: true,
+  dedupe: true,        // drop duplicate deliveries of the same message id
+  limit: 6,            // max commands per sender per 10 s (0 = off)
+  quiet: null,         // { from: 'HH:MM', to: 'HH:MM' } -> natural pacing at night
+};
+
+const stats = { handled: 0, duplicates: 0, limited: 0, typed: 0, typedMs: 0, savedMs: 0, reads: 0, since: Date.now() };
 
 // Payloads that are not "a person writing a message" - never delayed.
 const NO_TYPING_KEYS = ['react', 'delete', 'edit', 'poll', 'forward', 'disappearingMessagesInChat'];
@@ -142,28 +149,84 @@ async function safePresence(sock, type, jid) {
 const isSystemJid = (jid) =>
   !jid || jid.includes('@broadcast') || jid.includes('status.broadcast') || jid.includes('@newsletter');
 
+
+// ---- dedupe: the same message id delivered twice is processed once ----
+const seen = new Map();
+const SEEN_TTL = 2 * 60 * 1000;
+function isDuplicate(id) {
+  if (!id) return false;
+  const now = Date.now();
+  if (seen.size > 2000) for (const [k, t] of seen) if (now - t > SEEN_TTL) seen.delete(k);
+  if (seen.size > 4000) seen.clear();
+  if (seen.has(id) && now - seen.get(id) < SEEN_TTL) return true;
+  seen.set(id, now);
+  return false;
+}
+
+// ---- per-sender limiter: sliding 10 s window, owner exempt ----
+const hits = new Map();
+const WINDOW = 10 * 1000;
+function overLimit(sender, limit) {
+  if (!sender || !limit) return false;
+  const now = Date.now();
+  const arr = (hits.get(sender) || []).filter((t) => now - t < WINDOW);
+  arr.push(now);
+  hits.set(sender, arr);
+  if (hits.size > 2000) hits.clear();
+  return arr.length > limit;
+}
+const warned = new Map();
+
+// ---- quiet hours: more human (slower) pacing at night, never a refusal ----
+function inQuiet(q, date = new Date()) {
+  if (!q || !q.from || !q.to) return false;
+  const toMin = (t) => { const [h, m] = String(t).split(':').map(Number); return h * 60 + (m || 0); };
+  const cur = date.getHours() * 60 + date.getMinutes();
+  const a = toMin(q.from), b = toMin(q.to);
+  return a <= b ? cur >= a && cur < b : cur >= a || cur < b;
+}
+function effectiveMode(cfg = load()) {
+  return inQuiet(cfg.quiet) ? 'natural' : cfg.mode;
+}
+
+function getStats() {
+  return { ...stats, avgTypingMs: stats.typed ? Math.round(stats.typedMs / stats.typed) : 0, uptimeMs: Date.now() - stats.since };
+}
+
 /**
  * Call once when a command is about to run. Fire-and-forget: it returns at
  * once and never delays the command.
  */
-function onIncoming(sock, msg) {
+function onIncoming(sock, msg, info = {}) {
   try {
-    if (!isEnabled() || !msg?.key || msg.key.fromMe) return;
+    if (!isEnabled() || !msg?.key || msg.key.fromMe) return true;
     const jid = msg.key.remoteJid;
-    if (isSystemJid(jid)) return;
+    if (isSystemJid(jid)) return true;
     const cfg = load();
 
-    chatState(jid).at = Date.now();
+    if (cfg.dedupe && isDuplicate(msg.key.id)) { stats.duplicates++; return false; }
 
-    if (cfg.typing) safePresence(sock, 'composing', jid);
-
-    if (cfg.read) {
-      setTimeout(() => {
-        sock.readMessages([msg.key]).catch(() => {});
-      }, readDelay(cfg.mode));
+    if (!info.isOwner && overLimit(info.sender || msg.key.participant || jid, cfg.limit)) {
+      stats.limited++;
+      const who = info.sender || jid;
+      if (Date.now() - (warned.get(who) || 0) > WINDOW) {
+        warned.set(who, Date.now());
+        if (warned.size > 2000) warned.clear();
+        sock.sendMessage(jid, { text: '⏳ Easy there, one at a time please.' }, { quoted: msg }).catch(() => {});
+      }
+      return false;
     }
+
+    stats.handled++;
+    chatState(jid).at = Date.now();
+    const mode = effectiveMode(cfg);
+    if (cfg.typing) safePresence(sock, 'composing', jid);
+    if (cfg.read) {
+      setTimeout(() => { stats.reads++; sock.readMessages([msg.key]).catch(() => {}); }, readDelay(mode));
+    }
+    return true;
   } catch (_) {
-    /* never throw into the handler */
+    return true; /* never block the handler because of this layer */
   }
 }
 
@@ -186,18 +249,21 @@ function humanizeSocket(sock) {
     const kind = cfg.typing ? presenceFor(content) : null;
     if (!kind) return sock.sendMessage(jid, content, options);
 
-    const p = PROFILES[cfg.mode] || PROFILES.fast;
+    const mode = effectiveMode(cfg);
+    const p = PROFILES[mode] || PROFILES.fast;
     const state = chatState(jid);
 
     // Serialise per chat so quick bursts stay in order with a human-sized gap.
     const run = async () => {
       const started = state.at || Date.now();
-      const target = kind === 'recording' ? p.maxType / 2 : typingTarget(textOf(content), cfg.mode);
+      const target = kind === 'recording' ? p.maxType / 2 : typingTarget(textOf(content), mode);
       const alreadySpent = Date.now() - started;
       const sinceLast = Date.now() - state.last;
       const wait = Math.max(target - alreadySpent, p.gap - sinceLast, 0);
 
+      stats.savedMs += Math.min(alreadySpent, target);
       if (wait > 0) {
+        stats.typed++; stats.typedMs += wait;
         await safePresence(sock, kind, jid);
         await sleep(wait);
       }
@@ -230,9 +296,13 @@ module.exports = {
   typingTarget,
   presenceFor,
   onIncoming,
+  getStats,
+  isDuplicate,
+  overLimit,
+  inQuiet,
   humanizeSocket,
   _reset: () => {
     cache = null;
-    chats.clear();
+    chats.clear(); seen.clear(); hits.clear(); warned.clear();
   },
 };

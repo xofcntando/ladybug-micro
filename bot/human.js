@@ -9,7 +9,7 @@ module.exports = {
   aliases: ['humanmode', 'micro'],
   category: 'owner',
   description: 'Human-like typing, read receipts and pacing (owner only)',
-  usage: '.human <on|off|fast|natural|read on|read off|typing on|typing off>',
+  usage: '.human <on|off|fast|natural|read|typing|dedupe on/off|limit N|quiet 23:00 06:00|quiet off|stats>',
   ownerOnly: true,
 
   async execute(sock, msg, args, extra) {
@@ -20,7 +20,15 @@ module.exports = {
     if (a === 'on' || a === 'off') h.save({ enabled: a === 'on' });
     else if (a === 'fast' || a === 'natural') h.save({ mode: a, enabled: true });
     else if ((a === 'read' || a === 'typing') && flag(b) !== null) h.save({ [a]: flag(b) });
-    else if (a) return extra.reply('❌ Use: .human on|off|fast|natural|read on/off|typing on/off');
+    else if (a === 'dedupe' && flag(b) !== null) h.save({ dedupe: flag(b) });
+    else if (a === 'limit' && /^\d+$/.test(b)) h.save({ limit: Math.min(60, Number(b)) });
+    else if (a === 'quiet' && b === 'off') h.save({ quiet: null });
+    else if (a === 'quiet' && /^\d{1,2}:\d{2}$/.test(b) && /^\d{1,2}:\d{2}$/.test(args[2] || '')) h.save({ quiet: { from: b, to: args[2] } });
+    else if (a === 'stats') {
+      const t = h.getStats();
+      return extra.reply(`\ud83d\udcca *Ladybug Micro stats*\n\nHandled: *${t.handled}*\nDuplicates dropped: *${t.duplicates}*\nRate-limited: *${t.limited}*\nAvg typing wait: *${t.avgTypingMs} ms*\nWait saved by overlap: *${Math.round(t.savedMs / 1000)} s*\nRead receipts: *${t.reads}*`);
+    }
+    else if (a) return extra.reply('❌ Use: .human on|off|fast|natural|read|typing|dedupe on/off|limit N|quiet HH:MM HH:MM|quiet off|stats');
 
     const s = h.settings();
     const killed = !h.isEnabled() && s.enabled;
@@ -29,7 +37,10 @@ module.exports = {
       `Status: *${h.isEnabled() ? 'ON' : 'OFF'}*${killed ? ' (disabled by LADYBUG_HUMANIZE=0)' : ''}\n` +
       `Speed: *${s.mode}*\n` +
       `Read receipts: *${s.read ? 'on' : 'off'}*\n` +
-      `Typing indicator: *${s.typing ? 'on' : 'off'}*\n\n` +
+      `Typing indicator: *${s.typing ? 'on' : 'off'}*\n` +
+      `Duplicate guard: *${s.dedupe ? 'on' : 'off'}*\n` +
+      `Flood limit: *${s.limit ? s.limit + ' cmds / 10 s' : 'off'}*\n` +
+      `Quiet hours: *${s.quiet ? s.quiet.from + ' - ' + s.quiet.to : 'off'}*\n\n` +
       `fast = replies never wait more than ~1.2 s\nnatural = longer, length-based typing time`
     );
   },

@@ -43,6 +43,10 @@ footer{text-align:center;color:var(--mute);padding:36px 0 50px;font-size:.9rem}a
   <div class="c"><h3>Fast by design</h3><p>Time your command already took counts as typing time. Slow commands get zero extra delay.</p></div>
   <div class="c"><h3>Looks human</h3><p>Jittered read receipts and a typing or recording indicator while the work runs.</p></div>
   <div class="c"><h3>Two speeds</h3><p><b>fast</b> caps at about 1.2 s. <b>natural</b> scales with message length up to about 6 s.</p></div>
+  <div class="c"><h3>Duplicate guard</h3><p>The same message delivered twice is handled once.</p></div>
+  <div class="c"><h3>Flood limit</h3><p>6 commands per sender per 10 s. Owner exempt, one polite warning.</p></div>
+  <div class="c"><h3>Quiet hours</h3><p>Slower, natural pacing at night. Never refuses a reply.</p></div>
+  <div class="c"><h3>Live stats</h3><p><code>.human stats</code> or <code>GET /stats</code>: handled, duplicates, wait saved.</p></div>
   <div class="c"><h3>Safe</h3><p>Never sends on its own. Presence errors never block a reply. Kill switch: LADYBUG_HUMANIZE=0.</p></div>
 </div>
 

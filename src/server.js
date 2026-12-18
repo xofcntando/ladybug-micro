@@ -39,6 +39,10 @@ function handle(req, res) {
   if (req.method === 'GET' && req.url === '/healthz') {
     return send(res, 200, { ok: true, service: 'ladybug-micro', mode: h.settings().mode, enabled: h.isEnabled() });
   }
+  if (req.method === 'GET' && req.url === '/stats') {
+    if (TOKEN && req.headers.authorization !== `Bearer ${TOKEN}`) return send(res, 401, { error: 'unauthorized' });
+    return send(res, 200, { settings: h.settings(), stats: h.getStats() });
+  }
   if (req.method === 'POST' && req.url === '/plan') {
     if (TOKEN && req.headers.authorization !== `Bearer ${TOKEN}`) return send(res, 401, { error: 'unauthorized' });
     let raw = '';
@@ -46,7 +50,7 @@ function handle(req, res) {
     req.on('end', () => {
       let b;
       try { b = JSON.parse(raw || '{}'); } catch (_) { return send(res, 400, { error: 'invalid json' }); }
-      const mode = h.PROFILES[b.mode] ? b.mode : h.settings().mode;
+      const mode = h.PROFILES[b.mode] ? b.mode : (h.inQuiet(h.settings().quiet) ? 'natural' : h.settings().mode);
       const typingMs = h.typingTarget(String(b.text || ''), mode);
       const elapsed = Math.max(0, Number(b.elapsedMs) || 0);
       send(res, 200, {

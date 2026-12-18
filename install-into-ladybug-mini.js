@@ -20,7 +20,7 @@ let s = fs.readFileSync(handlerPath, 'utf8');
 if (undo) {
   s = s.replace(/\nconst humanize = require\('\.\/utils\/humanize'\);/, '')
        .replace('sock = brandSocket(humanize.humanizeSocket(sock));', 'sock = brandSocket(sock);')
-       .replace(/\n[ \t]*\/\/ Ladybug Micro:[^\n]*\n[ \t]*humanize\.onIncoming\(sock, msg\);(?=\n)/, '')
+       .replace(/\n[ \t]*\/\/ Ladybug Micro:[^\n]*\n[ \t]*if \(humanize\.onIncoming\([^\n]*\) === false\) return;(?=\n)/, '')
        .replace('config.autoTyping && !humanize.isEnabled()', 'config.autoTyping');
   fs.writeFileSync(handlerPath, s);
   [utils, cmd].forEach((f) => fs.rmSync(f, { force: true }));
@@ -33,7 +33,7 @@ else {
   const edits = [
     [/(const \{[^}]*brandSocket[^}]*\} = require\('\.\/utils\/brandReply'\);)/, "$1\nconst humanize = require('./utils/humanize');", 'brandReply import'],
     [/sock = brandSocket\(sock\);/, 'sock = brandSocket(humanize.humanizeSocket(sock));', 'socket wrap'],
-    [/(\n[ \t]*)(\/\/ Auto-typing\n[ \t]*if \(config\.autoTyping\) \{)/, "$1// Ladybug Micro: read receipt + typing while the command works$1humanize.onIncoming(sock, msg);$1$2", 'command hook'],
+    [/(\n[ \t]*)(\/\/ Auto-typing\n[ \t]*if \(config\.autoTyping\) \{)/, "$1// Ladybug Micro: read receipt + typing while the command works$1if (humanize.onIncoming(sock, msg, { sender, isOwner: isOwner(sender) }) === false) return;$1$2", 'command hook'],
     [/if \(config\.autoTyping\) \{/, 'if (config.autoTyping && !humanize.isEnabled()) {', 'autoTyping guard'],
   ];
   for (const [re, rep, name] of edits) {
