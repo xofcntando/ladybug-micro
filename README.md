@@ -177,3 +177,20 @@ Restart the bot afterwards. In the full Ladybug Cloud Platform this is already b
 - **Daily cap and per-chat minimum gap:** `dailyCap`, `minGapMs`; `before()` throws `DAILY_CAP` once the cap is hit, and resets at UTC midnight.
 - **Circadian pacing:** `guard.circadian()` returns a 0.6-1.3 multiplier for typing delays by time of day.
 Exposed as `require('ladybug-micro').guard`; wire it in front of your send function.
+
+### v1.6 - the Chip: one call, any bot
+```js
+const { chip } = require('ladybug-micro');
+sock = chip(sock);                                 // Baileys, whatsapp-web.js, or any object with sendMessage(jid, text)
+sock = chip(sock, { profile: 'student' });         // personal number: light, small daily cap
+sock = chip(sock, { profile: 'business' });        // natural pacing, audit trail, duplicate guard locked
+sock = chip(sock, { profile: 'bank' });            // regulated preset: locks on, AI disclosure fixed, no text variation
+sock = chip(sock, { profile: 'unlimited' });       // no flood limit, no per-chat limit, no daily cap, no warm-up
+sock.chip.onIncoming(msg);                         // call when a command starts
+sock.chip.doctor();                                // { ok, warnings[], info } health check
+sock.chip.switch('business');                      // change profile at runtime
+```
+- Profiles bundle the preset **and** the guard (circuit breaker, daily cap, per-chat gap, spintax), so nothing else needs configuring.
+- Works outside Ladybug: a client that only has `sendMessage` is wrapped automatically; for anything else pass `{ adapter: 'generic', generic: { sendText, setTyping, markRead } }`.
+- `unlimited` lifts every throttle this layer owns. WhatsApp's own server-side limits still apply, and the duplicate guard, circuit breaker and AI tag stay on. It is refused on `bank`, whose limits are locked.
+- Build fix: the signed core now bundles `guard.js` (it was missing, so a downloaded core could not load). Run `node scripts/release.js` with `MICRO_SIGNING_KEY` to publish v1.6.0.

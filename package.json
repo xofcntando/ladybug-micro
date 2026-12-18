@@ -1,11 +1,11 @@
 {
   "name": "ladybug-micro",
-  "version": "1.4.0",
+  "version": "1.6.0",
   "description": "Tiny human-like pacing layer (typing, read receipts, fast replies) for WhatsApp bots, plus a standalone Render service.",
-  "main": "src/humanize.js",
+  "main": "src/index.js",
   "scripts": {
     "start": "node src/server.js",
-    "test": "node test/humanize.test.js && node test/server.test.js && node test/adapters.test.js && node test/presets.test.js && node test/installer.test.js && node test/updater.test.js && node test/release.test.js && node test/advanced.test.js && node test/privacy.test.js && node test/guard.test.js"
+    "test": "node test/humanize.test.js && node test/server.test.js && node test/adapters.test.js && node test/presets.test.js && node test/installer.test.js && node test/updater.test.js && node test/release.test.js && node test/advanced.test.js && node test/privacy.test.js && node test/guard.test.js && node test/chip.test.js"
   },
   "engines": {
     "node": ">=18"

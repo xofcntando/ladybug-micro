@@ -31,7 +31,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const VERSION = '1.4.0';
+const VERSION = '1.6.0';
 const DB_PATH = process.env.MICRO_DATA_DIR || path.join(__dirname, '../data');
 const FILE = path.join(DB_PATH, 'humanize.json');
 const AUDIT_FILE = path.join(DB_PATH, 'humanize-audit.jsonl');
