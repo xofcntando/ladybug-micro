@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "RapidAPI Hub - API Web Access Management": {
+      "command": "npx",
+      "args": [
+        "mcp-remote",
+        "https://mcp.rapidapi.com",
+        "--header",
+        "x-api-host: api-web-access-management.p.rapidapi.com",
+        "--header",
+        "x-api-key: YOUR_RAPIDAPI_KEY"
+      ]
+    }
+  }
+}
