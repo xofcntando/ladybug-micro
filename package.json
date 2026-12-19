@@ -5,7 +5,7 @@
   "main": "src/index.js",
   "scripts": {
     "start": "node src/server.js",
-    "test": "node test/humanize.test.js && node test/server.test.js && node test/adapters.test.js && node test/presets.test.js && node test/installer.test.js && node test/updater.test.js && node test/release.test.js && node test/advanced.test.js && node test/privacy.test.js && node test/guard.test.js && node test/chip.test.js && node test/autopilot.test.js && node test/plus.test.js && node test/search.test.js"
+    "test": "node test/humanize.test.js && node test/server.test.js && node test/adapters.test.js && node test/presets.test.js && node test/installer.test.js && node test/updater.test.js && node test/release.test.js && node test/advanced.test.js && node test/privacy.test.js && node test/guard.test.js && node test/chip.test.js && node test/autopilot.test.js && node test/plus.test.js && node test/search.test.js && node test/premiummark.test.js"
   },
   "engines": {
     "node": ">=18"
