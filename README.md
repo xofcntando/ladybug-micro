@@ -291,6 +291,13 @@ Micro OS → **Watermark Studio** has a Premium section with theme presets, ever
 Server API: `POST /api/mark-theme {"theme":"luxury"}`, and `POST /api/mark-preview` now returns `premium` + theme/font/frame lists.
 
 
+## Micro v2.1 — automations, webhooks and metrics
+
+* **Automations** (`src/automations.js`): timed rules at HH:MM on chosen weekdays — `pause`, `resume`, `mode`, `preset`, `chatMode`. Ticker runs in the service every 30 s; rules stored in `data/automations.json`. APIs: `GET/POST/DELETE /api/automations`, `POST /api/automations/run`.
+* **Webhooks** (`src/webhooks.js`): POST JSON to your URLs on `settings.change`, `preset.change`, `pause`, `resume`, `chat.mode`, `watermark`, `automation.run`, `test`. Signed with `X-Micro-Signature: sha256=<HMAC-SHA256>`; retries twice; last 50 deliveries kept. APIs: `GET/POST/DELETE /api/webhooks`, `POST /api/webhooks/test`.
+* **Metrics**: `GET /api/metrics` (JSON) and `GET /metrics` (Prometheus text).
+* **Micro OS**: new **Automations** app to add/run/delete rules and manage webhooks.
+
 ## Micro v2.0 — full bot command pack
 
 Micro now indexes **204 Ladybug bot commands** across both bot repos (Ladybug Mini + Ladybug Cloud Platform),
