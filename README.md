@@ -196,3 +196,19 @@ sock.chip.switch('business');                      // change profile at runtime
 - Build fix: the signed core now bundles `guard.js` (it was missing, so a downloaded core could not load). Run `node scripts/release.js` with `MICRO_SIGNING_KEY` to publish v1.6.0.
 
 **Key rotation (v1.6.0).** The release key was replaced with a new Ed25519 pair (`keys/update.pub`). Bots installed before v1.6.0 trust the old public key, so they cannot verify v1.6.0: re-run the installer once on each of them (`node install-into-ladybug-mini.js <bot folder>`). After that, `.human update` works as described above. The private key is stored as `MICRO_SIGNING_KEY` in the Ninja vault, never in the repo.
+
+## Micro OS (control center)
+
+Open **`/os`** on the running service for a browser desktop that shows and controls Micro:
+
+* **My Bot** — live enabled/mode/preset status, watermark preview, one-click fast/natural/toggle.
+* **Control Panel** — edit every setting (pacing, quiet hours, business hours, split, think, VIP, watermark) with preset locks enforced; changes write the same settings file the bot uses.
+* **Stats Monitor** — handled, duplicates, flood-limited, reads, typing time, latency saved, bursts.
+* **Pacing Lab** — simulate any reply (mode, elapsed work time, burst split) against the live pacing rules.
+* **Watermark Studio** — live WhatsApp-style preview of the tag, badge/text styles, frame, clock and invisible fingerprint.
+* **WhatsApp Demo** — type a message and watch the read delay, typing indicator and watermarked reply play out.
+* **Audit Log** — recent metadata-only events.
+* **Commands** — full `.human` command reference and API notes.
+
+Control APIs (Bearer `MICRO_TOKEN` when set): `GET /api/status`, `GET/POST /api/settings`,
+`POST /api/preset`, `POST /api/simulate`, `POST /api/mark-preview`, `GET /api/audit`.
