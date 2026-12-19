@@ -11,7 +11,7 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
-      - key: MICRO_TOKEN
-        generateValue: true
+      # MICRO_TOKEN is optional. Leave it unset and Micro OS works without a token;
+      # set your own value here to protect /plan and the control APIs.
       - key: LADYBUG_HUMANIZE
         value: "1"
