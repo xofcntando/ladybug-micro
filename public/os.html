@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Micro OS — Ladybug Micro control center</title>
+<meta name="description" content="Micro OS: a browser desktop to monitor and control your Ladybug Micro WhatsApp pacing layer.">
+<link rel="icon" href="/favicon.png">
+<link rel="stylesheet" href="/os.css">
+</head>
+<body>
+<div id="desktop">
+  <div id="boot">
+    <img src="/logo.png" alt="">
+    <h1>Micro OS</h1>
+    <div class="bar"><i></i></div>
+    <p>starting ladybug-micro desktop…</p>
+  </div>
+
+  <div id="icons" aria-label="Desktop icons"></div>
+
+  <div id="startmenu" role="menu">
+    <h3>Micro OS · Apps</h3>
+    <div class="smgrid" id="smgrid"></div>
+    <h3>Service token</h3>
+    <div class="smfield">
+      <input id="tokenInput" type="password" placeholder="MICRO_TOKEN (optional)" autocomplete="off">
+      <button id="tokenSave">Save</button>
+    </div>
+    <div class="smnote" id="tokenNote">No token set. Public status works; saving settings needs the token when MICRO_TOKEN is configured on the server.</div>
+  </div>
+
+  <div id="taskbar">
+    <button id="startbtn"><img src="/logo.png" alt="">Micro OS</button>
+    <div id="tasks"></div>
+    <div id="tray">
+      <span class="pill" id="connPill"><span class="dot" id="connDot"></span><span id="connText">connecting</span></span>
+      <span class="pill" id="modePill">mode —</span>
+      <span id="clock">--:--<small>—</small></span>
+    </div>
+  </div>
+</div>
+
+<script src="/os.js"></script>
+</body>
+</html>
