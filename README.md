@@ -240,3 +240,29 @@ Bot commands (owner):
 * **Backup** (`GET /api/export`, `POST /api/import`) saves/restores settings without the install salt.
 * **Micro OS** adds a **Health** app (warnings, per-chat overrides, download/import settings JSON) and Pause/Resume buttons on My Bot.
 * **Server API** additions: `GET /api/doctor`, `POST /api/pause`, `POST /api/chat-mode`, `GET /api/export`, `POST /api/import`.
+
+
+## Micro Search (v1.9) — search engine for everything Micro knows
+
+Open the **Search** app in Micro OS (or press **Ctrl+K** anywhere) for a real search engine:
+
+* **Local index** (BM25 + prefix + typo tolerance): all 180+ Ladybug bot commands from
+  `public/commands.json`, Micro and `.micro` commands, every setting, preset, feature,
+  API endpoint, live audit events and your own notes/FAQ docs.
+* **Web tab**: live results from Bing RSS with DuckDuckGo HTML fallback (title, URL, snippet, host), no API key.
+* **Tabs**: All, Commands, Settings, Features, API, Audit, Docs, Web; results open the
+  matching app, copy a command, or open a link.
+* **Custom docs**: add notes/FAQ to the index from the Docs tab or `POST /api/search/docs`.
+
+APIs:
+
+```
+GET    /api/search?q=&type=all|command|setting|preset|feature|api|audit|doc&limit=25&web=1
+GET    /api/search/suggest?q=
+GET    /api/search/stats
+GET    /api/websearch?q=&limit=8
+POST   /api/search/docs        {"title":"...","text":"...","url":"...","tags":["faq"]}   (token)
+DELETE /api/search/docs?id=...                                                          (token)
+```
+
+`commands.json` is generated from the bot source: `node scripts/index-commands.js /path/to/bots/ladybug`.
