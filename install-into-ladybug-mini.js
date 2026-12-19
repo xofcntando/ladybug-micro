@@ -49,7 +49,9 @@ if (undo) {
   s = s.replace(/\nconst humanize = require\('\.\/utils\/humanize'\);/, '')
        .replace(/\nconst microAutopilot = require\('\.\/utils\/autopilot'\);/, '')
        .replace(/\nconst microPlus = require\('\.\/utils\/plus'\);/, '')
+       .replace(/\nconst microPremiumMark = require\('\.\/utils\/premiummark'\);/, '')
        .replace(/await microAutopilot\.run\(sock, msg, commandName, (?:async )?\(\) => (command\.execute\(sock, msg, args, \{[\s\S]*?\n    \})\), \{ from \}\);/, 'await $1;')
+       .replace('sock = microPremiumMark.wrap(sock); sock = brandSocket(microPlus.wrap(humanize.humanizeSocket(sock), sock));', 'sock = brandSocket(sock);')
        .replace('sock = brandSocket(microPlus.wrap(humanize.humanizeSocket(sock), sock));', 'sock = brandSocket(sock);')
        .replace('sock = brandSocket(humanize.humanizeSocket(sock));', 'sock = brandSocket(sock);')
        .replace('microPlus.onIncoming(sock, msg,', 'humanize.onIncoming(sock, msg,')
@@ -61,7 +63,7 @@ if (undo) {
     ix = ix.replace(/\n[^\n]*\/\/ Ladybug Micro(?=\n)/g, '').replace(/\n[^\n]*\/\/ Ladybug Micro autopilot(?=\n)/g, '');
     fs.writeFileSync(indexPath, ix);
   }
-  [utils, core, cmd, path.join(root, 'utils', 'autopilot.js'), path.join(root, 'utils', 'plus.js'), path.join(cmdDir, 'micro.js')].forEach((f) => fs.rmSync(f, { force: true }));
+  [utils, core, cmd, path.join(root, 'utils', 'autopilot.js'), path.join(root, 'utils', 'plus.js'), path.join(cmdDir, 'micro.js'), path.join(root, 'utils', 'premiummark.js')].forEach((f) => fs.rmSync(f, { force: true }));
   fs.rmSync(updDir, { recursive: true, force: true });
   console.log('Ladybug Micro removed.'); process.exit(0);
 }
@@ -69,14 +71,16 @@ if (undo) {
 if (s.includes("require('./utils/humanize')")) {
   console.log('handler.js already patched, upgrading the layer files.');
   if (!s.includes("require('./utils/plus')")) s = s.replace("const humanize = require('./utils/humanize');", "const humanize = require('./utils/humanize');\nconst microPlus = require('./utils/plus');");
-  s = s.replace('sock = brandSocket(humanize.humanizeSocket(sock));', 'sock = brandSocket(microPlus.wrap(humanize.humanizeSocket(sock), sock));');
+  if (!s.includes("require('./utils/premiummark')")) s = s.replace("const humanize = require('./utils/humanize');", "const humanize = require('./utils/humanize');\nconst microPremiumMark = require('./utils/premiummark');");
+  s = s.replace('sock = brandSocket(humanize.humanizeSocket(sock));', 'sock = microPremiumMark.wrap(sock); sock = brandSocket(microPlus.wrap(humanize.humanizeSocket(sock), sock));');
+  s = s.replace('sock = brandSocket(microPlus.wrap(humanize.humanizeSocket(sock), sock));', 'sock = microPremiumMark.wrap(sock); sock = brandSocket(microPlus.wrap(humanize.humanizeSocket(sock), sock));');
   s = s.replace('humanize.onIncoming(sock, msg,', 'microPlus.onIncoming(sock, msg,');
   fs.writeFileSync(handlerPath, s);
 }
 else {
   const edits = [
-    [/(const \{[^}]*brandSocket[^}]*\} = require\('\.\/utils\/brandReply'\);)/, "$1\nconst humanize = require('./utils/humanize');\nconst microAutopilot = require('./utils/autopilot');\nconst microPlus = require('./utils/plus');", 'brandReply import'],
-    [/sock = brandSocket\(sock\);/, 'sock = brandSocket(microPlus.wrap(humanize.humanizeSocket(sock), sock));', 'socket wrap'],
+    [/(const \{[^}]*brandSocket[^}]*\} = require\('\.\/utils\/brandReply'\);)/, "$1\nconst humanize = require('./utils/humanize');\nconst microAutopilot = require('./utils/autopilot');\nconst microPlus = require('./utils/plus');\nconst microPremiumMark = require('./utils/premiummark');", 'brandReply import'],
+    [/sock = brandSocket\(sock\);/, 'sock = microPremiumMark.wrap(sock); sock = brandSocket(microPlus.wrap(humanize.humanizeSocket(sock), sock));', 'socket wrap'],
     [/(\n[ \t]*)(\/\/ Auto-typing\n[ \t]*if \(config\.autoTyping\) \{)/, "$1// Ladybug Micro: read receipt + typing while the command works$1if (microPlus.onIncoming(sock, msg, { sender, isOwner: isOwner(sender) }) === false) return;$1$2", 'command hook'],
     [/if \(config\.autoTyping\) \{/, 'if (config.autoTyping && !humanize.isEnabled()) {', 'autoTyping guard'],
   ];
@@ -119,5 +123,6 @@ fs.writeFileSync(utils, buildShim({ url: SERVICE_URL, key: publicKey(), bundledV
 fs.rmSync(updDir, { recursive: true, force: true }); // a fresh install starts from its own core; newer signed ones are fetched again
 fs.copyFileSync(path.join(__dirname, 'bot', 'human.js'), cmd);
 fs.copyFileSync(path.join(__dirname, 'src', 'plus.js'), path.join(root, 'utils', 'plus.js'));
+fs.copyFileSync(path.join(__dirname, 'src', 'premiummark.js'), path.join(root, 'utils', 'premiummark.js'));
 fs.copyFileSync(path.join(__dirname, 'bot', 'micro.js'), path.join(cmdDir, 'micro.js'));
 console.log(`Ladybug Micro v${built.version} installed (auto-update from ${SERVICE_URL}). Restart the bot, then send .human in WhatsApp (owner only).\nFrom now on Micro upgrades arrive by themselves (signed, applied on restart). Pin a bot with MICRO_AUTOUPDATE=0.\nBusiness or bank bot? Send: .human preset business   or   .human preset regulated`);
