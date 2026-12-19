@@ -42,16 +42,23 @@ if (check) {
   process.exit(0);
 }
 const indexPath = path.join(root, 'index.js');
-const MARK_LINE = "try { require('./utils/humanize').markSocket(sock); } catch (e) { console.error('[micro]', e.message); } // Ladybug Micro";
+const MARK_LINE = "try { require('./utils/humanize').markSocket(sock); } catch (e) { console.error('[micro]', e.message); } // Ladybug Micro\n" +
+  "      try { require('./utils/autopilot').install(sock); } catch (e) { console.error('[micro-autopilot]', e.message); } // Ladybug Micro autopilot";
 
 if (undo) {
   s = s.replace(/\nconst humanize = require\('\.\/utils\/humanize'\);/, '')
+       .replace(/\nconst microAutopilot = require\('\.\/utils\/autopilot'\);/, '')
+       .replace(/await microAutopilot\.run\(sock, msg, commandName, (?:async )?\(\) => (command\.execute\(sock, msg, args, \{[\s\S]*?\n    \})\), \{ from \}\);/, 'await $1;')
        .replace('sock = brandSocket(humanize.humanizeSocket(sock));', 'sock = brandSocket(sock);')
        .replace(/\n[ \t]*\/\/ Ladybug Micro:[^\n]*\n[ \t]*if \(humanize\.onIncoming\([^\n]*\) === false\) return;(?=\n)/, '')
        .replace('config.autoTyping && !humanize.isEnabled()', 'config.autoTyping');
   fs.writeFileSync(handlerPath, s);
-  if (fs.existsSync(indexPath)) fs.writeFileSync(indexPath, fs.readFileSync(indexPath, 'utf8').replace(/\n[^\n]*\/\/ Ladybug Micro(?=\n)/, ''));
-  [utils, core, cmd].forEach((f) => fs.rmSync(f, { force: true }));
+  if (fs.existsSync(indexPath)) {
+    let ix = fs.readFileSync(indexPath, 'utf8');
+    ix = ix.replace(/\n[^\n]*\/\/ Ladybug Micro(?=\n)/g, '').replace(/\n[^\n]*\/\/ Ladybug Micro autopilot(?=\n)/g, '');
+    fs.writeFileSync(indexPath, ix);
+  }
+  [utils, core, cmd, path.join(root, 'utils', 'autopilot.js')].forEach((f) => fs.rmSync(f, { force: true }));
   fs.rmSync(updDir, { recursive: true, force: true });
   console.log('Ladybug Micro removed.'); process.exit(0);
 }
@@ -59,11 +66,14 @@ if (undo) {
 if (s.includes("require('./utils/humanize')")) { console.log('handler.js already patched, upgrading the layer files.'); }
 else {
   const edits = [
-    [/(const \{[^}]*brandSocket[^}]*\} = require\('\.\/utils\/brandReply'\);)/, "$1\nconst humanize = require('./utils/humanize');", 'brandReply import'],
+    [/(const \{[^}]*brandSocket[^}]*\} = require\('\.\/utils\/brandReply'\);)/, "$1\nconst humanize = require('./utils/humanize');\nconst microAutopilot = require('./utils/autopilot');", 'brandReply import'],
     [/sock = brandSocket\(sock\);/, 'sock = brandSocket(humanize.humanizeSocket(sock));', 'socket wrap'],
     [/(\n[ \t]*)(\/\/ Auto-typing\n[ \t]*if \(config\.autoTyping\) \{)/, "$1// Ladybug Micro: read receipt + typing while the command works$1if (humanize.onIncoming(sock, msg, { sender, isOwner: isOwner(sender) }) === false) return;$1$2", 'command hook'],
     [/if \(config\.autoTyping\) \{/, 'if (config.autoTyping && !humanize.isEnabled()) {', 'autoTyping guard'],
   ];
+  // Self-healing command watchdog (optional: older handler layouts may differ).
+  const execRe = /await command\.execute\(sock, msg, args, (\{[\s\S]*?\n    \})\);/;
+  if (execRe.test(s)) edits.push([execRe, 'await microAutopilot.run(sock, msg, commandName, async () => command.execute(sock, msg, args, $1), { from, sender });', 'autopilot command wrapper']);
   for (const [re, rep, name] of edits) {
     if (!re.test(s)) { console.error('Could not patch: ' + name + ' (handler.js differs). Nothing changed.'); process.exit(2); }
     s = s.replace(re, rep);
@@ -95,6 +105,7 @@ fs.mkdirSync(path.dirname(utils), { recursive: true });
 fs.mkdirSync(cmdDir, { recursive: true });
 const built = buildCore();
 fs.writeFileSync(core, built.code);   // the core that ships with this install (fallback and starting point)
+fs.copyFileSync(path.join(__dirname, 'src', 'autopilot.js'), path.join(root, 'utils', 'autopilot.js'));
 fs.writeFileSync(utils, buildShim({ url: SERVICE_URL, key: publicKey(), bundledVersion: built.version }));
 fs.rmSync(updDir, { recursive: true, force: true }); // a fresh install starts from its own core; newer signed ones are fetched again
 fs.copyFileSync(path.join(__dirname, 'bot', 'human.js'), cmd);
