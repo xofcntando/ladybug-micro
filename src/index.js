@@ -1,4 +1,5 @@
-/** Package entry: everything from humanize.js plus the one-call chip. */
+/** Package entry: everything from humanize.js plus the one-call chip and autopilot. */
 const h = require('./humanize');
 const chip = require('./chip');
-module.exports = Object.assign(h, { chip, adapters: require('./adapters') });
+const autopilot = require('./autopilot');
+module.exports = Object.assign(h, { chip, autopilot, adapters: require('./adapters') });
