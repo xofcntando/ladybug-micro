@@ -46,6 +46,7 @@ const APPS = [
 { id:'lab', title:'Pacing Lab', icon:'🧪', w:640, h:560, render:renderLab },
 { id:'mark', title:'Watermark Studio', icon:'🏷️', w:600, h:540, render:renderMarkWin },
 { id:'demo', title:'WhatsApp Demo', icon:'💬', w:470, h:600, render:renderDemo },
+{ id:'health', title:'Health', icon:'🩺', w:600, h:520, render:renderDoctor, refresh:refreshDoctorWin },
 { id:'audit', title:'Audit Log', icon:'📜', w:560, h:440, render:renderAudit },
 { id:'commands', title:'Commands', icon:'⌨️', w:600, h:500, render:renderCommands },
 ];
@@ -172,14 +173,25 @@ $('.content', el).innerHTML =
 '<button class="btn primary" id="stFast">⚡ Fast mode</button>' +
 '<button class="btn" id="stNatural">🌙 Natural mode</button>' +
 '<button class="btn" id="stToggle">Toggle pacing</button>' +
+'<button class="btn" id="stPause">⏸ Pause 1h</button>' +
+'<button class="btn" id="stResume">▶ Resume</button>' +
 '<button class="btn" id="stRefresh">Refresh</button>' +
 '</div>' +
 '<p class="hint" style="margin-top:10px">Ladybug Micro v<span id="stVer"></span> · server up <span id="stUp"></span> · <span id="stPreset"></span></p>';
 $('#stFast', el).addEventListener('click', () => quickSave(el, { mode: 'fast' }));
 $('#stNatural', el).addEventListener('click', () => quickSave(el, { mode: 'natural' }));
 $('#stToggle', el).addEventListener('click', () => quickSave(el, { enabled: !(STATUS && STATUS.enabled) }));
+$('#stPause', el).addEventListener('click', () => pauseFor(el, 60));
+$('#stResume', el).addEventListener('click', () => pauseFor(el, 0));
 $('#stRefresh', el).addEventListener('click', refreshStatus);
 refreshStatusWin(el);
+}
+async function pauseFor(el, minutes) {
+try {
+await api('/api/pause', { method:'POST', body:{ minutes } });
+toastIn(el, minutes > 0 ? 'Pacing paused for ' + minutes + ' min.' : 'Pacing resumed.', 'ok');
+refreshStatus();
+} catch (e) { toastIn(el, e.status === 401 ? 'Token required — set it in the Start menu.' : e.message, 'err'); }
 }
 async function quickSave(el, patch) {
 try {
@@ -195,7 +207,7 @@ const s = STATUS;
 const tiles = $('#stTiles', el); if (!tiles) return;
 const st = s.stats || {};
 tiles.innerHTML =
-tile('Pacing', s.enabled ? 'ON' : 'OFF', s.enabled ? 'layer active' : 'kill switch engaged') +
+tile('Pacing', s.paused ? 'PAUSED' : (s.enabled ? 'ON' : 'OFF'), s.paused ? 'until ' + new Date(s.pausedUntil).toTimeString().slice(0,5) : (s.enabled ? 'layer active' : 'kill switch engaged')) +
 tile('Mode', (s.effectiveMode || s.mode), 'configured: ' + s.mode + (s.quietNow ? ' · quiet hours' : '')) +
 tile('Preset', s.preset, 'locks apply automatically') +
 tile('Handled', st.handled || 0, 'messages processed') +
@@ -519,6 +531,73 @@ add('<div class="wabub out">' + esc(reply) + '<span class="tick">' + new Date().
 $('#demoSend', el).addEventListener('click', send);
 $('#demoInput', el).addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
 }
+/* ---------- health ---------- */
+function renderDoctor(el) {
+$('.content', el).innerHTML =
+'<div id="docTop"></div>' +
+'<h2 class="sec">Per-chat overrides</h2>' +
+'<div class="row"><input id="docChat" type="text" placeholder="2637... or jid" style="flex:1;min-width:120px;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:#00000040"><select id="docMode" style="padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:#00000040"><option value="fast">fast</option><option value="natural">natural</option><option value="off">off</option><option value="reset">reset</option></select><button class="btn primary" id="docApply">Apply</button></div>' +
+'<div id="docChats" style="margin-top:10px"></div>' +
+'<h2 class="sec">Backup</h2>' +
+'<div class="row"><button class="btn" id="docExport">Download settings JSON</button><button class="btn" id="docImportBtn">Import JSON</button><input id="docImportFile" type="file" accept="application/json,.json" style="display:none"></div>' +
+'<p class="hint" style="margin-top:6px">The install salt is never exported. Importing restores pacing, watermark, preset and pause state; preset locks still apply.</p>' +
+'<div class="row" style="margin-top:12px"><button class="btn" id="docRefresh">Re-run health check</button></div>';
+$('#docRefresh', el).addEventListener('click', () => refreshDoctorWin(el));
+$('#docApply', el).addEventListener('click', async () => {
+try {
+await api('/api/chat-mode', { method:'POST', body:{ chat: $('#docChat', el).value, mode: $('#docMode', el).value } });
+toastIn(el, 'Chat override saved.', 'ok'); refreshDoctorWin(el); refreshStatus();
+} catch (e) { toastIn(el, e.status === 401 ? 'Token required.' : e.message, 'err'); }
+});
+$('#docExport', el).addEventListener('click', async () => {
+try {
+const data = await api('/api/export');
+const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'micro-settings.json'; a.click();
+setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+toastIn(el, 'Backup downloaded.', 'ok');
+} catch (e) { toastIn(el, e.status === 401 ? 'Token required.' : e.message, 'err'); }
+});
+$('#docImportBtn', el).addEventListener('click', () => $('#docImportFile', el).click());
+$('#docImportFile', el).addEventListener('change', async (ev) => {
+const f = ev.target.files && ev.target.files[0]; if (!f) return;
+try {
+const text = await f.text();
+const r = await api('/api/import', { method:'POST', body: JSON.parse(text) });
+toastIn(el, r.blocked && r.blocked.length ? 'Imported with locks: ' + r.blocked.join('; ') : 'Settings imported.', r.blocked && r.blocked.length ? 'warn' : 'ok');
+refreshStatus(); refreshDoctorWin(el);
+} catch (e) { toastIn(el, e.status === 401 ? 'Token required.' : ('Import failed: ' + e.message), 'err'); }
+ev.target.value = '';
+});
+refreshDoctorWin(el);
+}
+async function refreshDoctorWin(el) {
+if (!$('#docTop', el)) return;
+try {
+const d = await api('/api/doctor');
+const info = d.info || {};
+const warn = (d.warnings || []).length
+? (d.warnings || []).map(w => '<div class="msg warn" style="display:block;margin-top:6px">⚠️ ' + esc(w) + '</div>').join('')
+: '<div class="msg ok" style="display:block">✅ No warnings — Micro is healthy.</div>';
+const st = info.stats || {};
+$('#docTop', el).innerHTML = warn +
+'<div class="grid g3" style="margin-top:10px">' +
+tile('Status', d.ok ? 'HEALTHY' : 'CHECK', (d.warnings || []).length + ' warning(s)') +
+tile('Paused', info.paused ? 'YES' : 'NO', info.paused ? 'until ' + new Date(info.pausedUntil).toTimeString().slice(0,5) : 'pacing active') +
+tile('Mode', info.effectiveMode || info.mode || '—', 'configured ' + (info.mode || '—')) +
+tile('Preset', info.preset || '—', 'locks enforced') +
+tile('Handled', st.handled || 0, 'messages paced') +
+tile('Autopilot', info.autopilot ? (info.autopilot.stats.healed || 0) + ' healed' : 'n/a', info.autopilot ? (info.autopilot.stats.fallbacks || 0) + ' fallbacks' : 'server only') +
+'</div>';
+const overrides = info.chatOverrides || [];
+$('#docChats', el).innerHTML = overrides.length
+? overrides.map(o => '<span class="pill" style="margin:0 6px 6px 0">' + esc(o.key) + ' → ' + esc(o.mode) + '</span>').join('')
+: '<p class="hint">No per-chat overrides. Use the form above to set fast, natural or off for one chat.</p>';
+} catch (e) {
+$('#docTop', el).innerHTML = '<div class="msg err" style="display:block">' + (e.status === 401 ? 'Token required for the health check.' : esc(e.message)) + '</div>';
+}
+}
+
 /* ---------- audit log ---------- */
 function renderAudit(el) {
 $('.content', el).innerHTML =
@@ -567,6 +646,12 @@ const cmds = [
 ['.human mark sub <text>', 'Badge subtitle line'],
 ['.human mark preview', 'Preview the outgoing tag'],
 ['.human update', 'Check for signed core updates now'],
+['.micro pause [minutes]', 'Snooze pacing (default 60, max 1440), auto-resumes'],
+['.micro resume', 'Resume pacing immediately'],
+['.micro chat <number> fast|natural|off|reset', 'Per-chat pacing override (off = no pacing or read receipts)'],
+['.micro chat list', 'List per-chat overrides'],
+['.micro doctor', 'Health check with warnings'],
+['.micro status', 'Pause and override summary'],
 ];
 $('.content', el).innerHTML =
 '<p class="hint" style="margin-bottom:10px">Owner commands for Ladybug Mini / Baileys bots. Changes made here in Micro OS are written to the same settings file.</p>' +
@@ -576,7 +661,7 @@ cmds.map(([c, d]) => '<tr><td><code>' + esc(c) + '</code></td><td>' + esc(d) + '
 '<h2 class="sec">Pacing API</h2>' +
 '<pre class="code">POST /plan   Authorization: Bearer $MICRO_TOKEN\n{"text":"your reply","mode":"fast","elapsedMs":400}\n→ {"readDelayMs":312,"typingMs":611,"waitMs":211,"presence":"composing"}</pre>' +
 '<h2 class="sec">Micro OS API</h2>' +
-'<pre class="code">GET  /api/status        public overview + live stats\nGET  /api/settings      full settings (token)\nPOST /api/settings      patch settings (token)\nPOST /api/preset        apply preset (token)\nPOST /api/simulate      pacing simulation (token)\nPOST /api/mark-preview  watermark preview (token)\nGET  /api/audit?n=25    recent audit events (token)</pre>';
+'<pre class="code">GET  /api/status        public overview + live stats\nGET  /api/doctor        health check + warnings\nGET  /api/settings      full settings (token)\nPOST /api/settings      patch settings (token)\nPOST /api/preset        apply preset (token)\nPOST /api/simulate      pacing simulation (token)\nPOST /api/mark-preview  watermark preview (token)\nPOST /api/pause         pause/resume pacing (token)\nPOST /api/chat-mode     per-chat override (token)\nGET  /api/export        settings backup (token)\nPOST /api/import        restore backup (token)\nGET  /api/audit?n=25    recent audit events (token)</pre>';
 }
 /* ---------- start menu ---------- */
 function openStart() { $('#startmenu').classList.add('open'); $('#tokenInput').value = TOKEN; settingsTokenNote(); }
