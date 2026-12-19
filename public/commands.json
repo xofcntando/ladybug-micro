@@ -291,18 +291,6 @@
   "usage": ".ai <question>"
  },
  {
-  "name": "chatgpt",
-  "aliases": [
-   "gpt",
-   "gpt4",
-   "gpt4o",
-   "openai"
-  ],
-  "category": "ai",
-  "description": "Ask ChatGPT (GPT-4o) anything",
-  "usage": ".chatgpt <question> [--web] [--model=gpt-4o-mini]"
- },
- {
   "name": "imagine",
   "aliases": [
    "magic",
@@ -313,23 +301,6 @@
   "category": "ai",
   "description": "",
   "usage": "imagine <prompt>"
- },
- {
-  "name": "img",
-  "aliases": [
-   "image",
-   "imagine",
-   "draw",
-   "art",
-   "pic",
-   "gen",
-   "magic",
-   "aiimage",
-   "generate"
-  ],
-  "category": "ai",
-  "description": "Generate an image from a text prompt",
-  "usage": ".img <prompt> [--wide|--tall|--square] [--seed=123]"
  },
  {
   "name": "konachan",
@@ -348,16 +319,6 @@
   "category": "anime",
   "description": "",
   "usage": "neko"
- },
- {
-  "name": "quote",
-  "aliases": [
-   "animequote",
-   "aq"
-  ],
-  "category": "anime",
-  "description": "A random anime quote with the character and show",
-  "usage": ".quote"
  },
  {
   "name": "random",
@@ -379,14 +340,15 @@
   "usage": "waifu"
  },
  {
-  "name": "christmas",
+  "name": "8ball",
   "aliases": [
-   "xmas",
-   "xmascountdown"
+   "magic8",
+   "eightball",
+   "ask8"
   ],
-  "category": "festive",
-  "description": "Days left until Christmas",
-  "usage": ".christmas"
+  "category": "fun",
+  "description": "Ask the Magic 8 Ball a yes/no question",
+  "usage": ".8ball <question>"
  },
  {
   "name": "bomb",
@@ -433,17 +395,6 @@
   "category": "fun",
   "description": "Playful gay percentage. Reply or mention a user.",
   "usage": ".gayrate (reply or @user)"
- },
- {
-  "name": "gift",
-  "aliases": [
-   "sendgift",
-   "give",
-   "giftcoins"
-  ],
-  "category": "fun",
-  "description": "Send coins or items to another member",
-  "usage": ""
  },
  {
   "name": "horse",
@@ -570,6 +521,16 @@
   "usage": ".wanted @user [crime]"
  },
  {
+  "name": "wyr",
+  "aliases": [
+   "wouldyourather",
+   "dilemma"
+  ],
+  "category": "fun",
+  "description": "Would you rather — a random dilemma",
+  "usage": ".wyr   |   .wyr add <A> | <B>"
+ },
+ {
   "name": "coinflip",
   "aliases": [
    "cf",
@@ -579,6 +540,17 @@
   "category": "games",
   "description": "Bet on heads or tails — 2× payout",
   "usage": ""
+ },
+ {
+  "name": "roll",
+  "aliases": [
+   "dice",
+   "d6",
+   "rolldice"
+  ],
+  "category": "games",
+  "description": "Roll dice (e.g. 2d6, d20+3)",
+  "usage": ".roll [NdM[+K]]"
  },
  {
   "name": "attp",
@@ -600,18 +572,6 @@
   "usage": ".bratgpt <text>"
  },
  {
-  "name": "bug",
-  "aliases": [
-   "reportbug",
-   "report",
-   "issue",
-   "broken"
-  ],
-  "category": "general",
-  "description": "Report a bug to the bot owner",
-  "usage": ".bug <what went wrong>"
- },
- {
   "name": "crop",
   "aliases": [
    "square",
@@ -620,17 +580,6 @@
   "category": "general",
   "description": "Crop sticker/image/video to a perfect square sticker (animated for videos)",
   "usage": ".crop (reply to sticker/image/video)"
- },
- {
-  "name": "define",
-  "aliases": [
-   "dict",
-   "meaning",
-   "dictionary"
-  ],
-  "category": "general",
-  "description": "Look up a word in the dictionary",
-  "usage": ".define <word>"
  },
  {
   "name": "diag",
@@ -692,27 +641,6 @@
   "usage": ".groupstats"
  },
  {
-  "name": "help",
-  "aliases": [
-   "h",
-   "howto"
-  ],
-  "category": "general",
-  "description": "Show detailed help for one command",
-  "usage": ".help <command>"
- },
- {
-  "name": "id",
-  "aliases": [
-   "jid",
-   "chatid",
-   "whoami"
-  ],
-  "category": "general",
-  "description": "Show the JIDs for this chat and sender",
-  "usage": ".id (or reply to someone)"
- },
- {
   "name": "ladybug",
   "aliases": [
    "about",
@@ -729,7 +657,7 @@
   "name": "list",
   "aliases": [],
   "category": "general",
-  "description": "Full command index (same as .menu all)",
+  "description": "List all commands with descriptions",
   "usage": ".list"
  },
  {
@@ -739,8 +667,8 @@
    "commands"
   ],
   "category": "general",
-  "description": "Browse every command \\u2014 sections, search, full index",
-  "usage": ".menu [section|all|beta|search <term>]"
+  "description": "${count} command${count === 1 ? '' : 's'}",
+  "usage": ".menu [all|category]"
  },
  {
   "name": "myactivity",
@@ -776,16 +704,6 @@
   "usage": ".ping"
  },
  {
-  "name": "poll",
-  "aliases": [
-   "vote",
-   "survey"
-  ],
-  "category": "general",
-  "description": "Create a native WhatsApp poll",
-  "usage": ".poll Question | option 1 | option 2 | ..."
- },
- {
   "name": "qr",
   "aliases": [
    "qrcode"
@@ -793,17 +711,6 @@
   "category": "general",
   "description": "Generate QR code from text",
   "usage": ".qr <text>"
- },
- {
-  "name": "rate",
-  "aliases": [
-   "rateus",
-   "rating",
-   "stars"
-  ],
-  "category": "general",
-  "description": "Rate the bot from 1 to 5 stars",
-  "usage": ".rate <1-5> [comment]"
  },
  {
   "name": "simage",
@@ -912,28 +819,6 @@
   "usage": ".vv2 (reply to view-once message)"
  },
  {
-  "name": "weekly",
-  "aliases": [
-   "songoftheweek",
-   "weeklysong",
-   "drop",
-   "sotw"
-  ],
-  "category": "general",
-  "description": "One song a week — love, zim, gospel, amapiano and more",
-  "usage": ".weekly | .weekly love | .weekly zim | .weekly next | .weekly on|off"
- },
- {
-  "name": "wiki",
-  "aliases": [
-   "wikipedia",
-   "wik"
-  ],
-  "category": "general",
-  "description": "Look up a topic on Wikipedia",
-  "usage": ".wiki <topic>"
- },
- {
   "name": "zoom",
   "aliases": [
    "zoomin"
@@ -941,17 +826,6 @@
   "category": "general",
   "description": "Zoom a sticker in from all four sides. Run it again to zoom further. Stays 512x512.",
   "usage": ",zoom (reply to a sticker)"
- },
- {
-  "name": "bible",
-  "aliases": [
-   "verse",
-   "scripture",
-   "bibleverse"
-  ],
-  "category": "info",
-  "description": "Read Bible verses, chapters or a random verse",
-  "usage": ""
  },
  {
   "name": "book",
@@ -1046,6 +920,27 @@
   "usage": "<city> [imperial]"
  },
  {
+  "name": "wiki",
+  "aliases": [
+   "wikipedia",
+   "whatis"
+  ],
+  "category": "info",
+  "description": "Wikipedia summary of a topic",
+  "usage": "<topic>"
+ },
+ {
+  "name": "bug",
+  "aliases": [
+   "ladybugfact",
+   "bugfact",
+   "fact"
+  ],
+  "category": "ladybug",
+  "description": "Get a random ladybug fact",
+  "usage": ".bug"
+ },
+ {
   "name": "crawl",
   "aliases": [
    "crawlrace",
@@ -1064,17 +959,6 @@
   "category": "ladybug",
   "description": "Show a themed overview of this group",
   "usage": ".garden"
- },
- {
-  "name": "ladybugfact",
-  "aliases": [
-   "bugfact",
-   "ladybugfacts",
-   "fact"
-  ],
-  "category": "ladybug",
-  "description": "Get a random ladybug fact",
-  "usage": ".ladybugfact"
  },
  {
   "name": "speed",
@@ -1212,19 +1096,6 @@
   "usage": ".play <song name or link>  •  .play -v <video name or link>"
  },
  {
-  "name": "shazam",
-  "aliases": [
-   "whatsong",
-   "findsong",
-   "identify",
-   "songid",
-   "recognize"
-  ],
-  "category": "media",
-  "description": "Identify a song from audio, a voice note, a video or a link",
-  "usage": ".shazam (reply to audio/video) [start second] | .shazam <url> | .shazam status"
- },
- {
   "name": "song",
   "aliases": [
    "music",
@@ -1234,7 +1105,7 @@
   ],
   "category": "media",
   "description": "Download audio from YouTube",
-  "usage": ".song <name or link>  |  .song doc <name>  |  .song voice <name>"
+  "usage": ".song <song name or YouTube link>  |  .song doc <name>  |  .song voice <name>"
  },
  {
   "name": "tiktok",
@@ -1268,18 +1139,7 @@
   ],
   "category": "media",
   "description": "Download video from YouTube",
-  "usage": ".video <name or link>  |  .video doc <name or link>"
- },
- {
-  "name": "yts",
-  "aliases": [
-   "ytsearch",
-   "youtubesearch",
-   "yt"
-  ],
-  "category": "media",
-  "description": "Search YouTube and list the top results",
-  "usage": ".yts [count] <search words>"
+  "usage": ".video <song name or YouTube link>"
  },
  {
   "name": "afk",
@@ -1316,16 +1176,6 @@
   "category": "owner",
   "description": "Check the Ladybug download API health (owner only)",
   "usage": ".apistatus"
- },
- {
-  "name": "autobio",
-  "aliases": [
-   "setbio",
-   "botbio"
-  ],
-  "category": "owner",
-  "description": "Set or auto-rotate the bot's WhatsApp about line",
-  "usage": ""
  },
  {
   "name": "autoreact",
@@ -1460,17 +1310,6 @@
   "category": "owner",
   "description": "Hot-reload all command modules without restarting",
   "usage": ".reload"
- },
- {
-  "name": "reports",
-  "aliases": [
-   "bugs",
-   "requests",
-   "inbox"
-  ],
-  "category": "owner",
-  "description": "Read bug reports and feature requests",
-  "usage": ".reports [bug|feature|feedback|rating] | .reports clear [kind]"
  },
  {
   "name": "restart",
@@ -1764,6 +1603,27 @@
   "usage": ".thunder <text>"
  },
  {
+  "name": "age",
+  "aliases": [
+   "datecalc",
+   "daysbetween",
+   "howold"
+  ],
+  "category": "utility",
+  "description": "Calculate age or days between two dates",
+  "usage": ".age <YYYY-MM-DD>  |  .age <from> <to>"
+ },
+ {
+  "name": "bmi",
+  "aliases": [
+   "bodycheck",
+   "bmicalc"
+  ],
+  "category": "utility",
+  "description": "Calculate BMI from weight (kg) and height (cm)",
+  "usage": ".bmi <weight kg> <height cm>"
+ },
+ {
   "name": "calc",
   "aliases": [
    "calculate",
@@ -1772,5 +1632,98 @@
   "category": "utility",
   "description": "Calculate math expressions",
   "usage": ".calc <expression>"
+ },
+ {
+  "name": "clock",
+  "aliases": [
+   "worldclock",
+   "timezone",
+   "whattime"
+  ],
+  "category": "utility",
+  "description": "Show the current time in world timezones",
+  "usage": ".clock [city or Area/City]"
+ },
+ {
+  "name": "hash",
+  "aliases": [
+   "checksum",
+   "digest"
+  ],
+  "category": "utility",
+  "description": "Hash text with MD5, SHA1 or SHA256",
+  "usage": ".hash [md5|sha1|sha256] <text>"
+ },
+ {
+  "name": "json",
+  "aliases": [
+   "jsonfmt",
+   "formatjson",
+   "jsonpretty"
+  ],
+  "category": "utility",
+  "description": "Format, validate or minify JSON",
+  "usage": ".json [pretty|min] <json>"
+ },
+ {
+  "name": "jwt",
+  "aliases": [
+   "jwtdecode",
+   "decodejwt"
+  ],
+  "category": "utility",
+  "description": "Decode a JWT header and payload (does not verify signature)",
+  "usage": ".jwt <token>"
+ },
+ {
+  "name": "note",
+  "aliases": [
+   "notes",
+   "memo"
+  ],
+  "category": "utility",
+  "description": "Save, list and delete personal notes",
+  "usage": ".note add <text> | .note list | .note del <id>"
+ },
+ {
+  "name": "pick",
+  "aliases": [
+   "choose",
+   "decide",
+   "pickone"
+  ],
+  "category": "utility",
+  "description": "Pick one option at random from a list",
+  "usage": ".pick a | b | c   or   .pick a, b, c"
+ },
+ {
+  "name": "remind",
+  "aliases": [
+   "reminder",
+   "remindme"
+  ],
+  "category": "utility",
+  "description": "Set a reminder that pings this chat later",
+  "usage": ".remind <10s|5m|1h|1d> <what>"
+ },
+ {
+  "name": "tip",
+  "aliases": [
+   "tipcalc",
+   "splitbill"
+  ],
+  "category": "utility",
+  "description": "Calculate a tip and split a bill",
+  "usage": ".tip <bill> [tip %] [people]"
+ },
+ {
+  "name": "unit",
+  "aliases": [
+   "units",
+   "convertunit"
+  ],
+  "category": "utility",
+  "description": "Convert units (length, weight, temperature, data, speed)",
+  "usage": ".unit <value> <from> <to>   e.g. .unit 10 km mi"
  }
 ]
