@@ -69,6 +69,7 @@ function statusPayload() {
     profiles: h.PROFILES,
     serverUptimeMs: Date.now() - STARTED,
     now: Date.now(),
+    authRequired: !!TOKEN,
   };
 }
 
