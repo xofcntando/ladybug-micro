@@ -147,7 +147,7 @@ try {
 const s = await api('/api/status');
 STATUS = s; SETTINGS = s; PRESETS = s.presets;
 $('#connDot').className = 'dot ok';
-$('#connText').textContent = s.enabled ? 'online' : 'disabled';
+$('#connText').textContent = s.enabled ? 'Micro connected' : 'disabled';
 $('#modePill').textContent = 'mode ' + (s.effectiveMode || s.mode);
 openWins.forEach(r => { if (r.app.refresh) r.app.refresh(r.el, r); });
 } catch (e) {
