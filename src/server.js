@@ -35,6 +35,7 @@ const searchEngine = require('./search');
 const premiumMark = require('./premiummark');
 const webhooks = require('./webhooks');
 const automations = require('./automations');
+const mcp = require('./mcp');
 
 const PORT = process.env.PORT || 10000;
 const TOKEN = process.env.MICRO_TOKEN || '';
@@ -253,6 +254,56 @@ async function handle(req, res) {
       const rule = automations.load().find((r) => r.id === body.id);
       if (!rule) return send(res, 404, { error: 'not found' });
       try { automations.apply(rule); emit('automation.run', { id: rule.id, name: rule.name, type: rule.action.type }); return send(res, 200, { ok: true, rule }); }
+      catch (e) { return send(res, 500, { error: e.message }); }
+    });
+  }
+  // MCP servers
+  if (req.method === 'GET' && req.url.split('?')[0] === '/api/mcp') {
+    if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
+    return send(res, 200, { ok: true, servers: mcp.servers(), protocol: mcp.PROTOCOL });
+  }
+  if (req.method === 'POST' && req.url.split('?')[0] === '/api/mcp/connect') {
+    if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
+    return readJson(req, async (err, body) => {
+      if (err) return send(res, 400, { error: 'invalid json' });
+      try {
+        if (!body.name) { const r = await mcp.connectAll({ timeoutMs: Number(body.timeoutMs) || 20000 }); return send(res, 200, { ok: true, results: r, servers: mcp.servers() }); }
+        const r = await mcp.connect(body.name, { timeoutMs: Number(body.timeoutMs) || 20000 });
+        return send(res, 200, { ok: true, result: r, servers: mcp.servers() });
+      } catch (e) { return send(res, 500, { error: e.message, servers: mcp.servers() }); }
+    });
+  }
+  if (req.method === 'POST' && req.url.split('?')[0] === '/api/mcp/disconnect') {
+    if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
+    return readJson(req, (err, body) => {
+      if (err) return send(res, 400, { error: 'invalid json' });
+      if (!body.name) { mcp.disconnectAll(); return send(res, 200, { ok: true, servers: mcp.servers() }); }
+      return send(res, 200, { ok: mcp.disconnect(body.name), servers: mcp.servers() });
+    });
+  }
+  if (req.method === 'GET' && req.url.split('?')[0] === '/api/mcp/tools') {
+    if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
+    const u = new URL(req.url, 'http://x');
+    const name = u.searchParams.get('server');
+    if (!name) return send(res, 400, { error: 'server query parameter required' });
+    return mcp.tools(name).then((t) => send(res, 200, { ok: true, server: name, tools: t.map((x) => ({ name: x.name, description: x.description || '', inputSchema: x.inputSchema || null })) })).catch((e) => send(res, 500, { error: e.message }));
+  }
+  if (req.method === 'POST' && req.url.split('?')[0] === '/api/mcp/call') {
+    if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
+    return readJson(req, async (err, body) => {
+      if (err) return send(res, 400, { error: 'invalid json' });
+      try {
+        const res2 = await mcp.call(body.server, body.tool, body.arguments || {}, { timeoutMs: Number(body.timeoutMs) || 30000 });
+        return send(res, 200, { ok: true, result: res2 });
+      } catch (e) { return send(res, 500, { error: e.message }); }
+    });
+  }
+  if (req.method === 'POST' && req.url.split('?')[0] === '/api/mcp/config') {
+    if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
+    return readJson(req, (err, body) => {
+      if (err) return send(res, 400, { error: 'invalid json' });
+      if (!body || typeof body !== 'object' || !body.mcpServers || typeof body.mcpServers !== 'object') return send(res, 400, { error: 'expected { mcpServers: { name: { command, args } } }' });
+      try { mcp.saveConfig(body); return send(res, 200, { ok: true, servers: mcp.servers() }); }
       catch (e) { return send(res, 500, { error: e.message }); }
     });
   }
