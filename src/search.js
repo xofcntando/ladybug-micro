@@ -78,6 +78,9 @@ const FEATURE_DOCS = [
   ['Ladybug API fast downloads', 'Fast download commands backed by lbapi.ntando.bbroot.com: .lbdl, .lbmusic, .lbvideo, .lbsearch, .lblyrics, .lbtranscript, .lbai, .lbimage, .lbtts, .lbstatus with caching and dedupe', 'command:lbdl'],
   ['Utility command pack', 'Unit converter (.unit), hash (.hash), world clock (.clock), reminders (.remind), picker (.pick), dice (.roll), JSON formatter (.json), JWT decoder (.jwt), BMI (.bmi), tip split (.tip), notes (.note), date calculator (.age)', 'command:unit'],
   ['Fun command pack', 'Magic 8 ball (.8ball), Would You Rather (.wyr), plus truth, dare, jokes, memes and ship commands', 'command:8ball'],
+  ['Automations', 'Timed rules at HH:MM on chosen weekdays: pause, resume, mode, preset or per-chat mode. Managed in Micro OS Automations app or /api/automations', 'app:auto'],
+  ['Webhooks', 'POST notifications to your URLs on settings.change, preset.change, pause, resume, chat.mode, watermark, automation.run, signed with HMAC-SHA256 (X-Micro-Signature)', 'app:auto'],
+  ['Metrics', 'JSON metrics at /api/metrics and Prometheus text at /metrics: handled, duplicates, limited, reads, typed, bursts, avg typing, uptime', 'api:metrics'],
 ];
 
 const API_DOCS = [
@@ -99,6 +102,12 @@ const API_DOCS = [
   ['GET /api/search/suggest', 'Type-ahead suggestions for the search box'],
   ['GET /api/websearch', 'Web search via DuckDuckGo: title, url, snippet, host'],
   ['GET /api/search/stats', 'Index size, vocabulary size and document counts'],
+  ['GET /api/metrics', 'JSON metrics: stats, search, paused, webhooks, automations'],
+  ['GET /metrics', 'Prometheus text metrics'],
+  ['GET /api/automations', 'List timed automation rules (token)'],
+  ['POST /api/automations', 'Add or update a timed rule (token)'],
+  ['GET /api/webhooks', 'List webhooks and recent deliveries (token)'],
+  ['POST /api/webhooks', 'Add a webhook (token)'],
   ['POST /api/search/docs', 'Add a custom search document (note, FAQ, link)'],
   ['DELETE /api/search/docs', 'Remove a custom search document by id'],
 ];
