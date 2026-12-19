@@ -63,6 +63,7 @@ const FEATURE_DOCS = [
   ['Control Panel', 'Edit every Micro setting from Micro OS: pacing, quiet hours, business hours, split, think, VIP, watermark, preset', 'app:settings'],
   ['Pacing Lab', 'Simulate any reply: read delay, typing target, wait time, burst split, timeline', 'app:lab'],
   ['Watermark Studio', 'Live WhatsApp-style preview of the watermark with font, frame, clock and invisible fingerprint', 'app:mark'],
+  ['Premium watermark', 'Premium watermark themes (premium, luxury, neon, verified, minimal, classic, bank), 16 fonts, 15 frames, emoji badge, tagline, signature, clock/date stamps, divider and verified mark via .micro mark or Watermark Studio', 'app:mark'],
   ['WhatsApp Demo', 'Type a message and watch read delay, typing dots and watermarked reply play out', 'app:demo'],
   ['Stats Monitor', 'Live counters: handled, duplicates, flood limited, reads, typing time, latency saved, bursts', 'app:stats'],
   ['Health doctor', 'Health check with warnings across core, plus layer and autopilot; per-chat override editor and settings backup', 'app:health'],
@@ -106,6 +107,7 @@ const MICRO_COMMAND_DOCS = [
   ['micro chat', '.micro chat <number> fast|natural|off|reset and .micro chat list', 'Per-chat pacing overrides'],
   ['micro doctor', '.micro doctor - health check with warnings', 'Micro Plus health check'],
   ['micro status', '.micro status - pause and overrides summary', 'Micro Plus status'],
+  ['micro mark', '.micro mark theme classic|premium|luxury|neon|minimal|verified|bank | on|off | preview', 'Premium watermark controls'],
   ['micro', '.micro - Micro Plus command list (owner only)', 'Micro Plus commands'],
 ];
 
