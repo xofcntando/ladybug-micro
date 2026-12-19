@@ -212,3 +212,31 @@ Open **`/os`** on the running service for a browser desktop that shows and contr
 
 Control APIs (Bearer `MICRO_TOKEN` only when you set it): `GET /api/status`, `GET/POST /api/settings`,
 `POST /api/preset`, `POST /api/simulate`, `POST /api/mark-preview`, `GET /api/audit`.
+
+## Micro Plus (v1.8) — pause, per-chat modes, health, backup
+
+Sits outside the signed core so it ships without a release signature:
+
+```js
+const { plus } = require('ladybug-micro');
+sock = plus.wrap(humanize.humanizeSocket(sock), sock);   // after the pacing wrapper
+plus.onIncoming(sock, msg, info);                        // instead of humanize.onIncoming
+```
+
+Bot commands (owner):
+
+```
+.micro pause [minutes]                  snooze pacing (default 60, max 1440) — auto-resumes
+.micro resume                           resume immediately
+.micro chat <number> fast|natural|off|reset
+.micro chat list
+.micro doctor                           health check with warnings
+.micro status                           pause + overrides summary
+```
+
+* **Pause** sends replies immediately while paused (the watermark still applies) and resumes by itself.
+* **Per-chat modes** override pacing for one number/jid: `fast`, `natural`, or `off` (no pacing, no read receipts).
+* **Doctor** reports pause state, kill switch, dedupe, audit, typing, preset and autopilot health.
+* **Backup** (`GET /api/export`, `POST /api/import`) saves/restores settings without the install salt.
+* **Micro OS** adds a **Health** app (warnings, per-chat overrides, download/import settings JSON) and Pause/Resume buttons on My Bot.
+* **Server API** additions: `GET /api/doctor`, `POST /api/pause`, `POST /api/chat-mode`, `GET /api/export`, `POST /api/import`.
