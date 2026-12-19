@@ -266,3 +266,26 @@ DELETE /api/search/docs?id=...                                                  
 ```
 
 `commands.json` is generated from the bot source: `node scripts/index-commands.js /path/to/bots/ladybug`.
+
+
+## Premium watermark (v2.0)
+
+A richer watermark layer (`src/premiummark.js`) that replaces the classic tag when enabled:
+
+* **Themes:** `classic`, `premium`, `luxury`, `neon`, `minimal`, `verified`, `bank`
+* **16 Unicode fonts:** smallcaps, bold, mono, italic, serif, script, fraktur, bubble, square, tiny, inverted, wide, circled, fullwidth, leet, plain
+* **15 frames:** box, double, heavy, rounded, star, sparkle, brackets, corners, tech, dotted, wave, fire, pill, line, none
+* **Extras:** emoji badge, tagline, signature footer, divider (line/dots/stars/double/wave), clock stamp, date stamp, verified mark, bold/uppercase, custom tap link
+* **Badge styles:** premium WhatsApp card (`externalAdReply` with title, tagline, thumbnail) or copyable text block
+* Replaces the classic watermark cleanly (no double tag) and stays idempotent on retries/bursts
+
+Bot command (owner):
+
+```
+.micro mark theme premium|luxury|neon|verified|minimal|classic|bank
+.micro mark on|off
+.micro mark preview
+```
+
+Micro OS → **Watermark Studio** has a Premium section with theme presets, every field and a live preview.
+Server API: `POST /api/mark-theme {"theme":"luxury"}`, and `POST /api/mark-preview` now returns `premium` + theme/font/frame lists.
