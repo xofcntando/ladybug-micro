@@ -63,7 +63,7 @@ if (undo) {
     ix = ix.replace(/\n[^\n]*\/\/ Ladybug Micro(?=\n)/g, '').replace(/\n[^\n]*\/\/ Ladybug Micro autopilot(?=\n)/g, '');
     fs.writeFileSync(indexPath, ix);
   }
-  [utils, core, cmd, path.join(root, 'utils', 'autopilot.js'), path.join(root, 'utils', 'plus.js'), path.join(cmdDir, 'micro.js'), path.join(root, 'utils', 'premiummark.js')].forEach((f) => fs.rmSync(f, { force: true }));
+  [utils, core, cmd, path.join(root, 'utils', 'autopilot.js'), path.join(root, 'utils', 'plus.js'), path.join(cmdDir, 'micro.js'), path.join(root, 'utils', 'premiummark.js'), path.join(root, 'utils', 'microstatus.js')].forEach((f) => fs.rmSync(f, { force: true }));
   fs.rmSync(updDir, { recursive: true, force: true });
   console.log('Ladybug Micro removed.'); process.exit(0);
 }
@@ -125,4 +125,5 @@ fs.copyFileSync(path.join(__dirname, 'bot', 'human.js'), cmd);
 fs.copyFileSync(path.join(__dirname, 'src', 'plus.js'), path.join(root, 'utils', 'plus.js'));
 fs.copyFileSync(path.join(__dirname, 'src', 'premiummark.js'), path.join(root, 'utils', 'premiummark.js'));
 fs.copyFileSync(path.join(__dirname, 'bot', 'micro.js'), path.join(cmdDir, 'micro.js'));
+fs.copyFileSync(path.join(__dirname, 'bot', 'microstatus.js'), path.join(root, 'utils', 'microstatus.js'));
 console.log(`Ladybug Micro v${built.version} installed (auto-update from ${SERVICE_URL}). Restart the bot, then send .human in WhatsApp (owner only).\nFrom now on Micro upgrades arrive by themselves (signed, applied on restart). Pin a bot with MICRO_AUTOUPDATE=0.\nBusiness or bank bot? Send: .human preset business   or   .human preset regulated`);
