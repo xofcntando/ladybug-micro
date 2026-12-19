@@ -2,4 +2,5 @@
 const h = require('./humanize');
 const chip = require('./chip');
 const autopilot = require('./autopilot');
-module.exports = Object.assign(h, { chip, autopilot, adapters: require('./adapters') });
+const plus = require('./plus');
+module.exports = Object.assign(h, { chip, autopilot, plus, adapters: require('./adapters') });
