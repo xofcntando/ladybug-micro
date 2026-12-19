@@ -242,7 +242,7 @@ Bot commands (owner):
 * **Server API** additions: `GET /api/doctor`, `POST /api/pause`, `POST /api/chat-mode`, `GET /api/export`, `POST /api/import`.
 
 
-## Micro Search (v1.9) — search engine for everything Micro knows
+## Micro Search (v2.0) — search engine for everything Micro knows
 
 Open the **Search** app in Micro OS (or press **Ctrl+K** anywhere) for a real search engine:
 
@@ -289,3 +289,14 @@ Bot command (owner):
 
 Micro OS → **Watermark Studio** has a Premium section with theme presets, every field and a live preview.
 Server API: `POST /api/mark-theme {"theme":"luxury"}`, and `POST /api/mark-preview` now returns `premium` + theme/font/frame lists.
+
+
+## Micro v2.0 — full bot command pack
+
+Micro now indexes **204 Ladybug bot commands** across both bot repos (Ladybug Mini + Ladybug Cloud Platform),
+including the new packs:
+
+* **Ladybug API fast tools** — `.lbdl`, `.lbmusic`, `.lbvideo`, `.lbsearch`, `.lblyrics`, `.lbtranscript`, `.lbai`, `.lbimage`, `.lbtts`, `.lbstatus`
+* **Utility pack** — `.unit`, `.hash`, `.clock`, `.remind`, `.pick`, `.roll`, `.json`, `.jwt`, `.bmi`, `.tip`, `.note`, `.age`
+* **Fun pack** — `.8ball`, `.wyr`
+* All menu/ping/list flows are plain-text styled cards (no buttons), and the premium watermark is on by default.
