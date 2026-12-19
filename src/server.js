@@ -1,22 +1,28 @@
 /**
  * Ladybug Micro - standalone service.
- * Zero dependencies. Two jobs:
+ * Zero dependencies. Three jobs:
  *   1. /healthz for Render.
  *   2. A tiny pacing API any bot or site can call to behave like a person:
  *        POST /plan   {"text":"...", "mode":"fast|natural", "elapsedMs":0}
  *        -> {readDelayMs, typingMs, waitMs, presence}
  *      waitMs already subtracts elapsedMs (time the command already took),
  *      so it never adds latency on top of slow work.
- * Set MICRO_TOKEN to require "Authorization: Bearer <token>" on /plan.
+ *   3. Micro OS: a browser desktop (/os) that shows and controls the bot through
+ *      /api/status, /api/settings, /api/preset, /api/audit, /api/simulate,
+ *      /api/mark-preview.
+ * Set MICRO_TOKEN to require "Authorization: Bearer <token>" on /plan and the
+ * control APIs.
  */
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const PUBLIC = path.join(__dirname, '..', 'public');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.png': 'image/png', '.json': 'application/json', '.js': 'application/javascript; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+const ROUTES = { '/os': '/os.html', '/os/': '/os.html' };
 
 function serveStatic(req, res) {
-  const name = req.url === '/' ? '/index.html' : req.url.split('?')[0];
+  const raw = req.url.split('?')[0];
+  const name = raw === '/' ? '/index.html' : (ROUTES[raw] || raw);
   const file = path.join(PUBLIC, path.normalize(name));
   if (!file.startsWith(PUBLIC) || !TYPES[path.extname(file)] || !fs.existsSync(file)) return false;
   res.writeHead(200, { 'content-type': TYPES[path.extname(file)], 'cache-control': name.startsWith('/updates/') ? 'no-cache' : 'public, max-age=3600', 'access-control-allow-origin': '*' });
@@ -27,34 +33,134 @@ const h = require('./humanize');
 
 const PORT = process.env.PORT || 10000;
 const TOKEN = process.env.MICRO_TOKEN || '';
+const STARTED = Date.now();
 
 const send = (res, code, body) => {
   const data = JSON.stringify(body);
-  res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+  res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store', 'access-control-allow-origin': '*' });
   res.end(data);
 };
+const authed = (req) => !TOKEN || req.headers.authorization === `Bearer ${TOKEN}`;
+const readJson = (req, cb) => {
+  let raw = '';
+  req.on('data', (c) => { raw += c; if (raw.length > 64 * 1024) req.destroy(); });
+  req.on('end', () => {
+    try { cb(null, JSON.parse(raw || '{}')); } catch (_) { cb(new Error('invalid json')); }
+  });
+};
+
+function statusPayload() {
+  const cfg = h.settings();
+  const mark = h.renderMark(h.load());
+  return {
+    ok: true,
+    service: 'ladybug-micro',
+    version: h.VERSION,
+    enabled: h.isEnabled(),
+    mode: cfg.mode,
+    effectiveMode: h.effectiveMode(cfg),
+    preset: cfg.preset,
+    quiet: cfg.quiet,
+    quietNow: h.inQuiet(cfg.quiet),
+    open: h.isOpen(cfg.hours),
+    stats: h.getStats(),
+    mark: { core: mark.core, display: mark.display },
+    presets: Object.keys(h.PRESETS).map((k) => ({ id: k, label: h.PRESETS[k].label, lock: h.PRESETS[k].lock })),
+    profiles: h.PROFILES,
+    serverUptimeMs: Date.now() - STARTED,
+    now: Date.now(),
+  };
+}
 
 function handle(req, res) {
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS' });
+    return res.end();
+  }
   if (req.method === 'HEAD') req.method = 'GET'; // uptime monitors and link previews use HEAD
-  if (req.method === 'GET' && req.url !== '/healthz' && serveStatic(req, res)) return;
-  if (req.method === 'GET' && req.url === '/healthz') {
+  if (req.method === 'GET' && req.url.split('?')[0] !== '/healthz' && serveStatic(req, res)) return;
+  if (req.method === 'GET' && req.url.split('?')[0] === '/healthz') {
     return send(res, 200, { ok: true, service: 'ladybug-micro', mode: h.settings().mode, enabled: h.isEnabled() });
   }
-  if (req.method === 'GET' && req.url === '/stats') {
-    if (TOKEN && req.headers.authorization !== `Bearer ${TOKEN}`) return send(res, 401, { error: 'unauthorized' });
+  if (req.method === 'GET' && req.url.split('?')[0] === '/stats') {
+    if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
     return send(res, 200, { settings: h.settings(), stats: h.getStats() });
   }
-  if (req.method === 'POST' && req.url === '/plan') {
-    if (TOKEN && req.headers.authorization !== `Bearer ${TOKEN}`) return send(res, 401, { error: 'unauthorized' });
-    let raw = '';
-    req.on('data', (c) => { raw += c; if (raw.length > 64 * 1024) req.destroy(); });
-    req.on('end', () => {
-      let b;
-      try { b = JSON.parse(raw || '{}'); } catch (_) { return send(res, 400, { error: 'invalid json' }); }
+  // Micro OS APIs
+  if (req.method === 'GET' && req.url.split('?')[0] === '/api/status') {
+    return send(res, 200, statusPayload());
+  }
+  if (req.method === 'GET' && req.url.split('?')[0] === '/api/settings') {
+    if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
+    return send(res, 200, { settings: h.settings(), presets: h.PRESETS });
+  }
+  if (req.method === 'GET' && req.url.split('?')[0] === '/api/audit') {
+    if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
+    const u = new URL(req.url, 'http://x');
+    return send(res, 200, { events: h.recentAudit(Number(u.searchParams.get('n')) || 25) });
+  }
+  if (req.method === 'POST' && req.url.split('?')[0] === '/api/settings') {
+    if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
+    return readJson(req, (err, body) => {
+      if (err) return send(res, 400, { error: 'invalid json' });
+      const r = h.save(body);
+      if (r === false) return send(res, 500, { error: 'could not save settings' });
+      return send(res, 200, { ok: true, blocked: r.blocked || [], settings: h.settings(), status: statusPayload() });
+    });
+  }
+  if (req.method === 'POST' && req.url.split('?')[0] === '/api/preset') {
+    if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
+    return readJson(req, (err, body) => {
+      if (err) return send(res, 400, { error: 'invalid json' });
+      const r = h.applyPreset(body.preset);
+      if (r === false) return send(res, 400, { error: 'unknown preset' });
+      return send(res, 200, { ok: true, blocked: r.blocked || [], settings: h.settings(), status: statusPayload() });
+    });
+  }
+  if (req.method === 'POST' && req.url.split('?')[0] === '/api/mark-preview') {
+    if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
+    return readJson(req, (err, body) => {
+      if (err) return send(res, 400, { error: 'invalid json' });
+      const cfg = { ...h.load(), ...(body.patch || body || {}) };
+      const mark = h.renderMark(cfg);
+      return send(res, 200, { core: mark.core, display: mark.display, style: cfg.markStyle, pos: cfg.markPos, sub: cfg.markSub, link: cfg.link, time: cfg.markTime, invisible: cfg.markInvisible });
+    });
+  }
+  if (req.method === 'POST' && req.url.split('?')[0] === '/api/simulate') {
+    if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
+    return readJson(req, (err, b) => {
+      if (err) return send(res, 400, { error: 'invalid json' });
+      const cfg = h.settings();
+      const mode = h.PROFILES[b.mode] ? b.mode : h.effectiveMode(cfg);
+      const text = String(b.text || '');
+      const elapsed = Math.max(0, Number(b.elapsedMs) || 0);
+      const profile = h.PROFILES[mode] || h.PROFILES.fast;
+      const readDelayMs = h.readDelay(mode);
+      const typingMs = h.typingTarget(text, mode, 1);
+      const waitMs = Math.max(0, typingMs - elapsed);
+      // optional burst simulation using current settings
+      const chunks = (b.split && cfg.split) ? (h.splitText(text, cfg) || [text]) : [text];
+      const parts = chunks.map((t) => {
+        const target = h.typingTarget(t, mode, 1);
+        return { text: t, chars: t.length, typingMs: target, waitMs: Math.max(0, target - elapsed) };
+      });
+      return send(res, 200, {
+        mode, presence: 'composing', readDelayMs, typingMs, waitMs,
+        profile, think: !!cfg.think, thinkThresholdMs: 1500,
+        chunks: parts, totalTypingMs: parts.reduce((a, p) => a + p.typingMs, 0),
+        gapMs: profile.gap, split: !!(b.split && cfg.split),
+        quietNow: h.inQuiet(cfg.quiet), open: h.isOpen(cfg.hours),
+      });
+    });
+  }
+  if (req.method === 'POST' && req.url.split('?')[0] === '/plan') {
+    if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
+    return readJson(req, (err, b) => {
+      if (err) return send(res, 400, { error: 'invalid json' });
       const mode = h.PROFILES[b.mode] ? b.mode : (h.inQuiet(h.settings().quiet) ? 'natural' : h.settings().mode);
       const typingMs = h.typingTarget(String(b.text || ''), mode);
       const elapsed = Math.max(0, Number(b.elapsedMs) || 0);
-      send(res, 200, {
+      return send(res, 200, {
         mode,
         presence: 'composing',
         readDelayMs: h.readDelay(mode),
@@ -62,7 +168,6 @@ function handle(req, res) {
         waitMs: Math.max(0, typingMs - elapsed),
       });
     });
-    return;
   }
   send(res, 404, { error: 'not found' });
 }
