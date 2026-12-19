@@ -1,0 +1,1776 @@
+[
+ {
+  "name": "antibadword",
+  "aliases": [
+   "antibad",
+   "nobadword"
+  ],
+  "category": "admin",
+  "description": "Configure antibadword protection (delete/kick/warn)",
+  "usage": ".antibadword <on/off/set/get>"
+ },
+ {
+  "name": "antibot",
+  "aliases": [
+   "nobot"
+  ],
+  "category": "admin",
+  "description": "Kick/warn other bots that post in the group (Baileys ID heuristic)",
+  "usage": ".antibot <on/off/set/get>"
+ },
+ {
+  "name": "antigroupmention",
+  "aliases": [
+   "agm"
+  ],
+  "category": "admin",
+  "description": "Configure antigroupmention protection (delete/kick)",
+  "usage": ".antigroupmention <on/off/set/get>"
+ },
+ {
+  "name": "antigroupstatus",
+  "aliases": [
+   "antigstatus",
+   "ags"
+  ],
+  "category": "admin",
+  "description": "Block group status posts (delete/kick)",
+  "usage": ".antigroupstatus <on/off/set/get>"
+ },
+ {
+  "name": "antilink",
+  "aliases": [],
+  "category": "admin",
+  "description": "Configure antilink protection (delete/kick)",
+  "usage": ".antilink <on/off/set/get>"
+ },
+ {
+  "name": "antispam",
+  "aliases": [
+   "nospam"
+  ],
+  "category": "admin",
+  "description": "Delete fast message bursts and warn or kick the sender",
+  "usage": ".antispam <on/off/set/get>"
+ },
+ {
+  "name": "antisticker",
+  "aliases": [
+   "nosticker"
+  ],
+  "category": "admin",
+  "description": "Configure antisticker protection (stickers not allowed)",
+  "usage": ".antisticker <on/off/set/get>"
+ },
+ {
+  "name": "antitag",
+  "aliases": [
+   "antimention",
+   "at"
+  ],
+  "category": "admin",
+  "description": "Configure anti-tag protection (tagall/hidetag)",
+  "usage": ".antitag <on/off/set/get>"
+ },
+ {
+  "name": "autosticker",
+  "aliases": [
+   "autos",
+   "asticker"
+  ],
+  "category": "admin",
+  "description": "Enable or disable auto-sticker conversion (images/videos automatically become stickers)",
+  "usage": ".autosticker <on/off>"
+ },
+ {
+  "name": "chatbot",
+  "aliases": [
+   "cb"
+  ],
+  "category": "admin",
+  "description": "AI chatbot — tag bot, reply to it, or auto-respond to every message",
+  "usage": ".chatbot [on|mention|auto|off]"
+ },
+ {
+  "name": "clean",
+  "aliases": [
+   "purge",
+   "clear"
+  ],
+  "category": "admin",
+  "description": "Clean messages (all or from specific user if replied)",
+  "usage": ".clean <number>"
+ },
+ {
+  "name": "delete",
+  "aliases": [
+   "del"
+  ],
+  "category": "admin",
+  "description": "Delete a replied message",
+  "usage": ".delete (reply to a message)"
+ },
+ {
+  "name": "delgcstatus",
+  "aliases": [
+   "delgstatus",
+   "delgs"
+  ],
+  "category": "admin",
+  "description": "Delete existing group status posts for everyone",
+  "usage": ".delgcstatus (or reply to a group status)"
+ },
+ {
+  "name": "demote",
+  "aliases": [
+   "removeadmin"
+  ],
+  "category": "admin",
+  "description": "Remove admin privileges from member",
+  "usage": ".demote @user"
+ },
+ {
+  "name": "goodbye",
+  "aliases": [
+   "goodbyeon",
+   "goodbyeoff"
+  ],
+  "category": "admin",
+  "description": "",
+  "usage": "goodbye on/off"
+ },
+ {
+  "name": "grouplink",
+  "aliases": [
+   "link",
+   "invite"
+  ],
+  "category": "admin",
+  "description": "Get group invite link",
+  "usage": ".grouplink"
+ },
+ {
+  "name": "groupstatus",
+  "aliases": [
+   "togstatus",
+   "swgc",
+   "gs",
+   "gstatus"
+  ],
+  "category": "admin",
+  "description": "Post replied or attached media/text as a WhatsApp group status.",
+  "usage": ""
+ },
+ {
+  "name": "hidetag",
+  "aliases": [
+   "tag"
+  ],
+  "category": "admin",
+  "description": "Silently tag all members in the group",
+  "usage": ".tag <message> (or reply to media)"
+ },
+ {
+  "name": "kick",
+  "aliases": [
+   "remove",
+   "fuck"
+  ],
+  "category": "admin",
+  "description": "Kick mentioned/replied members from the group",
+  "usage": ".kick @user"
+ },
+ {
+  "name": "mute",
+  "aliases": [
+   "close",
+   "closegroup"
+  ],
+  "category": "admin",
+  "description": "Close group (only admins can send messages)",
+  "usage": ".mute"
+ },
+ {
+  "name": "pending",
+  "aliases": [
+   "pendingrequests",
+   "joinrequests",
+   "listpending"
+  ],
+  "category": "admin",
+  "description": "List all pending member join requests in the group",
+  "usage": ".pending"
+ },
+ {
+  "name": "promote",
+  "aliases": [
+   "makeadmin"
+  ],
+  "category": "admin",
+  "description": "Promote member to admin",
+  "usage": ".promote @user"
+ },
+ {
+  "name": "resetwarn",
+  "aliases": [
+   "resetwarning",
+   "clearwarn",
+   "unwarn",
+   "delwarn"
+  ],
+  "category": "admin",
+  "description": "Reset all warnings for a user",
+  "usage": ".resetwarn @user"
+ },
+ {
+  "name": "setgoodbye",
+  "aliases": [
+   "goodbyetext"
+  ],
+  "category": "admin",
+  "description": "",
+  "usage": "setgoodbye <message> (use @user for member mention)"
+ },
+ {
+  "name": "setwelcome",
+  "aliases": [
+   "welcometext"
+  ],
+  "category": "admin",
+  "description": "",
+  "usage": "setwelcome <message> (use @user for member mention)"
+ },
+ {
+  "name": "tagall",
+  "aliases": [
+   "mentionall",
+   "everyone"
+  ],
+  "category": "admin",
+  "description": "Tag all group members",
+  "usage": ".tagall <message>"
+ },
+ {
+  "name": "unmute",
+  "aliases": [
+   "open",
+   "opengroup"
+  ],
+  "category": "admin",
+  "description": "Open group (all members can send messages)",
+  "usage": ".unmute"
+ },
+ {
+  "name": "warn",
+  "aliases": [
+   "warning"
+  ],
+  "category": "admin",
+  "description": "Warn a user",
+  "usage": ".warn @user <reason>"
+ },
+ {
+  "name": "welcome",
+  "aliases": [
+   "welcomeon",
+   "welcomeoff"
+  ],
+  "category": "admin",
+  "description": "",
+  "usage": "welcome on/off"
+ },
+ {
+  "name": "ai",
+  "aliases": [
+   "gpt",
+   "chatgpt",
+   "ask"
+  ],
+  "category": "ai",
+  "description": "Chat with AI (ChatGPT-style)",
+  "usage": ".ai <question>"
+ },
+ {
+  "name": "chatgpt",
+  "aliases": [
+   "gpt",
+   "gpt4",
+   "gpt4o",
+   "openai"
+  ],
+  "category": "ai",
+  "description": "Ask ChatGPT (GPT-4o) anything",
+  "usage": ".chatgpt <question> [--web] [--model=gpt-4o-mini]"
+ },
+ {
+  "name": "imagine",
+  "aliases": [
+   "magic",
+   "magicai",
+   "aiimage",
+   "generate"
+  ],
+  "category": "ai",
+  "description": "",
+  "usage": "imagine <prompt>"
+ },
+ {
+  "name": "img",
+  "aliases": [
+   "image",
+   "imagine",
+   "draw",
+   "art",
+   "pic",
+   "gen",
+   "magic",
+   "aiimage",
+   "generate"
+  ],
+  "category": "ai",
+  "description": "Generate an image from a text prompt",
+  "usage": ".img <prompt> [--wide|--tall|--square] [--seed=123]"
+ },
+ {
+  "name": "konachan",
+  "aliases": [
+   "konachansfw"
+  ],
+  "category": "anime",
+  "description": "",
+  "usage": "konachan"
+ },
+ {
+  "name": "neko",
+  "aliases": [
+   "nekosfw"
+  ],
+  "category": "anime",
+  "description": "",
+  "usage": "neko"
+ },
+ {
+  "name": "quote",
+  "aliases": [
+   "animequote",
+   "aq"
+  ],
+  "category": "anime",
+  "description": "A random anime quote with the character and show",
+  "usage": ".quote"
+ },
+ {
+  "name": "random",
+  "aliases": [
+   "animerandom",
+   "randomanime"
+  ],
+  "category": "anime",
+  "description": "",
+  "usage": "random"
+ },
+ {
+  "name": "waifu",
+  "aliases": [
+   "waifusfw"
+  ],
+  "category": "anime",
+  "description": "",
+  "usage": "waifu"
+ },
+ {
+  "name": "christmas",
+  "aliases": [
+   "xmas",
+   "xmascountdown"
+  ],
+  "category": "festive",
+  "description": "Days left until Christmas",
+  "usage": ".christmas"
+ },
+ {
+  "name": "bomb",
+  "aliases": [
+   "bom",
+   "bet"
+  ],
+  "category": "fun",
+  "description": "8💣 · 1💎 · any stake 500+",
+  "usage": ""
+ },
+ {
+  "name": "compliment",
+  "aliases": [
+   "praise",
+   "compliment"
+  ],
+  "category": "fun",
+  "description": "",
+  "usage": "compliment [@user]"
+ },
+ {
+  "name": "dare",
+  "aliases": [],
+  "category": "fun",
+  "description": "",
+  "usage": "dare"
+ },
+ {
+  "name": "flirt",
+  "aliases": [
+   "pickup",
+   "pickupline"
+  ],
+  "category": "fun",
+  "description": "",
+  "usage": "flirt [@user]"
+ },
+ {
+  "name": "gayrate",
+  "aliases": [
+   "gay"
+  ],
+  "category": "fun",
+  "description": "Playful gay percentage. Reply or mention a user.",
+  "usage": ".gayrate (reply or @user)"
+ },
+ {
+  "name": "gift",
+  "aliases": [
+   "sendgift",
+   "give",
+   "giftcoins"
+  ],
+  "category": "fun",
+  "description": "Send coins or items to another member",
+  "usage": ""
+ },
+ {
+  "name": "horse",
+  "aliases": [
+   "derby",
+   "race",
+   "horserace"
+  ],
+  "category": "fun",
+  "description": "Bet on a horse race — 4× payout if your horse wins",
+  "usage": ""
+ },
+ {
+  "name": "insult",
+  "aliases": [
+   "insultme",
+   "burn"
+  ],
+  "category": "fun",
+  "description": "Give a silly insult to a user. Reply or mention to target someone.",
+  "usage": ".insult (reply or @user)"
+ },
+ {
+  "name": "jail",
+  "aliases": [
+   "arrest",
+   "lockup"
+  ],
+  "category": "fun",
+  "description": "Jail mugshot card of a user",
+  "usage": ".jail @user [crime]"
+ },
+ {
+  "name": "joke",
+  "aliases": [
+   "jokes"
+  ],
+  "category": "fun",
+  "description": "Get random joke",
+  "usage": ".joke"
+ },
+ {
+  "name": "meme",
+  "aliases": [
+   "memes"
+  ],
+  "category": "fun",
+  "description": "Get random memes",
+  "usage": ".meme"
+ },
+ {
+  "name": "memegen",
+  "aliases": [
+   "makememe"
+  ],
+  "category": "fun",
+  "description": "Make a meme with top (and optional bottom) text",
+  "usage": ".memegen top text | bottom text"
+ },
+ {
+  "name": "memesearch",
+  "aliases": [
+   "memes",
+   "sm",
+   "smeme",
+   "gifsearch",
+   "gif"
+  ],
+  "category": "fun",
+  "description": "",
+  "usage": "memesearch <query>"
+ },
+ {
+  "name": "pies",
+  "aliases": [
+   "pie",
+   "india",
+   "malaysia",
+   "thailand",
+   "china",
+   "indonesia",
+   "japan",
+   "korea",
+   "vietnam"
+  ],
+  "category": "fun",
+  "description": "",
+  "usage": "pies <country>"
+ },
+ {
+  "name": "ship",
+  "aliases": [
+   "shipit",
+   "match"
+  ],
+  "category": "fun",
+  "description": "Ship two users randomly or mention/reply to specific users.",
+  "usage": ".ship (random) OR .ship @user1 @user2 OR reply with .ship"
+ },
+ {
+  "name": "tictactoe",
+  "aliases": [
+   "ttt",
+   "xo"
+  ],
+  "category": "fun",
+  "description": "Play TicTacToe with another player - Type .ttt to start or join a game",
+  "usage": ".ttt [room name]"
+ },
+ {
+  "name": "truth",
+  "aliases": [],
+  "category": "fun",
+  "description": "",
+  "usage": "truth"
+ },
+ {
+  "name": "wanted",
+  "aliases": [
+   "poster"
+  ],
+  "category": "fun",
+  "description": "Wanted poster card of a user",
+  "usage": ".wanted @user [crime]"
+ },
+ {
+  "name": "coinflip",
+  "aliases": [
+   "cf",
+   "flip",
+   "coin"
+  ],
+  "category": "games",
+  "description": "Bet on heads or tails — 2× payout",
+  "usage": ""
+ },
+ {
+  "name": "attp",
+  "aliases": [
+   "ttp"
+  ],
+  "category": "general",
+  "description": "Create animated text sticker",
+  "usage": "<text>"
+ },
+ {
+  "name": "bratgpt",
+  "aliases": [
+   "brat",
+   "bratvid"
+  ],
+  "category": "general",
+  "description": "Generate animated brat text sticker",
+  "usage": ".bratgpt <text>"
+ },
+ {
+  "name": "bug",
+  "aliases": [
+   "reportbug",
+   "report",
+   "issue",
+   "broken"
+  ],
+  "category": "general",
+  "description": "Report a bug to the bot owner",
+  "usage": ".bug <what went wrong>"
+ },
+ {
+  "name": "crop",
+  "aliases": [
+   "square",
+   "cropper"
+  ],
+  "category": "general",
+  "description": "Crop sticker/image/video to a perfect square sticker (animated for videos)",
+  "usage": ".crop (reply to sticker/image/video)"
+ },
+ {
+  "name": "define",
+  "aliases": [
+   "dict",
+   "meaning",
+   "dictionary"
+  ],
+  "category": "general",
+  "description": "Look up a word in the dictionary",
+  "usage": ".define <word>"
+ },
+ {
+  "name": "diag",
+  "aliases": [
+   "health",
+   "doctor",
+   "selfcheck",
+   "diagnostics"
+  ],
+  "category": "general",
+  "description": "Run a live self-diagnostics health check on the bot",
+  "usage": ".diag"
+ },
+ {
+  "name": "getpp",
+  "aliases": [
+   "gp",
+   "getpic"
+  ],
+  "category": "general",
+  "description": "Get profile picture of a user",
+  "usage": ".getpp (reply to message or tag user)"
+ },
+ {
+  "name": "github",
+  "aliases": [
+   "repo",
+   "git",
+   "source",
+   "sc",
+   "script"
+  ],
+  "category": "general",
+  "description": "Show bot GitHub repository and statistics",
+  "usage": ".github"
+ },
+ {
+  "name": "groupinfo",
+  "aliases": [
+   "info",
+   "ginfo"
+  ],
+  "category": "general",
+  "description": "Show group information",
+  "usage": ".groupinfo"
+ },
+ {
+  "name": "groupstats",
+  "aliases": [
+   "stats",
+   "leaderboard",
+   "gstats",
+   "topmembers",
+   "msgs",
+   "messagestats"
+  ],
+  "category": "general",
+  "description": "Show today\\'s group chat statistics",
+  "usage": ".groupstats"
+ },
+ {
+  "name": "help",
+  "aliases": [
+   "h",
+   "howto"
+  ],
+  "category": "general",
+  "description": "Show detailed help for one command",
+  "usage": ".help <command>"
+ },
+ {
+  "name": "id",
+  "aliases": [
+   "jid",
+   "chatid",
+   "whoami"
+  ],
+  "category": "general",
+  "description": "Show the JIDs for this chat and sender",
+  "usage": ".id (or reply to someone)"
+ },
+ {
+  "name": "ladybug",
+  "aliases": [
+   "about",
+   "botinfo",
+   "info",
+   "lb",
+   "ntandomods"
+  ],
+  "category": "general",
+  "description": "Show information about Ladybug Mini",
+  "usage": ".ladybug"
+ },
+ {
+  "name": "list",
+  "aliases": [],
+  "category": "general",
+  "description": "Full command index (same as .menu all)",
+  "usage": ".list"
+ },
+ {
+  "name": "menu",
+  "aliases": [
+   "help",
+   "commands"
+  ],
+  "category": "general",
+  "description": "Browse every command \\u2014 sections, search, full index",
+  "usage": ".menu [section|all|beta|search <term>]"
+ },
+ {
+  "name": "myactivity",
+  "aliases": [
+   "mystats",
+   "mymsgs",
+   "rank"
+  ],
+  "category": "general",
+  "description": "Check your activity stats for today",
+  "usage": ".myactivity"
+ },
+ {
+  "name": "owner",
+  "aliases": [
+   "creator",
+   "dev",
+   "botowner",
+   "ntandomods"
+  ],
+  "category": "general",
+  "description": "Show bot owner contact information",
+  "usage": ".owner"
+ },
+ {
+  "name": "ping",
+  "aliases": [
+   "p",
+   "latency"
+  ],
+  "category": "general",
+  "description": "Check bot response time",
+  "usage": ".ping"
+ },
+ {
+  "name": "poll",
+  "aliases": [
+   "vote",
+   "survey"
+  ],
+  "category": "general",
+  "description": "Create a native WhatsApp poll",
+  "usage": ".poll Question | option 1 | option 2 | ..."
+ },
+ {
+  "name": "qr",
+  "aliases": [
+   "qrcode"
+  ],
+  "category": "general",
+  "description": "Generate QR code from text",
+  "usage": ".qr <text>"
+ },
+ {
+  "name": "rate",
+  "aliases": [
+   "rateus",
+   "rating",
+   "stars"
+  ],
+  "category": "general",
+  "description": "Rate the bot from 1 to 5 stars",
+  "usage": ".rate <1-5> [comment]"
+ },
+ {
+  "name": "simage",
+  "aliases": [
+   "toimg",
+   "stickertoimg",
+   "sticker2img",
+   "svideo"
+  ],
+  "category": "general",
+  "description": "Convert sticker to image (PNG)",
+  "usage": ".simage (reply to sticker)"
+ },
+ {
+  "name": "ssweb",
+  "aliases": [
+   "screenshot",
+   "ss",
+   "webss"
+  ],
+  "category": "general",
+  "description": "Take a screenshot of a website",
+  "usage": ".ssweb <url>"
+ },
+ {
+  "name": "sticker",
+  "aliases": [
+   "s",
+   "stiker",
+   "stc"
+  ],
+  "category": "general",
+  "description": "Convert image or video to sticker (auto compression)",
+  "usage": ".sticker (reply to media)"
+ },
+ {
+  "name": "take",
+  "aliases": [
+   "steal"
+  ],
+  "category": "general",
+  "description": "Steal a sticker and change its packname",
+  "usage": ".take [packname] (reply to sticker)"
+ },
+ {
+  "name": "tgsticker",
+  "aliases": [
+   "tg",
+   "tgs",
+   "telegramsticker"
+  ],
+  "category": "general",
+  "description": "Download Telegram sticker pack (all or by number)",
+  "usage": ".tg <url> [numbers]"
+ },
+ {
+  "name": "translate",
+  "aliases": [
+   "tr",
+   "trt",
+   "trans"
+  ],
+  "category": "general",
+  "description": "Translate text to another language (reply or inline, multi-provider)",
+  "usage": ".translate <lang> <text> | .translate <text> <lang> | reply + .translate <lang>"
+ },
+ {
+  "name": "tts",
+  "aliases": [
+   "speak",
+   "say"
+  ],
+  "category": "general",
+  "description": "Convert text to speech",
+  "usage": ".tts [lang] <text>"
+ },
+ {
+  "name": "uptime",
+  "aliases": [
+   "runtime",
+   "botuptime",
+   "alive",
+   "ladybuguptime"
+  ],
+  "category": "general",
+  "description": "Show how long the bot has been running",
+  "usage": ".uptime"
+ },
+ {
+  "name": "viewonce",
+  "aliases": [
+   "readvo",
+   "read",
+   "vv",
+   "readviewonce"
+  ],
+  "category": "general",
+  "description": "Reveal view-once messages (images/videos/audio)",
+  "usage": ".viewonce (reply to view-once message)"
+ },
+ {
+  "name": "vv2",
+  "aliases": [],
+  "category": "general",
+  "description": "Reveal a view-once message into your DM",
+  "usage": ".vv2 (reply to view-once message)"
+ },
+ {
+  "name": "weekly",
+  "aliases": [
+   "songoftheweek",
+   "weeklysong",
+   "drop",
+   "sotw"
+  ],
+  "category": "general",
+  "description": "One song a week — love, zim, gospel, amapiano and more",
+  "usage": ".weekly | .weekly love | .weekly zim | .weekly next | .weekly on|off"
+ },
+ {
+  "name": "wiki",
+  "aliases": [
+   "wikipedia",
+   "wik"
+  ],
+  "category": "general",
+  "description": "Look up a topic on Wikipedia",
+  "usage": ".wiki <topic>"
+ },
+ {
+  "name": "zoom",
+  "aliases": [
+   "zoomin"
+  ],
+  "category": "general",
+  "description": "Zoom a sticker in from all four sides. Run it again to zoom further. Stays 512x512.",
+  "usage": ",zoom (reply to a sticker)"
+ },
+ {
+  "name": "bible",
+  "aliases": [
+   "verse",
+   "scripture",
+   "bibleverse"
+  ],
+  "category": "info",
+  "description": "Read Bible verses, chapters or a random verse",
+  "usage": ""
+ },
+ {
+  "name": "book",
+  "aliases": [
+   "books",
+   "booksearch"
+  ],
+  "category": "info",
+  "description": "Search books by title, author or ISBN",
+  "usage": "<title / author / ISBN>"
+ },
+ {
+  "name": "crypto",
+  "aliases": [
+   "btc",
+   "cryptoprice",
+   "coinprice"
+  ],
+  "category": "info",
+  "description": "Crypto price with 24h change",
+  "usage": "[coin ...] [in usd|eur|zar]"
+ },
+ {
+  "name": "hn",
+  "aliases": [
+   "hackernews"
+  ],
+  "category": "info",
+  "description": "Hacker News stories (top, new, best, ask, show, job)",
+  "usage": "[top|new|best|ask|show|job]"
+ },
+ {
+  "name": "hnjobs",
+  "aliases": [
+   "hnhiring",
+   "whoishiring"
+  ],
+  "category": "info",
+  "description": "Jobs from the Hacker News \"Who is hiring?\" thread",
+  "usage": "<keywords>"
+ },
+ {
+  "name": "holidays",
+  "aliases": [
+   "holiday",
+   "publicholidays"
+  ],
+  "category": "info",
+  "description": "Upcoming public holidays for a country",
+  "usage": "<country code, e.g. US, DE, ZA> [year]"
+ },
+ {
+  "name": "ip",
+  "aliases": [
+   "iplookup",
+   "ipinfo"
+  ],
+  "category": "info",
+  "description": "Location and ISP of a public IP address",
+  "usage": "<ip address>"
+ },
+ {
+  "name": "jobs",
+  "aliases": [
+   "jobsearch",
+   "findjob",
+   "vacancies"
+  ],
+  "category": "info",
+  "description": "Find jobs on remote job boards",
+  "usage": "<keywords> [remote] [in <place>] [min:60k] [7d] [src:remoteok]"
+ },
+ {
+  "name": "jobstats",
+  "aliases": [
+   "salary",
+   "jobmarket"
+  ],
+  "category": "info",
+  "description": "Openings, top skills and pay for a role",
+  "usage": "<role or skill> [remote]"
+ },
+ {
+  "name": "weather",
+  "aliases": [
+   "w",
+   "clima",
+   "forecast"
+  ],
+  "category": "info",
+  "description": "Weather and 3-day forecast for a city",
+  "usage": "<city> [imperial]"
+ },
+ {
+  "name": "crawl",
+  "aliases": [
+   "crawlrace",
+   "bugrace"
+  ],
+  "category": "ladybug",
+  "description": "Race a ladybug across the garden",
+  "usage": ".crawl"
+ },
+ {
+  "name": "garden",
+  "aliases": [
+   "ladybuggarden",
+   "mygarden"
+  ],
+  "category": "ladybug",
+  "description": "Show a themed overview of this group",
+  "usage": ".garden"
+ },
+ {
+  "name": "ladybugfact",
+  "aliases": [
+   "bugfact",
+   "ladybugfacts",
+   "fact"
+  ],
+  "category": "ladybug",
+  "description": "Get a random ladybug fact",
+  "usage": ".ladybugfact"
+ },
+ {
+  "name": "speed",
+  "aliases": [
+   "nettest",
+   "netspeed",
+   "lagtest"
+  ],
+  "category": "ladybug",
+  "description": "Run a multi-sample latency test against WhatsApp",
+  "usage": ".speed"
+ },
+ {
+  "name": "spots",
+  "aliases": [
+   "luck",
+   "spotcheck",
+   "ladybugluck"
+  ],
+  "category": "ladybug",
+  "description": "Read your ladybug spots for luck",
+  "usage": ".spots"
+ },
+ {
+  "name": "swarm",
+  "aliases": [
+   "colony",
+   "bugswarm"
+  ],
+  "category": "ladybug",
+  "description": "Show how active this group is today",
+  "usage": ".swarm"
+ },
+ {
+  "name": "sysinfo",
+  "aliases": [
+   "botstat",
+   "specs",
+   "sysstats"
+  ],
+  "category": "ladybug",
+  "description": "Show the server and runtime the bot lives on",
+  "usage": ".sysinfo"
+ },
+ {
+  "name": "wings",
+  "aliases": [
+   "flutter",
+   "fly",
+   "openwings"
+  ],
+  "category": "ladybug",
+  "description": "Open the wings and see the bot status",
+  "usage": ".wings"
+ },
+ {
+  "name": "cardigan",
+  "aliases": [
+   "cardigansong"
+  ],
+  "category": "media",
+  "description": "Taylor Swift — cardigan (song)",
+  "usage": ".cardigan"
+ },
+ {
+  "name": "facebook",
+  "aliases": [
+   "fb",
+   "fbdl",
+   "facebookdl"
+  ],
+  "category": "media",
+  "description": "Download Facebook videos",
+  "usage": ",facebook <Facebook URL>"
+ },
+ {
+  "name": "igs",
+  "aliases": [
+   "igsticker"
+  ],
+  "category": "media",
+  "description": "Convert Instagram post/reel to sticker (maintains aspect ratio with padding)",
+  "usage": ".igs <Instagram URL>"
+ },
+ {
+  "name": "igsc",
+  "aliases": [
+   "igstickercrop"
+  ],
+  "category": "media",
+  "description": "Convert Instagram post/reel to a cropped square sticker (short clip)",
+  "usage": ",igsc <Instagram URL>"
+ },
+ {
+  "name": "instagram",
+  "aliases": [
+   "ig",
+   "insta",
+   "igdl",
+   "reels"
+  ],
+  "category": "media",
+  "description": "Download Instagram photos/videos/reels",
+  "usage": "<Instagram URL>"
+ },
+ {
+  "name": "lyrics",
+  "aliases": [
+   "lyric",
+   "lirik"
+  ],
+  "category": "media",
+  "description": "Get lyrics of a song",
+  "usage": "<song name>"
+ },
+ {
+  "name": "pinterest",
+  "aliases": [
+   "pin",
+   "pindl",
+   "pinterestdl"
+  ],
+  "category": "media",
+  "description": "Download images/videos from Pinterest",
+  "usage": ".pinterest <Pinterest URL>"
+ },
+ {
+  "name": "play",
+  "aliases": [
+   "playsong",
+   "playaudio"
+  ],
+  "category": "media",
+  "description": "Play a song, or a video with -v, straight from YouTube",
+  "usage": ".play <song name or link>  •  .play -v <video name or link>"
+ },
+ {
+  "name": "shazam",
+  "aliases": [
+   "whatsong",
+   "findsong",
+   "identify",
+   "songid",
+   "recognize"
+  ],
+  "category": "media",
+  "description": "Identify a song from audio, a voice note, a video or a link",
+  "usage": ".shazam (reply to audio/video) [start second] | .shazam <url> | .shazam status"
+ },
+ {
+  "name": "song",
+  "aliases": [
+   "music",
+   "yta",
+   "mp3",
+   "songdl"
+  ],
+  "category": "media",
+  "description": "Download audio from YouTube",
+  "usage": ".song <name or link>  |  .song doc <name>  |  .song voice <name>"
+ },
+ {
+  "name": "tiktok",
+  "aliases": [
+   "tt",
+   "ttdl",
+   "tiktokdl"
+  ],
+  "category": "media",
+  "description": "Download TikTok videos",
+  "usage": ",tiktok <TikTok URL>"
+ },
+ {
+  "name": "twitter",
+  "aliases": [
+   "x",
+   "xdl",
+   "twitterdl",
+   "twdl"
+  ],
+  "category": "media",
+  "description": "Download Twitter / X videos and images",
+  "usage": ",twitter <X URL>"
+ },
+ {
+  "name": "video",
+  "aliases": [
+   "ytvideo",
+   "ytmp4",
+   "mp4"
+  ],
+  "category": "media",
+  "description": "Download video from YouTube",
+  "usage": ".video <name or link>  |  .video doc <name or link>"
+ },
+ {
+  "name": "yts",
+  "aliases": [
+   "ytsearch",
+   "youtubesearch",
+   "yt"
+  ],
+  "category": "media",
+  "description": "Search YouTube and list the top results",
+  "usage": ".yts [count] <search words>"
+ },
+ {
+  "name": "afk",
+  "aliases": [
+   "away"
+  ],
+  "category": "owner",
+  "description": "Enable/disable AFK mode (owner offline auto-reply)",
+  "usage": ".afk <on/off> [custom message]"
+ },
+ {
+  "name": "anticall",
+  "aliases": [],
+  "category": "owner",
+  "description": "Enable or disable anti-call system",
+  "usage": ".anticall on/off"
+ },
+ {
+  "name": "antidelete",
+  "aliases": [
+   "ad",
+   "antirevoke"
+  ],
+  "category": "owner",
+  "description": "Send deleted group and DM messages to the owner",
+  "usage": ",antidelete <on/off>"
+ },
+ {
+  "name": "apistatus",
+  "aliases": [
+   "apicheck",
+   "dlstatus"
+  ],
+  "category": "owner",
+  "description": "Check the Ladybug download API health (owner only)",
+  "usage": ".apistatus"
+ },
+ {
+  "name": "autobio",
+  "aliases": [
+   "setbio",
+   "botbio"
+  ],
+  "category": "owner",
+  "description": "Set or auto-rotate the bot's WhatsApp about line",
+  "usage": ""
+ },
+ {
+  "name": "autoreact",
+  "aliases": [
+   "ar"
+  ],
+  "category": "owner",
+  "description": "Configure automatic reactions to messages",
+  "usage": ".autoreact <on/off/set bot/set all>"
+ },
+ {
+  "name": "autoread",
+  "aliases": [
+   "aread"
+  ],
+  "category": "owner",
+  "description": "Read messages immediately when received (owner only)",
+  "usage": ".autoread <on/off>"
+ },
+ {
+  "name": "autoreply",
+  "aliases": [
+   "autochat",
+   "ar"
+  ],
+  "category": "owner",
+  "description": "Toggle the AI auto-responder for DMs",
+  "usage": ".autoreply [on|off]"
+ },
+ {
+  "name": "autostatus",
+  "aliases": [
+   "astatus",
+   "asv"
+  ],
+  "category": "owner",
+  "description": "Auto view and react to status updates (owner only)",
+  "usage": ".autostatus [view on/off] [react on/off] [reaction <emoji>]"
+ },
+ {
+  "name": "block",
+  "aliases": [],
+  "category": "owner",
+  "description": "Block a user",
+  "usage": ".block @user or reply"
+ },
+ {
+  "name": "broadcast",
+  "aliases": [
+   "bc"
+  ],
+  "category": "owner",
+  "description": "Broadcast message to all chats",
+  "usage": ".broadcast <message>"
+ },
+ {
+  "name": "channeljid",
+  "aliases": [
+   "newsletterjid",
+   "cjid"
+  ],
+  "category": "owner",
+  "description": "Get the JID of a WhatsApp Channel from its link (owner only)",
+  "usage": ".channeljid <channel link>"
+ },
+ {
+  "name": "human",
+  "aliases": [
+   "humanmode"
+  ],
+  "category": "owner",
+  "description": "Human-like typing, read receipts, pacing and business presets (owner only)",
+  "usage": ""
+ },
+ {
+  "name": "micro",
+  "aliases": [
+   "plus"
+  ],
+  "category": "owner",
+  "description": "Micro Plus: pause pacing, per-chat modes, health check (owner only)",
+  "usage": ""
+ },
+ {
+  "name": "mode",
+  "aliases": [
+   "botmode",
+   "privatemode",
+   "publicmode"
+  ],
+  "category": "owner",
+  "description": "Toggle bot between private and public mode",
+  "usage": ".mode <private/public>"
+ },
+ {
+  "name": "newsletter",
+  "aliases": [
+   "channel",
+   "channelinfo",
+   "nl"
+  ],
+  "category": "owner",
+  "description": "Get newsletter information from WhatsApp channel link",
+  "usage": ".newsletter <channel link>"
+ },
+ {
+  "name": "pmblocker",
+  "aliases": [
+   "pmblock",
+   "blockpm"
+  ],
+  "category": "owner",
+  "description": "Auto-block users who DM the bot",
+  "usage": ".pmblocker on|off|status|setmsg <text>"
+ },
+ {
+  "name": "premium",
+  "aliases": [
+   "paid",
+   "sub"
+  ],
+  "category": "owner",
+  "description": "Manage premium (paid) command access",
+  "usage": ".premium <add|remove|list> [jid] [days]"
+ },
+ {
+  "name": "reload",
+  "aliases": [
+   "reloadcmd",
+   "reloadcommands"
+  ],
+  "category": "owner",
+  "description": "Hot-reload all command modules without restarting",
+  "usage": ".reload"
+ },
+ {
+  "name": "reports",
+  "aliases": [
+   "bugs",
+   "requests",
+   "inbox"
+  ],
+  "category": "owner",
+  "description": "Read bug reports and feature requests",
+  "usage": ".reports [bug|feature|feedback|rating] | .reports clear [kind]"
+ },
+ {
+  "name": "restart",
+  "aliases": [
+   "reboot",
+   "reload"
+  ],
+  "category": "owner",
+  "description": "Restart the bot (Owner Only)",
+  "usage": ".restart"
+ },
+ {
+  "name": "savestatus",
+  "aliases": [
+   "savesm",
+   "savest"
+  ],
+  "category": "owner",
+  "description": "Save a replied status to your chat, or auto-save every status",
+  "usage": ",savestatus [on/off]"
+ },
+ {
+  "name": "setbotname",
+  "aliases": [
+   "setname",
+   "botname"
+  ],
+  "category": "owner",
+  "description": "Change bot name",
+  "usage": ".setbotname <new name> or reply to a message with .setbotname"
+ },
+ {
+  "name": "setbotpp",
+  "aliases": [
+   "setppbot",
+   "setpp"
+  ],
+  "category": "owner",
+  "description": "Set bot profile picture from image or sticker",
+  "usage": ".setbotpp (reply to image or sticker)"
+ },
+ {
+  "name": "setmenuimage",
+  "aliases": [
+   "setmenuimg",
+   "changemenuimage"
+  ],
+  "category": "owner",
+  "description": "Set or change the menu image (owner only)",
+  "usage": ".setmenuimage (reply to image/sticker)"
+ },
+ {
+  "name": "setnewsletter",
+  "aliases": [
+   "setnl",
+   "setchannel"
+  ],
+  "category": "owner",
+  "description": "Set or change the newsletter JID for menu forwarding (owner only)",
+  "usage": ".setnewsletter <newsletter JID>"
+ },
+ {
+  "name": "setprefix",
+  "aliases": [
+   "prefix"
+  ],
+  "category": "owner",
+  "description": "Change bot command prefix",
+  "usage": ".setprefix <new prefix>"
+ },
+ {
+  "name": "sudo",
+  "aliases": [
+   "sudouser"
+  ],
+  "category": "owner",
+  "description": "Add or remove sudo users (owner-like privileges)",
+  "usage": ".sudo add @user | .sudo remove @user | .sudo list"
+ },
+ {
+  "name": "suppress",
+  "aliases": [
+   "silence",
+   "grpmute"
+  ],
+  "category": "owner",
+  "description": "In this group, only owner and admins can use the bot. Other groups stay normal.",
+  "usage": ",suppress <on/off>"
+ },
+ {
+  "name": "unblock",
+  "aliases": [],
+  "category": "owner",
+  "description": "Unblock a user",
+  "usage": ".unblock @user or reply"
+ },
+ {
+  "name": "update",
+  "aliases": [
+   "upgrade"
+  ],
+  "category": "owner",
+  "description": "Update bot from configured ZIP URL (Owner Only)",
+  "usage": ".update [optional_zip_url]"
+ },
+ {
+  "name": "crush",
+  "aliases": [
+   "secretcrush",
+   "wholikesyou"
+  ],
+  "category": "prank",
+  "description": "Fake reveal: someone in this group has a crush on you",
+  "usage": ".crush"
+ },
+ {
+  "name": "fakecrash",
+  "aliases": [
+   "crashscreen",
+   "anr"
+  ],
+  "category": "prank",
+  "description": "Send a fake \\\"app isn't responding\\\" screenshot",
+  "usage": ".fakecrash [app name]"
+ },
+ {
+  "name": "base64",
+  "aliases": [
+   "b64",
+   "encode"
+  ],
+  "category": "premium",
+  "description": "Encode text to Base64 (premium)",
+  "usage": "<text>"
+ },
+ {
+  "name": "fastdl",
+  "aliases": [
+   "fast",
+   "fdl",
+   "quickdl"
+  ],
+  "category": "premium",
+  "description": "Fastest downloader — auto-detects platform (premium)",
+  "usage": "<url>"
+ },
+ {
+  "name": "font",
+  "aliases": [
+   "fancy",
+   "style"
+  ],
+  "category": "premium",
+  "description": "Restyle text in a unicode font (premium)",
+  "usage": "<bold|italic|mono|sans|wide|small|circle|leet> <text>"
+ },
+ {
+  "name": "glitchtext",
+  "aliases": [
+   "zalgo",
+   "cursed"
+  ],
+  "category": "premium",
+  "description": "Glitch out any text (premium)",
+  "usage": "<text>"
+ },
+ {
+  "name": "1917",
+  "aliases": [],
+  "category": "textmaker",
+  "description": "Create 1917 style text effect",
+  "usage": ".1917 <text>"
+ },
+ {
+  "name": "arena",
+  "aliases": [],
+  "category": "textmaker",
+  "description": "Create arena text effect",
+  "usage": ".arena <text>"
+ },
+ {
+  "name": "blackpink",
+  "aliases": [],
+  "category": "textmaker",
+  "description": "Create blackpink text effect",
+  "usage": ".blackpink <text>"
+ },
+ {
+  "name": "devil",
+  "aliases": [],
+  "category": "textmaker",
+  "description": "Create devil text effect",
+  "usage": ".devil <text>"
+ },
+ {
+  "name": "fire",
+  "aliases": [],
+  "category": "textmaker",
+  "description": "Create fire text effect",
+  "usage": ".fire <text>"
+ },
+ {
+  "name": "glitch",
+  "aliases": [],
+  "category": "textmaker",
+  "description": "Create glitch text effect",
+  "usage": ".glitch <text>"
+ },
+ {
+  "name": "hacker",
+  "aliases": [],
+  "category": "textmaker",
+  "description": "Create hacker text effect",
+  "usage": ".hacker <text>"
+ },
+ {
+  "name": "ice",
+  "aliases": [],
+  "category": "textmaker",
+  "description": "Create ice text effect",
+  "usage": ".ice <text>"
+ },
+ {
+  "name": "impressive",
+  "aliases": [],
+  "category": "textmaker",
+  "description": "Create impre  ssive text effect",
+  "usage": ".impressive <text>"
+ },
+ {
+  "name": "leaves",
+  "aliases": [],
+  "category": "textmaker",
+  "description": "Create leaves text effect",
+  "usage": ".leaves <text>"
+ },
+ {
+  "name": "light",
+  "aliases": [],
+  "category": "textmaker",
+  "description": "Create light text effect",
+  "usage": ".light <text>"
+ },
+ {
+  "name": "matrix",
+  "aliases": [],
+  "category": "textmaker",
+  "description": "Create matrix text effect",
+  "usage": ".matrix <text>"
+ },
+ {
+  "name": "metallic",
+  "aliases": [],
+  "category": "textmaker",
+  "description": "Create metallic text effect",
+  "usage": ".metallic <text>"
+ },
+ {
+  "name": "neon",
+  "aliases": [],
+  "category": "textmaker",
+  "description": "Create neon text effect",
+  "usage": ".neon <text>"
+ },
+ {
+  "name": "purple",
+  "aliases": [],
+  "category": "textmaker",
+  "description": "Create purple text effect",
+  "usage": ".purple <text>"
+ },
+ {
+  "name": "sand",
+  "aliases": [],
+  "category": "textmaker",
+  "description": "Create sand text effect",
+  "usage": ".sand <text>"
+ },
+ {
+  "name": "snow",
+  "aliases": [],
+  "category": "textmaker",
+  "description": "Create snow text effect",
+  "usage": ".snow <text>"
+ },
+ {
+  "name": "thunder",
+  "aliases": [],
+  "category": "textmaker",
+  "description": "Create thunder text effect",
+  "usage": ".thunder <text>"
+ },
+ {
+  "name": "calc",
+  "aliases": [
+   "calculate",
+   "math"
+  ],
+  "category": "utility",
+  "description": "Calculate math expressions",
+  "usage": ".calc <expression>"
+ }
+]
