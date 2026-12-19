@@ -1,0 +1,595 @@
+(function(){
+'use strict';
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtMs = (n) => n == null ? '—' : (n < 1000 ? Math.round(n) + ' ms' : (n/1000).toFixed(n < 10000 ? 2 : 1) + ' s');
+const fmtUptime = (ms) => { if (!ms && ms !== 0) return '—'; const s = Math.floor(ms/1000); const d = Math.floor(s/86400), h = Math.floor(s%86400/3600), m = Math.floor(s%3600/60); return (d?d+'d ':'') + (h?h+'h ':'') + m + 'm'; };
+const timeAgo = (t) => { if (!t) return '—'; const s = Math.max(0, Math.floor((Date.now()-t)/1000)); if (s<60) return s+'s ago'; if (s<3600) return Math.floor(s/60)+'m ago'; return Math.floor(s/3600)+'h ago'; };
+let TOKEN = '';
+try { TOKEN = localStorage.getItem('micro_os_token') || ''; } catch(_) {}
+let STATUS = null, SETTINGS = null, PRESETS = null;
+async function api(path, opts) {
+opts = opts || {};
+const headers = Object.assign({'content-type':'application/json'}, opts.headers || {});
+if (TOKEN) headers.authorization = 'Bearer ' + TOKEN;
+const res = await fetch(path, { method: opts.method || 'GET', headers, body: opts.body ? JSON.stringify(opts.body) : undefined });
+let data = null;
+try { data = await res.json(); } catch(_) {}
+if (!res.ok) { const e = new Error((data && data.error) || ('HTTP ' + res.status)); e.status = res.status; e.data = data; throw e; }
+return data;
+}
+function toastIn(win, text, kind) {
+const box = $('.msg', win); if (!box) return;
+box.className = 'msg ' + (kind || 'ok'); box.textContent = text; box.style.display = 'block';
+clearTimeout(box._t); box._t = setTimeout(() => { box.style.display = 'none'; }, 5000);
+}
+function settingsTokenNote() {
+const n = $('#tokenNote');
+if (!n) return;
+n.textContent = TOKEN
+? 'Token saved in this browser. Protected actions will use it.'
+: 'No token set. Public status works; saving settings needs the token when MICRO_TOKEN is configured on the server.';
+}
+function saveToken(v) {
+TOKEN = v.trim();
+try { TOKEN ? localStorage.setItem('micro_os_token', TOKEN) : localStorage.removeItem('micro_os_token'); } catch(_) {}
+settingsTokenNote(); refreshStatus();
+}
+/* ---------- window manager ---------- */
+let zTop = 20, wid = 0;
+const openWins = new Map(); // appId -> {el, taskEl, app}
+const APPS = [
+{ id:'status', title:'My Bot', icon:'🐞', w:560, h:470, render:renderStatus, refresh:refreshStatusWin },
+{ id:'settings', title:'Control Panel', icon:'⚙️', w:660, h:580, render:renderSettings },
+{ id:'stats', title:'Stats Monitor', icon:'📊', w:560, h:460, render:renderStats, refresh:refreshStatsWin },
+{ id:'lab', title:'Pacing Lab', icon:'🧪', w:640, h:560, render:renderLab },
+{ id:'mark', title:'Watermark Studio', icon:'🏷️', w:600, h:540, render:renderMarkWin },
+{ id:'demo', title:'WhatsApp Demo', icon:'💬', w:470, h:600, render:renderDemo },
+{ id:'audit', title:'Audit Log', icon:'📜', w:560, h:440, render:renderAudit },
+{ id:'commands', title:'Commands', icon:'⌨️', w:600, h:500, render:renderCommands },
+];
+function buildIcons() {
+const box = $('#icons'), sm = $('#smgrid');
+APPS.forEach(app => {
+const b = document.createElement('button'); b.className = 'icon';
+b.innerHTML = '<span class="glyph">' + app.icon + '</span><span>' + esc(app.title) + '</span>';
+b.addEventListener('click', () => openApp(app.id));
+box.appendChild(b);
+const s = document.createElement('button');
+s.innerHTML = '<b>' + app.icon + '</b>' + esc(app.title);
+s.addEventListener('click', () => { openApp(app.id); closeStart(); });
+sm.appendChild(s);
+});
+}
+function openApp(id) {
+const app = APPS.find(a => a.id === id); if (!app) return;
+if (openWins.has(id)) { focusWin(openWins.get(id)); return; }
+const el = document.createElement('div');
+el.className = 'win';
+const w = Math.min(app.w, window.innerWidth - 30), h = Math.min(app.h, window.innerHeight - 90);
+const off = (openWins.size % 6) * 26;
+el.style.width = w + 'px'; el.style.height = h + 'px';
+el.style.left = Math.max(12, Math.round((window.innerWidth - w)/2) + off - 60) + 'px';
+el.style.top = Math.max(12, Math.round((window.innerHeight - h - 60)/2) + off - 40) + 'px';
+el.innerHTML =
+'<div class="tb"><div class="t"><i>' + app.icon + '</i>' + esc(app.title) + '</div>' +
+'<div class="btns"><button class="mn" title="Minimize">—</button><button class="mx" title="Maximize">▢</button><button class="x" title="Close">✕</button></div></div>' +
+'<div class="body"><div class="msg" style="display:none"></div><div class="content"></div></div>' +
+'<div class="rz" title="Resize"></div>';
+$('#desktop').appendChild(el);
+const rec = { el, app, id };
+openWins.set(id, rec);
+const taskEl = document.createElement('button'); taskEl.className = 'task'; taskEl.innerHTML = app.icon + ' ' + esc(app.title);
+taskEl.addEventListener('click', () => {
+if (el.classList.contains('min')) { el.classList.remove('min'); focusWin(rec); }
+else if (el.style.zIndex == zTop) { el.classList.add('min'); taskEl.classList.remove('active'); }
+else focusWin(rec);
+});
+$('#tasks').appendChild(taskEl); rec.taskEl = taskEl;
+$('.x', el).addEventListener('click', () => closeWin(rec));
+$('.mn', el).addEventListener('click', () => { el.classList.add('min'); taskEl.classList.remove('active'); });
+$('.mx', el).addEventListener('click', () => { el.classList.toggle('max'); focusWin(rec); });
+$('.tb', el).addEventListener('dblclick', (e) => { if (!e.target.closest('button')) el.classList.toggle('max'); });
+makeDraggable(el, $('.tb', el));
+makeResizable(el, $('.rz', el));
+el.addEventListener('pointerdown', () => focusWin(rec));
+rec.app.render(el, rec);
+focusWin(rec);
+if (rec.app.refresh) rec.app.refresh(el, rec);
+}
+function focusWin(rec) {
+openWins.forEach(r => { r.el.style.zIndex = 10; r.taskEl.classList.remove('active'); });
+rec.el.style.zIndex = ++zTop; rec.taskEl.classList.add('active');
+rec.el.classList.remove('min');
+}
+function closeWin(rec) {
+rec.el.remove(); rec.taskEl.remove(); openWins.delete(rec.id);
+}
+function makeDraggable(el, handle) {
+let sx, sy, ox, oy, dragging = false;
+handle.addEventListener('pointerdown', (e) => {
+if (e.target.closest('button')) return;
+if (el.classList.contains('max')) return;
+dragging = true; sx = e.clientX; sy = e.clientY;
+const r = el.getBoundingClientRect(); ox = r.left; oy = r.top;
+handle.setPointerCapture(e.pointerId);
+});
+handle.addEventListener('pointermove', (e) => {
+if (!dragging) return;
+const nx = Math.max(-el.offsetWidth + 80, Math.min(window.innerWidth - 60, ox + e.clientX - sx));
+const ny = Math.max(0, Math.min(window.innerHeight - 60, oy + e.clientY - sy));
+el.style.left = nx + 'px'; el.style.top = ny + 'px';
+});
+handle.addEventListener('pointerup', () => { dragging = false; });
+handle.addEventListener('pointercancel', () => { dragging = false; });
+}
+function makeResizable(el, grip) {
+let sx, sy, ow, oh, on = false;
+grip.addEventListener('pointerdown', (e) => {
+if (el.classList.contains('max')) return;
+on = true; sx = e.clientX; sy = e.clientY; ow = el.offsetWidth; oh = el.offsetHeight;
+grip.setPointerCapture(e.pointerId); e.stopPropagation();
+});
+grip.addEventListener('pointermove', (e) => {
+if (!on) return;
+el.style.width = Math.max(300, ow + e.clientX - sx) + 'px';
+el.style.height = Math.max(180, oh + e.clientY - sy) + 'px';
+});
+grip.addEventListener('pointerup', () => { on = false; });
+grip.addEventListener('pointercancel', () => { on = false; });
+}
+/* ---------- status polling ---------- */
+async function refreshStatus() {
+try {
+const s = await api('/api/status');
+STATUS = s; SETTINGS = s; PRESETS = s.presets;
+$('#connDot').className = 'dot ok';
+$('#connText').textContent = s.enabled ? 'online' : 'disabled';
+$('#modePill').textContent = 'mode ' + (s.effectiveMode || s.mode);
+openWins.forEach(r => { if (r.app.refresh) r.app.refresh(r.el, r); });
+} catch (e) {
+$('#connDot').className = 'dot bad';
+$('#connText').textContent = e.status === 401 ? 'auth needed' : 'offline';
+}
+}
+function tickClock() {
+const d = new Date();
+const hh = String(d.getHours()).padStart(2,'0'), mm = String(d.getMinutes()).padStart(2,'0');
+const date = d.toLocaleDateString(undefined, { weekday:'short', day:'numeric', month:'short' });
+$('#clock').innerHTML = hh + ':' + mm + '<small>' + esc(date) + '</small>';
+}
+setInterval(tickClock, 1000); tickClock();
+setInterval(refreshStatus, 5000);
+/* ---------- apps ---------- */
+function renderStatus(el) {
+$('.content', el).innerHTML =
+'<div class="grid g3" id="stTiles"></div>' +
+'<h2 class="sec">Outgoing watermark</h2>' +
+'<div class="waprev" id="stMark"></div>' +
+'<h2 class="sec">Quick actions</h2>' +
+'<div class="row">' +
+'<button class="btn primary" id="stFast">⚡ Fast mode</button>' +
+'<button class="btn" id="stNatural">🌙 Natural mode</button>' +
+'<button class="btn" id="stToggle">Toggle pacing</button>' +
+'<button class="btn" id="stRefresh">Refresh</button>' +
+'</div>' +
+'<p class="hint" style="margin-top:10px">Ladybug Micro v<span id="stVer"></span> · server up <span id="stUp"></span> · <span id="stPreset"></span></p>';
+$('#stFast', el).addEventListener('click', () => quickSave(el, { mode: 'fast' }));
+$('#stNatural', el).addEventListener('click', () => quickSave(el, { mode: 'natural' }));
+$('#stToggle', el).addEventListener('click', () => quickSave(el, { enabled: !(STATUS && STATUS.enabled) }));
+$('#stRefresh', el).addEventListener('click', refreshStatus);
+refreshStatusWin(el);
+}
+async function quickSave(el, patch) {
+try {
+const r = await api('/api/settings', { method:'POST', body: patch });
+if (r.blocked && r.blocked.length) toastIn(el, 'Blocked by preset: ' + r.blocked.join('; '), 'warn');
+else toastIn(el, 'Saved.', 'ok');
+refreshStatus();
+} catch (e) { toastIn(el, e.status === 401 ? 'Token required — set it in the Start menu.' : e.message, 'err'); }
+}
+function refreshStatusWin(el) {
+if (!STATUS) return;
+const s = STATUS;
+const tiles = $('#stTiles', el); if (!tiles) return;
+const st = s.stats || {};
+tiles.innerHTML =
+tile('Pacing', s.enabled ? 'ON' : 'OFF', s.enabled ? 'layer active' : 'kill switch engaged') +
+tile('Mode', (s.effectiveMode || s.mode), 'configured: ' + s.mode + (s.quietNow ? ' · quiet hours' : '')) +
+tile('Preset', s.preset, 'locks apply automatically') +
+tile('Handled', st.handled || 0, 'messages processed') +
+tile('Avg typing', fmtMs(st.avgTypingMs), 'per reply') +
+tile('Business hours', s.open ? 'OPEN' : 'CLOSED', 'after-hours note: ' + (SETTINGS && SETTINGS.afterHours ? 'on' : 'off'));
+const mk = s.mark || {};
+$('#stMark', el).innerHTML = markBubble(mk, SETTINGS && SETTINGS.markStyle, SETTINGS && SETTINGS.markSub, SETTINGS && SETTINGS.markTime);
+$('#stVer', el).textContent = s.version;
+$('#stUp', el).textContent = fmtUptime(s.serverUptimeMs);
+$('#stPreset', el).textContent = 'preset ' + s.preset;
+}
+function tile(k, v, s) {
+return '<div class="tile"><div class="k">' + esc(k) + '</div><div class="v">' + esc(v) + '</div><div class="s">' + esc(s || '') + '</div></div>';
+}
+function markBubble(mk, style, sub, withTime) {
+if (!mk || !mk.display) return '<div class="hint">Watermark is off.</div>';
+if (style === 'badge' || style === 'card') {
+const subLine = (sub || 'Ladybug Mini · Ntandomods') + (withTime ? ' · ' + new Date().toTimeString().slice(0,5) : '');
+return '<div class="wabub out"><div class="wacard"><img src="/logo.png" alt=""><div><b>' + esc(mk.core) + '</b><small>' + esc(subLine) + '</small></div></div>Sample outgoing reply.<span class="tick">12:00 ✓✓</span></div>';
+}
+return '<div class="wabub out"><div class="marktext">' + esc(mk.display) + '</div>Sample outgoing reply.<span class="tick">12:00 ✓✓</span></div>';
+}
+function renderStats(el) {
+$('.content', el).innerHTML =
+'<div class="grid g2" id="statTiles"></div>' +
+'<h2 class="sec">Pacing engine</h2>' +
+'<div id="statBars"></div>' +
+'<div class="row" style="margin-top:12px"><button class="btn" id="statRefresh">Refresh now</button></div>';
+$('#statRefresh', el).addEventListener('click', refreshStatus);
+refreshStatsWin(el);
+}
+function refreshStatsWin(el) {
+if (!STATUS) return;
+const st = STATUS.stats || {};
+const box = $('#statTiles', el); if (!box) return;
+box.innerHTML =
+tile('Handled', st.handled || 0, 'commands paced') +
+tile('Duplicates blocked', st.duplicates || 0, 'same id delivered twice') +
+tile('Flood limited', st.limited || 0, 'over rate limit') +
+tile('Read receipts', st.reads || 0, 'blue ticks sent') +
+tile('Typed events', st.typed || 0, 'typing delays applied') +
+tile('Typing time', fmtMs(st.typedMs || 0), 'total simulated typing') +
+tile('Latency saved', fmtMs(st.savedMs || 0), 'elapsed time counted') +
+tile('Bursts', st.bursts || 0, 'split replies') +
+tile('Uptime', fmtUptime(st.uptimeMs), 'since process start') +
+tile('Server up', fmtUptime(STATUS.serverUptimeMs), 'service uptime');
+const max = Math.max(1, st.handled || 0, st.reads || 0, st.typed || 0, st.duplicates || 0, st.limited || 0);
+const rows = [['Handled', st.handled || 0], ['Reads', st.reads || 0], ['Typed', st.typed || 0], ['Duplicates', st.duplicates || 0], ['Limited', st.limited || 0], ['Bursts', st.bursts || 0]];
+$('#statBars', el).innerHTML = rows.map(([k, v]) =>
+'<div style="margin-bottom:10px"><div class="row between"><span class="hint">' + k + '</span><span class="mono">' + v + '</span></div><div class="bar"><i style="width:' + Math.round(v / max * 100) + '%"></i></div></div>'
+).join('');
+}
+/* ---------- settings ---------- */
+async function ensureSettings() {
+if (SETTINGS && SETTINGS.preset && SETTINGS.watermark !== undefined) return SETTINGS;
+try {
+const r = await api('/api/settings');
+SETTINGS = r.settings; PRESETS = r.presets;
+return SETTINGS;
+} catch (e) {
+if (e.status === 401) throw e;
+// public status still has some info but not full settings
+throw e;
+}
+}
+async function renderSettings(el) {
+const box = $('.content', el);
+box.innerHTML = '<p class="hint">Loading settings…</p>';
+let s;
+try { s = await ensureSettings(); }
+catch (e) {
+box.innerHTML = '<div class="msg err" style="display:block">' + (e.status === 401 ? 'This server requires MICRO_TOKEN. Open the Start menu and save your token to view and change settings.' : 'Could not load settings: ' + esc(e.message)) + '</div>' +
+'<div class="row" style="margin-top:12px"><input id="setTok" type="password" placeholder="Paste MICRO_TOKEN" style="flex:1;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:#00000040"><button class="btn primary" id="setTokBtn">Unlock</button></div>';
+$('#setTokBtn', el).addEventListener('click', () => { saveToken($('#setTok', el).value); renderSettings(el); });
+return;
+}
+const presetBtns = (STATUS && STATUS.presets || []).map(p =>
+'<button class="btn ' + (s.preset === p.id ? 'primary' : '') + '" data-preset="' + esc(p.id) + '" title="' + esc(p.label) + '">' + esc(p.id) + '</button>'
+).join('');
+box.innerHTML =
+'<h2 class="sec">Preset</h2>' +
+'<div class="row" id="presetRow">' + presetBtns + '</div>' +
+'<p class="hint" style="margin-top:6px" id="presetHint"></p>' +
+'<h2 class="sec">Core pacing</h2>' +
+'<div class="grid g2">' +
+'<label class="f">Mode<select id="f_mode"><option value="fast">fast (cap ~1.2 s)</option><option value="natural">natural (cap ~6 s)</option></select></label>' +
+'<label class="f">Flood limit (commands / 10 s, 0 = off)<input id="f_limit" type="number" min="0" max="60"></label>' +
+'<label class="f">Per-chat limit (msgs / min, 0 = off)<input id="f_chatLimit" type="number" min="0" max="60"></label>' +
+'</div>' +
+'<div class="grid g3" style="margin-top:10px">' +
+chk('enabled', 'Pacing enabled') + chk('read', 'Read receipts') + chk('typing', 'Typing indicator') +
+chk('dedupe', 'Duplicate guard') + chk('audit', 'Audit trail') + chk('warmup', 'Warm-up ramp') +
+'</div>' +
+'<h2 class="sec">Quiet hours</h2>' +
+'<div class="row"><label class="chk"><input type="checkbox" id="f_quiet_on"> Use quiet hours</label>' +
+'<label class="f" style="flex-direction:row;align-items:center;gap:6px">from <input id="f_quiet_from" type="text" placeholder="23:00" style="width:78px"></label>' +
+'<label class="f" style="flex-direction:row;align-items:center;gap:6px">to <input id="f_quiet_to" type="text" placeholder="06:00" style="width:78px"></label></div>' +
+'<h2 class="sec">Business hours</h2>' +
+'<div class="row"><label class="chk"><input type="checkbox" id="f_hours_on"> Use business hours</label>' +
+'<label class="f" style="flex-direction:row;align-items:center;gap:6px">from <input id="f_hours_from" type="text" placeholder="09:00" style="width:78px"></label>' +
+'<label class="f" style="flex-direction:row;align-items:center;gap:6px">to <input id="f_hours_to" type="text" placeholder="17:00" style="width:78px"></label>' +
+'<label class="f" style="flex-direction:row;align-items:center;gap:6px">days <input id="f_hours_days" type="text" placeholder="1,2,3,4,5" style="width:110px"></label></div>' +
+'<label class="f" style="margin-top:10px">After-hours note (one line, sent as reply outside hours)<input id="f_afterHours" type="text" maxlength="300"></label>' +
+'<h2 class="sec">Advanced behaviour</h2>' +
+'<div class="grid g2">' +
+'<label class="f">Split minimum chars<input id="f_splitMin" type="number" min="80" max="1000"></label>' +
+'<label class="f">Split max bubbles<input id="f_splitMax" type="number" min="2" max="5"></label>' +
+'<label class="f">VIP numbers (comma separated)<input id="f_vip" type="text" placeholder="2637..., 2637..."></label>' +
+'</div>' +
+'<div class="grid g3" style="margin-top:10px">' + chk('split', 'Burst splitting') + chk('think', 'Thinking pause') + '</div>' +
+'<h2 class="sec">Watermark</h2>' +
+'<div class="grid g2">' +
+'<label class="f">Tag text (max 60 chars)<input id="f_watermark" type="text" maxlength="60"></label>' +
+'<label class="f">Font<select id="f_markFont">' + ['smallcaps','bold','mono','italic','plain','fullwidth','circled','serif','double'].map(v => '<option>' + v + '</option>').join('') + '</select></label>' +
+'<label class="f">Frame<select id="f_markFrame">' + ['none','box','pill','line','brackets'].map(v => '<option>' + v + '</option>').join('') + '</select></label>' +
+'<label class="f">Style<select id="f_markStyle"><option value="badge">badge (card)</option><option value="text">text (copyable)</option></select></label>' +
+'<label class="f">Position<select id="f_markPos"><option value="top">top</option><option value="bottom">bottom</option></select></label>' +
+'<label class="f">Badge subtitle<input id="f_markSub" type="text" maxlength="80"></label>' +
+'<label class="f">Tap link (https only)<input id="f_link" type="url"></label>' +
+'</div>' +
+'<div class="grid g2" style="margin-top:10px">' + chk('markTime', 'Show time in tag') + chk('markInvisible', 'Invisible fingerprint') + '</div>' +
+'<div class="row" style="margin-top:16px">' +
+'<button class="btn primary" id="setSave">Save changes</button>' +
+'<button class="btn" id="setReload">Reload</button>' +
+'<span class="hint" id="setState"></span>' +
+'</div>';
+const val = (id) => $('#' + id, el).value;
+const chkd = (id) => $('#' + id, el).checked;
+$('#f_mode', el).value = s.mode; $('#f_limit', el).value = s.limit; $('#f_chatLimit', el).value = s.chatLimit;
+['enabled','read','typing','dedupe','audit','warmup','split','think','markTime','markInvisible'].forEach(k => { $('#' + 'f_' + k, el).checked = !!s[k]; });
+$('#f_quiet_on', el).checked = !!s.quiet;
+if (s.quiet) { $('#f_quiet_from', el).value = s.quiet.from; $('#f_quiet_to', el).value = s.quiet.to; }
+$('#f_hours_on', el).checked = !!s.hours;
+if (s.hours) { $('#f_hours_from', el).value = s.hours.from; $('#f_hours_to', el).value = s.hours.to; $('#f_hours_days', el).value = (s.hours.days || []).join(','); }
+$('#f_afterHours', el).value = s.afterHours || '';
+$('#f_splitMin', el).value = s.splitMin; $('#f_splitMax', el).value = s.splitMax;
+$('#f_vip', el).value = (s.vip || []).join(', ');
+$('#f_watermark', el).value = s.watermark || '';
+$('#f_markFont', el).value = s.markFont; $('#f_markFrame', el).value = s.markFrame;
+$('#f_markStyle', el).value = s.markStyle === 'text' ? 'text' : 'badge';
+$('#f_markPos', el).value = s.markPos || 'top';
+$('#f_markSub', el).value = s.markSub || ''; $('#f_link', el).value = s.link || '';
+const pInfo = (STATUS && STATUS.presets || []).find(p => p.id === s.preset);
+$('#presetHint', el).textContent = pInfo ? pInfo.label + (pInfo.lock && pInfo.lock.length ? ' · locked: ' + pInfo.lock.join(', ') : '') : '';
+$$('#presetRow .btn', el).forEach(b => b.addEventListener('click', async () => {
+try {
+const r = await api('/api/preset', { method:'POST', body:{ preset: b.dataset.preset } });
+SETTINGS = r.settings; toastIn(el, 'Preset set to ' + b.dataset.preset + '.', 'ok');
+refreshStatus(); renderSettings(el);
+} catch (e) { toastIn(el, e.status === 401 ? 'Token required.' : e.message, 'err'); }
+}));
+$('#setReload', el).addEventListener('click', () => renderSettings(el));
+$('#setSave', el).addEventListener('click', async () => {
+const patch = {
+mode: val('f_mode'), limit: Number(val('f_limit')), chatLimit: Number(val('f_chatLimit')),
+enabled: chkd('f_enabled'), read: chkd('f_read'), typing: chkd('f_typing'), dedupe: chkd('f_dedupe'),
+audit: chkd('f_audit'), warmup: chkd('f_warmup'),
+quiet: chkd('f_quiet_on') ? { from: val('f_quiet_from') || '23:00', to: val('f_quiet_to') || '06:00' } : null,
+hours: chkd('f_hours_on') ? { from: val('f_hours_from') || '09:00', to: val('f_hours_to') || '17:00', days: val('f_hours_days').split(',').map(x => Number(x.trim())).filter(Boolean) } : null,
+afterHours: val('f_afterHours'),
+split: chkd('f_split'), splitMin: Number(val('f_splitMin')), splitMax: Number(val('f_splitMax')),
+think: chkd('f_think'),
+vip: val('f_vip').split(',').map(x => x.replace(/\D/g, '')).filter(x => x.length >= 6),
+watermark: val('f_watermark'), markFont: val('f_markFont'), markFrame: val('f_markFrame'),
+markStyle: val('f_markStyle'), markPos: val('f_markPos'), markSub: val('f_markSub'),
+link: val('f_link'), markTime: chkd('f_markTime'), markInvisible: chkd('f_markInvisible'),
+};
+try {
+$('#setState', el).textContent = 'Saving…';
+const r = await api('/api/settings', { method:'POST', body: patch });
+SETTINGS = r.settings;
+if (r.blocked && r.blocked.length) toastIn(el, 'Saved with preset locks: ' + r.blocked.join('; '), 'warn');
+else toastIn(el, 'Settings saved.', 'ok');
+$('#setState', el).textContent = '';
+refreshStatus(); renderSettings(el);
+} catch (e) {
+$('#setState', el).textContent = '';
+toastIn(el, e.status === 401 ? 'Token required — set it in the Start menu.' : e.message, 'err');
+}
+});
+}
+function chk(id, label) {
+return '<label class="chk"><input type="checkbox" id="f_' + id + '"> ' + esc(label) + '</label>';
+}
+/* ---------- pacing lab ---------- */
+function renderLab(el) {
+$('.content', el).innerHTML =
+'<label class="f">Sample reply<textarea id="labText" rows="3" style="resize:vertical">Hello! Thanks for reaching out. Your order is confirmed and will be delivered tomorrow morning.</textarea></label>' +
+'<div class="grid g3" style="margin-top:10px">' +
+'<label class="f">Mode<select id="labMode"><option value="fast">fast</option><option value="natural">natural</option></select></label>' +
+'<label class="f">Elapsed work time (ms)<input id="labElapsed" type="number" min="0" max="60000" value="400"></label>' +
+'<label class="chk" style="align-self:end"><input type="checkbox" id="labSplit"> Simulate burst split</label>' +
+'</div>' +
+'<div class="row" style="margin-top:12px"><button class="btn primary" id="labRun">Run simulation</button><span class="hint">Uses live server pacing rules. No message is sent.</span></div>' +
+'<div id="labOut" style="margin-top:14px"></div>';
+$('#labRun', el).addEventListener('click', async () => {
+const out = $('#labOut', el);
+out.innerHTML = '<p class="hint">Calculating…</p>';
+try {
+const r = await api('/api/simulate', { method:'POST', body: {
+text: $('#labText', el).value, mode: $('#labMode', el).value,
+elapsedMs: Number($('#labElapsed', el).value) || 0, split: $('#labSplit', el).checked
+}});
+const total = Math.max(1, r.readDelayMs + r.typingMs);
+out.innerHTML =
+'<div class="grid g3">' +
+tile('Read delay', fmtMs(r.readDelayMs), 'before blue ticks') +
+tile('Typing target', fmtMs(r.typingMs), r.profile.cps + ' chars/sec') +
+tile('Wait before send', fmtMs(r.waitMs), r.waitMs === 0 ? 'no added latency' : 'after ' + r.elapsedMs + ' ms work') +
+'</div>' +
+'<h2 class="sec">Timeline</h2>' +
+'<div class="timeline">' +
+'<div class="a" style="width:' + (r.readDelayMs / total * 100) + '%">read</div>' +
+'<div class="b" style="width:' + (r.typingMs / total * 100) + '%">typing ' + fmtMs(r.typingMs) + '</div>' +
+'</div>' +
+'<div class="row between"><span class="hint">Mode <b>' + esc(r.mode) + '</b>' + (r.quietNow ? ' (quiet hours active)' : '') + '</span><span class="hint">' + (r.think ? 'thinking pause at >1.5 s' : 'straight typing') + ' · gap ' + r.gapMs + ' ms</span></div>' +
+(r.chunks && r.chunks.length > 1 ? '<h2 class="sec">Burst split (' + r.chunks.length + ' bubbles)</h2>' + r.chunks.map((c, i) =>
+'<div class="tile" style="margin-bottom:8px"><div class="row between"><b>Bubble ' + (i+1) + '</b><span class="mono">' + fmtMs(c.typingMs) + '</span></div><div class="hint" style="margin-top:4px">' + esc(c.text) + '</div></div>').join('') +
+'<p class="hint">Total typing across bubbles: ' + fmtMs(r.totalTypingMs) + '</p>' : '');
+} catch (e) {
+out.innerHTML = '<div class="msg err" style="display:block">' + (e.status === 401 ? 'Token required for simulation.' : esc(e.message)) + '</div>';
+}
+});
+$('#labRun', el).click();
+}
+/* ---------- watermark studio ---------- */
+async function renderMarkWin(el) {
+let s = {};
+try { s = await ensureSettings(); } catch(e) { s = STATUS || {}; }
+$('.content', el).innerHTML =
+'<div class="grid g2">' +
+'<label class="f">Tag text<input id="mkText" type="text" maxlength="60"></label>' +
+'<label class="f">Font<select id="mkFont">' + ['smallcaps','bold','mono','italic','plain','fullwidth','circled','serif','double'].map(v => '<option>' + v + '</option>').join('') + '</select></label>' +
+'<label class="f">Frame<select id="mkFrame">' + ['none','box','pill','line','brackets'].map(v => '<option>' + v + '</option>').join('') + '</select></label>' +
+'<label class="f">Style<select id="mkStyle"><option value="badge">badge (card)</option><option value="text">text (copyable)</option></select></label>' +
+'<label class="f">Position<select id="mkPos"><option value="top">top</option><option value="bottom">bottom</option></select></label>' +
+'<label class="f">Subtitle<input id="mkSub" type="text" maxlength="80"></label>' +
+'</div>' +
+'<div class="grid g2" style="margin-top:10px">' +
+'<label class="chk"><input type="checkbox" id="mkTime"> Show time</label>' +
+'<label class="chk"><input type="checkbox" id="mkInv"> Invisible fingerprint</label>' +
+'</div>' +
+'<h2 class="sec">Live preview</h2>' +
+'<div class="waprev" id="mkPrev"></div>' +
+'<div class="row" style="margin-top:12px"><button class="btn primary" id="mkApply">Apply to bot</button><button class="btn" id="mkCopy">Copy tag</button><span class="hint" id="mkState"></span></div>';
+$('#mkText', el).value = s.watermark || '';
+$('#mkFont', el).value = s.markFont || 'smallcaps';
+$('#mkFrame', el).value = s.markFrame || 'none';
+$('#mkStyle', el).value = s.markStyle === 'text' ? 'text' : 'badge';
+$('#mkPos', el).value = s.markPos || 'top';
+$('#mkSub', el).value = s.markSub || '';
+$('#mkTime', el).checked = !!s.markTime;
+$('#mkInv', el).checked = !!s.markInvisible;
+const patch = () => ({
+watermark: $('#mkText', el).value, markFont: $('#mkFont', el).value, markFrame: $('#mkFrame', el).value,
+markStyle: $('#mkStyle', el).value, markPos: $('#mkPos', el).value, markSub: $('#mkSub', el).value,
+markTime: $('#mkTime', el).checked, markInvisible: $('#mkInv', el).checked
+});
+let timer = null;
+const preview = () => {
+clearTimeout(timer);
+timer = setTimeout(async () => {
+try {
+const r = await api('/api/mark-preview', { method:'POST', body:{ patch: patch() } });
+$('#mkPrev', el).innerHTML = markBubble({ core: r.core, display: r.display }, r.style, r.sub, r.time);
+} catch (e) {
+$('#mkPrev', el).innerHTML = '<div class="hint">' + (e.status === 401 ? 'Set token to preview custom styles.' : esc(e.message)) + '</div>';
+}
+}, 180);
+};
+$$('input,select', el).forEach(i => i.addEventListener('input', preview));
+preview();
+$('#mkCopy', el).addEventListener('click', async () => {
+const txt = $('#mkPrev b', el) ? $('#mkPrev b', el).textContent : ($('.marktext', el) ? $('.marktext', el).textContent : '');
+try { await navigator.clipboard.writeText(txt); $('#mkState', el).textContent = 'Copied.'; } catch(_) { $('#mkState', el).textContent = 'Copy failed.'; }
+});
+$('#mkApply', el).addEventListener('click', async () => {
+try {
+await api('/api/settings', { method:'POST', body: patch() });
+$('#mkState', el).textContent = 'Applied.'; refreshStatus();
+} catch (e) { $('#mkState', el).textContent = e.status === 401 ? 'Token required.' : e.message; }
+});
+}
+/* ---------- whatsapp demo ---------- */
+function renderDemo(el) {
+$('.content', el).innerHTML =
+'<div class="waprev" style="max-width:none">' +
+'<div style="display:flex;align-items:center;gap:9px;padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:10px"><img src="/logo.png" style="width:34px;height:34px;border-radius:50%"><div><b>Ladybug Bot</b><div class="hint" id="demoPresence">online</div></div></div>' +
+'<div id="demoChat" style="display:flex;flex-direction:column;gap:8px;min-height:330px;max-height:360px;overflow:auto"></div>' +
+'<div class="row" style="margin-top:12px"><input id="demoInput" type="text" placeholder="Type a message to the bot…" style="flex:1;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:#00000040"><button class="btn primary" id="demoSend">Send</button></div>' +
+'</div>' +
+'<p class="hint" style="margin-top:8px">This uses the live /plan endpoint to show how a reply would be paced and watermarked. Nothing is sent to WhatsApp.</p>';
+const chat = $('#demoChat', el);
+const add = (html) => { const d = document.createElement('div'); d.innerHTML = html; chat.appendChild(d.firstElementChild); chat.scrollTop = chat.scrollHeight; return d.firstElementChild; };
+add('<div class="wabub in">Hi, is my order ready?</div>');
+const send = async () => {
+const input = $('#demoInput', el); const text = input.value.trim(); if (!text) return;
+input.value = ''; add('<div class="wabub in">' + esc(text) + '</div>');
+let plan;
+try { plan = await api('/api/plan', { method:'POST', body:{ text: 'Got it — ' + text + ' Let me check that for you right away.', elapsedMs: 250 } }); }
+catch (e) { add('<div class="msg err" style="display:block">' + (e.status === 401 ? 'Token required for /plan.' : esc(e.message)) + '</div>'); return; }
+$('#demoPresence', el).textContent = 'typing…';
+const typing = add('<div class="wabub in" style="width:auto"><span class="dots"><i></i><i></i><i></i></span></div>');
+await new Promise(r => setTimeout(r, Math.min(plan.readDelayMs, 2000)));
+$('#demoPresence', el).textContent = 'online';
+await new Promise(r => setTimeout(r, Math.min(plan.waitMs, 6000)));
+typing.remove();
+const mk = STATUS && STATUS.mark || { display: '' };
+const reply = 'Got it — ' + text + ' Let me check that for you right away.';
+if (mk.display) {
+const s = SETTINGS || {};
+if (s.markStyle === 'badge' || s.markStyle === 'card') {
+add('<div class="wabub out"><div class="wacard"><img src="/logo.png" alt=""><div><b>' + esc(mk.core) + '</b><small>' + esc(s.markSub || 'Ladybug Mini · Ntandomods') + '</small></div></div>' + esc(reply) + '<span class="tick">' + new Date().toTimeString().slice(0,5) + ' ✓✓</span></div>');
+} else {
+add('<div class="wabub out"><div class="marktext">' + esc(mk.display) + '</div>' + esc(reply) + '<span class="tick">' + new Date().toTimeString().slice(0,5) + ' ✓✓</span></div>');
+}
+} else {
+add('<div class="wabub out">' + esc(reply) + '<span class="tick">' + new Date().toTimeString().slice(0,5) + ' ✓✓</span></div>');
+}
+};
+$('#demoSend', el).addEventListener('click', send);
+$('#demoInput', el).addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
+}
+/* ---------- audit log ---------- */
+function renderAudit(el) {
+$('.content', el).innerHTML =
+'<div class="row between" style="margin-bottom:10px"><span class="hint">Metadata only — never message text or phone numbers.</span><button class="btn" id="audRefresh">Refresh</button></div>' +
+'<div id="audBox"><p class="hint">Loading…</p></div>';
+const load = async () => {
+const box = $('#audBox', el);
+try {
+const r = await api('/api/audit?n=40');
+if (!r.events || !r.events.length) { box.innerHTML = '<p class="hint">No audit events yet. Enable the audit trail in Control Panel or a preset with audit on.</p>'; return; }
+box.innerHTML = '<table class="t"><thead><tr><th>Time</th><th>Event</th><th>Details</th></tr></thead><tbody>' +
+r.events.slice().reverse().map(ev => '<tr><td class="mono">' + esc(new Date(ev.t || ev.time || ev.at || Date.now()).toLocaleString()) + '</td><td><b>' + esc(ev.e || ev.event || ev.type || 'event') + '</b></td><td class="mono">' + esc(JSON.stringify(ev).slice(0, 140)) + '</td></tr>').join('') +
+'</tbody></table>';
+} catch (e) {
+box.innerHTML = '<div class="msg err" style="display:block">' + (e.status === 401 ? 'Token required to read the audit log.' : esc(e.message)) + '</div>';
+}
+};
+$('#audRefresh', el).addEventListener('click', load);
+load();
+}
+/* ---------- commands reference ---------- */
+function renderCommands(el) {
+const cmds = [
+['.human on | off', 'Enable or disable the pacing layer'],
+['.human fast | natural', 'Switch pacing speed'],
+['.human read on | off', 'Read receipts (blue ticks)'],
+['.human typing on | off', 'Typing indicator'],
+['.human dedupe on | off', 'Duplicate delivery guard'],
+['.human limit N', 'Flood limit per sender per 10 s (0 = off)'],
+['.human quiet HH:MM HH:MM', 'Quiet hours use natural pacing at night'],
+['.human quiet off', 'Clear quiet hours'],
+['.human preset advanced|personal|business|regulated', 'Apply a service preset (owner only)'],
+['.human hours 09:00 17:00 weekdays', 'Business hours (also daily, weekends, mon,wed,fri; hours off)'],
+['.human afterhours <text>', 'After-hours auto note (afterhours off removes it)'],
+['.human audit', 'Show recent audit events; audit on|off'],
+['.human stats', 'Show pacing statistics in chat'],
+['.human split on|off|<min chars>', 'Burst splitting for long replies'],
+['.human think on|off', 'Thinking pause mid-typing'],
+['.human chatlimit N', 'Per-chat outbound limit per minute'],
+['.human warmup on|off', 'Warm-up ramp for new installs'],
+['.human vip add|del|list <number>', 'VIP fast lane'],
+['.human mark <text> | top | bottom | off | on', 'Watermark text and position'],
+['.human mark frame none|box|pill|line|brackets', 'Watermark frame'],
+['.human mark time on|off', 'Append HH:MM to the tag'],
+['.human mark hidden on|off', 'Invisible per-install fingerprint'],
+['.human mark sub <text>', 'Badge subtitle line'],
+['.human mark preview', 'Preview the outgoing tag'],
+['.human update', 'Check for signed core updates now'],
+];
+$('.content', el).innerHTML =
+'<p class="hint" style="margin-bottom:10px">Owner commands for Ladybug Mini / Baileys bots. Changes made here in Micro OS are written to the same settings file.</p>' +
+'<table class="t"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody>' +
+cmds.map(([c, d]) => '<tr><td><code>' + esc(c) + '</code></td><td>' + esc(d) + '</td></tr>').join('') +
+'</tbody></table>' +
+'<h2 class="sec">Pacing API</h2>' +
+'<pre class="code">POST /plan   Authorization: Bearer $MICRO_TOKEN\n{"text":"your reply","mode":"fast","elapsedMs":400}\n→ {"readDelayMs":312,"typingMs":611,"waitMs":211,"presence":"composing"}</pre>' +
+'<h2 class="sec">Micro OS API</h2>' +
+'<pre class="code">GET  /api/status        public overview + live stats\nGET  /api/settings      full settings (token)\nPOST /api/settings      patch settings (token)\nPOST /api/preset        apply preset (token)\nPOST /api/simulate      pacing simulation (token)\nPOST /api/mark-preview  watermark preview (token)\nGET  /api/audit?n=25    recent audit events (token)</pre>';
+}
+/* ---------- start menu ---------- */
+function openStart() { $('#startmenu').classList.add('open'); $('#tokenInput').value = TOKEN; settingsTokenNote(); }
+function closeStart() { $('#startmenu').classList.remove('open'); }
+$('#startbtn').addEventListener('click', (e) => { e.stopPropagation(); $('#startmenu').classList.contains('open') ? closeStart() : openStart(); });
+$('#tokenSave').addEventListener('click', () => { saveToken($('#tokenInput').value); closeStart(); });
+document.addEventListener('pointerdown', (e) => {
+if (!e.target.closest('#startmenu') && !e.target.closest('#startbtn')) closeStart();
+});
+/* ---------- boot ---------- */
+buildIcons();
+settingsTokenNote();
+refreshStatus();
+setTimeout(() => { const b = $('#boot'); if (b) { b.classList.add('gone'); setTimeout(() => b.remove(), 500); } }, 1150);
+setTimeout(() => { openApp('status'); }, 1250);
+})();
