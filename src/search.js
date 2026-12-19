@@ -81,6 +81,7 @@ const FEATURE_DOCS = [
   ['Automations', 'Timed rules at HH:MM on chosen weekdays: pause, resume, mode, preset or per-chat mode. Managed in Micro OS Automations app or /api/automations', 'app:auto'],
   ['Webhooks', 'POST notifications to your URLs on settings.change, preset.change, pause, resume, chat.mode, watermark, automation.run, signed with HMAC-SHA256 (X-Micro-Signature)', 'app:auto'],
   ['Metrics', 'JSON metrics at /api/metrics and Prometheus text at /metrics: handled, duplicates, limited, reads, typed, bursts, avg typing, uptime', 'api:metrics'],
+  ['MCP servers', 'Connect Model Context Protocol servers over stdio: RapidAPI Hub web access via mcp-remote, list tools, call tools. APIs /api/mcp, /api/mcp/connect, /api/mcp/call; Micro OS MCP app', 'app:mcp'],
 ];
 
 const API_DOCS = [
@@ -107,6 +108,9 @@ const API_DOCS = [
   ['GET /api/automations', 'List timed automation rules (token)'],
   ['POST /api/automations', 'Add or update a timed rule (token)'],
   ['GET /api/webhooks', 'List webhooks and recent deliveries (token)'],
+  ['GET /api/mcp', 'List MCP servers, status and tools (token)'],
+  ['POST /api/mcp/connect', 'Connect one or all MCP servers (token)'],
+  ['POST /api/mcp/call', 'Call an MCP tool with arguments (token)'],
   ['POST /api/webhooks', 'Add a webhook (token)'],
   ['POST /api/search/docs', 'Add a custom search document (note, FAQ, link)'],
   ['DELETE /api/search/docs', 'Remove a custom search document by id'],
