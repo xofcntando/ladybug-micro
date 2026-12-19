@@ -303,6 +303,16 @@
   "usage": "imagine <prompt>"
  },
  {
+  "name": "lbimage",
+  "aliases": [
+   "fastimage",
+   "lbimg"
+  ],
+  "category": "ai",
+  "description": "Generate an image via the Ladybug API",
+  "usage": ".lbimage <prompt>"
+ },
+ {
   "name": "konachan",
   "aliases": [
    "konachansfw"
@@ -652,6 +662,36 @@
   "category": "general",
   "description": "Show information about Ladybug Mini",
   "usage": ".ladybug"
+ },
+ {
+  "name": "lbai",
+  "aliases": [
+   "lbask",
+   "fastai"
+  ],
+  "category": "general",
+  "description": "Ask a question via the Ladybug API AI endpoint",
+  "usage": ".lbai <question>"
+ },
+ {
+  "name": "lbstatus",
+  "aliases": [
+   "lbapi",
+   "apiping"
+  ],
+  "category": "general",
+  "description": "Check Ladybug API health and your API key",
+  "usage": ".lbstatus"
+ },
+ {
+  "name": "lbtts",
+  "aliases": [
+   "fastvoice",
+   "lbvoice"
+  ],
+  "category": "general",
+  "description": "Convert text to speech via the Ladybug API",
+  "usage": ".lbtts <text>"
  },
  {
   "name": "list",
@@ -1063,6 +1103,70 @@
   "category": "media",
   "description": "Download Instagram photos/videos/reels",
   "usage": "<Instagram URL>"
+ },
+ {
+  "name": "lbdl",
+  "aliases": [
+   "lbfast",
+   "fastlink",
+   "quickmedia"
+  ],
+  "category": "media",
+  "description": "Fast downloader (YouTube audio/video and direct links) via Ladybug API",
+  "usage": ".lbdl <link>"
+ },
+ {
+  "name": "lblyrics",
+  "aliases": [
+   "fastlyrics",
+   "lblyric"
+  ],
+  "category": "media",
+  "description": "Find song lyrics via Ladybug API",
+  "usage": ".lblyrics <song name>"
+ },
+ {
+  "name": "lbmusic",
+  "aliases": [
+   "fastmusic",
+   "lbmp3",
+   "fmp3"
+  ],
+  "category": "media",
+  "description": "Fast YouTube audio download via Ladybug API",
+  "usage": ".lbmusic <song name or link>"
+ },
+ {
+  "name": "lbsearch",
+  "aliases": [
+   "ytfind",
+   "fastsearch",
+   "lbsearchyt"
+  ],
+  "category": "media",
+  "description": "Search YouTube quickly via Ladybug API",
+  "usage": ".lbsearch <query>"
+ },
+ {
+  "name": "lbtranscript",
+  "aliases": [
+   "lbtrans",
+   "yttranscript"
+  ],
+  "category": "media",
+  "description": "Fetch a YouTube transcript via Ladybug API",
+  "usage": ".lbtranscript <link or id>"
+ },
+ {
+  "name": "lbvideo",
+  "aliases": [
+   "fastvideo",
+   "lbmp4",
+   "fmp4"
+  ],
+  "category": "media",
+  "description": "Fast YouTube video download via Ladybug API",
+  "usage": ".lbvideo [quality] <video name or link>"
  },
  {
   "name": "lyrics",
