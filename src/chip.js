@@ -15,6 +15,7 @@ const guard = require('./guard');
 const adapters = require('./adapters');
 const autopilot = require('./autopilot');
 const plus = require('./plus');
+const premiumMark = require('./premiummark');
 
 /** audience -> preset + guard + extras. Aliases are for people who do not know the preset names. */
 const PROFILES = {
@@ -85,7 +86,13 @@ function chip(client, opts = {}) {
     opts = { ...opts, generic: { sendText: (j, t, o) => client.sendMessage(j, t, o), setTyping: client.setTyping && ((j, t) => client.setTyping(j, t)), markRead: client.markRead && ((k) => client.markRead(k)) } };
   }
   const kind = opts.adapter || (opts.generic ? 'generic' : undefined);
-  const wrapped = adapters.wrap(client, kind, opts.generic);
+  // Premium watermark wraps the raw client first, so it runs AFTER the core watermark
+  // inside humanizeSocket and cleanly replaces it.
+  let rawBase = client;
+  if (opts.premiumMark !== false) {
+    try { rawBase = premiumMark.wrap(client); } catch (_) { rawBase = client; }
+  }
+  const wrapped = adapters.wrap(rawBase, kind, opts.generic);
   const g = new guard.Guard({ ...p.guard, ...(opts.guard || {}) });
   const useSpin = opts.spin !== undefined ? !!opts.spin : p.spin;
   const target = wrapped.sendMessage ? wrapped : null;
@@ -107,19 +114,21 @@ function chip(client, opts = {}) {
   // Plus layer (pause, per-chat overrides, doctor): wraps outside the pacing proxy so a
   // paused chat or an off chat skips pacing completely.
   if (opts.plus !== false) {
-    try { plus.wrap(wrapped, client); } catch (_) { /* optional layer */ }
+    try { plus.wrap(wrapped, rawBase); } catch (_) { /* optional layer */ }
   }
-  wrapped.chip = {
+  const out = wrapped;
+  out.chip = {
     profile: p.key,
     note: p.note,
     guard: g,
     onIncoming: (msg, info) => (wrapped.micro || {}).onIncoming && plus.onIncoming(wrapped, msg, info),
-    plus: { pause: plus.pause, resume: plus.resume, chatSet: plus.chatSet, chatList: plus.chatList, isPaused: plus.isPaused, doctor: () => plus.doctor(wrapped) },
-    run: (msg, name, execute, extra, runOpts) => autopilot.run(wrapped, msg, name, execute, extra, runOpts),
+    plus: { pause: plus.pause, resume: plus.resume, chatSet: plus.chatSet, chatList: plus.chatList, isPaused: plus.isPaused, doctor: () => plus.doctor(out) },
+    premiumMark: { render: () => premiumMark.render(h.load()), theme: (name, extra) => h.save(premiumMark.theme(name, extra || {})) },
+    run: (msg, name, execute, extra, runOpts) => autopilot.run(out, msg, name, execute, extra, runOpts),
     doctor: () => doctor(state),
     switch: (name) => { const n = profileOf(name); h.applyPreset(n.preset); if (n.unlimited) h.save({ limit: 0, chatLimit: 0, warmup: false }); state.profile = n.key; Object.assign(g, n.guard); return n.key; },
   };
-  return wrapped;
+  return out;
 }
 
 chip.PROFILES = PROFILES;
