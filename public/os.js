@@ -227,7 +227,7 @@ function markBubble(mk, style, sub, withTime) {
 if (!mk || !mk.display) return '<div class="hint">Watermark is off.</div>';
 if (style === 'badge' || style === 'card') {
 const subLine = (sub || 'Ladybug Mini · Ntandomods') + (withTime ? ' · ' + new Date().toTimeString().slice(0,5) : '');
-return '<div class="wabub out"><div class="wacard"><img src="/logo.png" alt=""><div><b>' + esc(mk.core) + '</b><small>' + esc(subLine) + '</small></div></div>Sample outgoing reply.<span class="tick">12:00 ✓✓</span></div>';
+return '<div class="wabub out"><div class="wacard"><img src="/logo.svg" alt=""><div><b>' + esc(mk.core) + '</b><small>' + esc(subLine) + '</small></div></div>Sample outgoing reply.<span class="tick">12:00 ✓✓</span></div>';
 }
 return '<div class="wabub out"><div class="marktext">' + esc(mk.display) + '</div>Sample outgoing reply.<span class="tick">12:00 ✓✓</span></div>';
 }
@@ -520,7 +520,7 @@ const pm = r.premium || {};
 if (pm.enabled) {
 if (pm.badge === 'card') {
 const sub = [pm.tagline, pm.time ? new Date().toTimeString().slice(0,5) : '', pm.date ? new Date().toISOString().slice(0,10) : '', pm.verify ? 'Verified' : ''].filter(Boolean).join(' · ');
-$('#mkPrev', el).innerHTML = '<div class="wabub out"><div class="wacard"><img src="/logo.png" alt=""><div><b>' + esc(pm.title) + '</b><small>' + esc(sub) + '</small></div></div>Sample outgoing reply.' + (pm.signature ? '<div style="margin-top:8px;font-size:11.5px;color:#9fb0b8">' + esc(pm.divider && pm.divider !== 'none' ? pm.divider + '\n' : '') + esc(pm.signature) + '</div>' : '') + '<span class="tick">12:00 ✓✓</span></div>';
+$('#mkPrev', el).innerHTML = '<div class="wabub out"><div class="wacard"><img src="/logo.svg" alt=""><div><b>' + esc(pm.title) + '</b><small>' + esc(sub) + '</small></div></div>Sample outgoing reply.' + (pm.signature ? '<div style="margin-top:8px;font-size:11.5px;color:#9fb0b8">' + esc(pm.divider && pm.divider !== 'none' ? pm.divider + '\n' : '') + esc(pm.signature) + '</div>' : '') + '<span class="tick">12:00 ✓✓</span></div>';
 } else {
 $('#mkPrev', el).innerHTML = '<div class="wabub out"><div class="marktext">' + esc(pm.display) + '</div>' + (pm.divider && pm.divider !== 'none' ? '<div class="hint" style="margin:4px 0">' + esc(pm.divider) + '</div>' : '') + 'Sample outgoing reply.' + (pm.signature ? '<div style="margin-top:8px;font-size:11.5px;color:#9fb0b8">' + esc(pm.signature) + '</div>' : '') + '<span class="tick">12:00 ✓✓</span></div>';
 }
@@ -561,7 +561,7 @@ $('#mkState', el).textContent = 'Applied.'; refreshStatus();
 function renderDemo(el) {
 $('.content', el).innerHTML =
 '<div class="waprev" style="max-width:none">' +
-'<div style="display:flex;align-items:center;gap:9px;padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:10px"><img src="/logo.png" style="width:34px;height:34px;border-radius:50%"><div><b>Ladybug Bot</b><div class="hint" id="demoPresence">online</div></div></div>' +
+'<div style="display:flex;align-items:center;gap:9px;padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:10px"><img src="/logo.svg" style="width:34px;height:34px;border-radius:50%"><div><b>Ladybug Bot</b><div class="hint" id="demoPresence">online</div></div></div>' +
 '<div id="demoChat" style="display:flex;flex-direction:column;gap:8px;min-height:330px;max-height:360px;overflow:auto"></div>' +
 '<div class="row" style="margin-top:12px"><input id="demoInput" type="text" placeholder="Type a message to the bot…" style="flex:1;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:#00000040"><button class="btn primary" id="demoSend">Send</button></div>' +
 '</div>' +
@@ -586,7 +586,7 @@ const reply = 'Got it — ' + text + ' Let me check that for you right away.';
 if (mk.display) {
 const s = SETTINGS || {};
 if (s.markStyle === 'badge' || s.markStyle === 'card') {
-add('<div class="wabub out"><div class="wacard"><img src="/logo.png" alt=""><div><b>' + esc(mk.core) + '</b><small>' + esc(s.markSub || 'Ladybug Mini · Ntandomods') + '</small></div></div>' + esc(reply) + '<span class="tick">' + new Date().toTimeString().slice(0,5) + ' ✓✓</span></div>');
+add('<div class="wabub out"><div class="wacard"><img src="/logo.svg" alt=""><div><b>' + esc(mk.core) + '</b><small>' + esc(s.markSub || 'Ladybug Mini · Ntandomods') + '</small></div></div>' + esc(reply) + '<span class="tick">' + new Date().toTimeString().slice(0,5) + ' ✓✓</span></div>');
 } else {
 add('<div class="wabub out"><div class="marktext">' + esc(mk.display) + '</div>' + esc(reply) + '<span class="tick">' + new Date().toTimeString().slice(0,5) + ' ✓✓</span></div>');
 }
