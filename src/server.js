@@ -31,6 +31,7 @@ function serveStatic(req, res) {
 }
 const h = require('./humanize');
 const plus = require('./plus');
+const searchEngine = require('./search');
 
 const PORT = process.env.PORT || 10000;
 const TOKEN = process.env.MICRO_TOKEN || '';
@@ -78,7 +79,7 @@ function statusPayload() {
   };
 }
 
-function handle(req, res) {
+async function handle(req, res) {
   if (req.method === 'OPTIONS') {
     res.writeHead(204, { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS' });
     return res.end();
@@ -99,6 +100,58 @@ function handle(req, res) {
   if (req.method === 'GET' && req.url.split('?')[0] === '/api/settings') {
     if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
     return send(res, 200, { settings: h.settings(), presets: h.PRESETS });
+  }
+  // Search engine APIs
+  if (req.method === 'GET' && req.url.split('?')[0] === '/api/search') {
+    const u = new URL(req.url, 'http://x');
+    const q = u.searchParams.get('q') || '';
+    const type = u.searchParams.get('type') || 'all';
+    const limit = Number(u.searchParams.get('limit')) || 12;
+    const audit = h.recentAudit(50);
+    const local = searchEngine.search(q, { type, limit, audit });
+    const out = { ...local, types: ['all', 'command', 'setting', 'preset', 'feature', 'api', 'audit', 'doc'] };
+    if (u.searchParams.get('web') === '1' && q.trim()) {
+      out.web = await searchEngine.webSearch(q, { limit: Math.min(8, limit) });
+    }
+    return send(res, 200, out);
+  }
+  if (req.method === 'GET' && req.url.split('?')[0] === '/api/search/suggest') {
+    const u = new URL(req.url, 'http://x');
+    return send(res, 200, { suggestions: searchEngine.suggest(u.searchParams.get('q') || '') });
+  }
+  if (req.method === 'GET' && req.url.split('?')[0] === '/api/search/stats') {
+    return send(res, 200, { ok: true, ...searchEngine.stats(h.recentAudit(50)) });
+  }
+  if (req.method === 'POST' && req.url.split('?')[0] === '/api/search/docs') {
+    if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
+    return readJson(req, (err, body) => {
+      if (err) return send(res, 400, { error: 'invalid json' });
+      const r = searchEngine.addDoc(body);
+      if (!r.ok) return send(res, 400, { error: r.error });
+      return send(res, 200, { ok: true, doc: r.doc, stats: searchEngine.stats() });
+    });
+  }
+  if (req.method === 'DELETE' && req.url.split('?')[0] === '/api/search/docs') {
+    if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
+    const u = new URL(req.url, 'http://x');
+    let id = u.searchParams.get('id');
+    if (!id) {
+      return readJson(req, (err, body) => {
+        if (err) return send(res, 400, { error: 'invalid json' });
+        const r = searchEngine.removeDoc(body.id);
+        if (!r.ok) return send(res, 404, { error: r.error });
+        return send(res, 200, { ok: true, stats: searchEngine.stats() });
+      });
+    }
+    const r = searchEngine.removeDoc(id);
+    if (!r.ok) return send(res, 404, { error: r.error });
+    return send(res, 200, { ok: true, stats: searchEngine.stats() });
+  }
+  if (req.method === 'GET' && req.url.split('?')[0] === '/api/websearch') {
+    const u = new URL(req.url, 'http://x');
+    const q = u.searchParams.get('q') || '';
+    const limit = Number(u.searchParams.get('limit')) || 8;
+    return searchEngine.webSearch(q, { limit }).then((r) => send(res, 200, r)).catch((e) => send(res, 500, { error: e.message }));
   }
   if (req.method === 'GET' && req.url.split('?')[0] === '/api/doctor') {
     return send(res, 200, plus.doctor());
