@@ -291,6 +291,32 @@ Micro OS → **Watermark Studio** has a Premium section with theme presets, ever
 Server API: `POST /api/mark-theme {"theme":"luxury"}`, and `POST /api/mark-preview` now returns `premium` + theme/font/frame lists.
 
 
+## Micro v2.2 — MCP servers
+
+Connect Model Context Protocol servers (stdio) from the same JSON shape as Claude Desktop / mcp-remote:
+
+```json
+{
+  "mcpServers": {
+    "RapidAPI Hub - API Web Access Management": {
+      "command": "npx",
+      "args": ["mcp-remote", "https://mcp.rapidapi.com",
+        "--header", "x-api-host: api-web-access-management.p.rapidapi.com",
+        "--header", "x-api-key: YOUR_RAPIDAPI_KEY"]
+    }
+  }
+}
+```
+
+Where the config comes from (first wins):
+
+1. `MICRO_MCP_CONFIG` env var — inline JSON or a path to a JSON file
+2. `data/mcp.json` (gitignored, written by `POST /api/mcp/config`)
+3. `RAPIDAPI_API_KEY` env var — builds the RapidAPI Hub web access server automatically (key never committed)
+
+APIs: `GET /api/mcp`, `POST /api/mcp/connect` (one or all), `POST /api/mcp/disconnect`, `GET /api/mcp/tools?server=`, `POST /api/mcp/call`, `POST /api/mcp/config`.
+Micro OS has an **MCP** app to connect servers, see their tools, and call them. A copy of the config with a placeholder key is in `mcp.json.example`.
+
 ## Micro v2.1 — automations, webhooks and metrics
 
 * **Automations** (`src/automations.js`): timed rules at HH:MM on chosen weekdays — `pause`, `resume`, `mode`, `preset`, `chatMode`. Ticker runs in the service every 30 s; rules stored in `data/automations.json`. APIs: `GET/POST/DELETE /api/automations`, `POST /api/automations/run`.
