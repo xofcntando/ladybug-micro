@@ -1,4 +1,4 @@
-<p align="center"><img src="public/logo.png" width="120" alt="Ladybug Micro"></p>
+<p align="center"><img src="public/logo.svg" width="120" alt="Ladybug Micro"></p>
 
 # Ladybug Micro (Beta)
 
