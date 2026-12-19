@@ -30,6 +30,7 @@ function serveStatic(req, res) {
   return true;
 }
 const h = require('./humanize');
+const plus = require('./plus');
 
 const PORT = process.env.PORT || 10000;
 const TOKEN = process.env.MICRO_TOKEN || '';
@@ -70,6 +71,10 @@ function statusPayload() {
     serverUptimeMs: Date.now() - STARTED,
     now: Date.now(),
     authRequired: !!TOKEN,
+    paused: plus.isPaused(),
+    pausedUntil: plus.isPaused() ? cfg.pausedUntil : 0,
+    chatModes: plus.chatList(),
+    doctor: plus.doctor().info,
   };
 }
 
@@ -94,6 +99,40 @@ function handle(req, res) {
   if (req.method === 'GET' && req.url.split('?')[0] === '/api/settings') {
     if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
     return send(res, 200, { settings: h.settings(), presets: h.PRESETS });
+  }
+  if (req.method === 'GET' && req.url.split('?')[0] === '/api/doctor') {
+    return send(res, 200, plus.doctor());
+  }
+  if (req.method === 'POST' && req.url.split('?')[0] === '/api/pause') {
+    if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
+    return readJson(req, (err, body) => {
+      if (err) return send(res, 400, { error: 'invalid json' });
+      const minutes = Number(body.minutes);
+      const r = minutes > 0 ? plus.pause(minutes) : plus.resume();
+      return send(res, 200, { ok: true, ...r, status: statusPayload() });
+    });
+  }
+  if (req.method === 'GET' && req.url.split('?')[0] === '/api/export') {
+    if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
+    return send(res, 200, plus.exportSettings());
+  }
+  if (req.method === 'POST' && req.url.split('?')[0] === '/api/import') {
+    if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
+    return readJson(req, (err, body) => {
+      if (err) return send(res, 400, { error: 'invalid json' });
+      const r = plus.importSettings(body);
+      if (!r.ok) return send(res, 400, { error: r.error });
+      return send(res, 200, { ok: true, blocked: r.blocked, settings: r.settings, status: statusPayload() });
+    });
+  }
+  if (req.method === 'POST' && req.url.split('?')[0] === '/api/chat-mode') {
+    if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
+    return readJson(req, (err, body) => {
+      if (err) return send(res, 400, { error: 'invalid json' });
+      const r = plus.chatSet(body.chat, body.mode);
+      if (!r.ok) return send(res, 400, { error: r.error });
+      return send(res, 200, { ok: true, ...r, chatModes: plus.chatList(), status: statusPayload() });
+    });
   }
   if (req.method === 'GET' && req.url.split('?')[0] === '/api/audit') {
     if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
