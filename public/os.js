@@ -47,6 +47,7 @@ const APPS = [
 { id:'lab', title:'Pacing Lab', icon:'🧪', w:640, h:560, render:renderLab },
 { id:'mark', title:'Watermark Studio', icon:'🏷️', w:600, h:540, render:renderMarkWin },
 { id:'demo', title:'WhatsApp Demo', icon:'💬', w:470, h:600, render:renderDemo },
+{ id:'auto', title:'Automations', icon:'⏰', w:680, h:600, render:renderAutomations },
 { id:'health', title:'Health', icon:'🩺', w:600, h:520, render:renderDoctor, refresh:refreshDoctorWin },
 { id:'audit', title:'Audit Log', icon:'📜', w:560, h:440, render:renderAudit },
 { id:'commands', title:'Commands', icon:'⌨️', w:600, h:500, render:renderCommands },
@@ -597,6 +598,68 @@ add('<div class="wabub out">' + esc(reply) + '<span class="tick">' + new Date().
 $('#demoSend', el).addEventListener('click', send);
 $('#demoInput', el).addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
 }
+/* ---------- automations + webhooks ---------- */
+async function renderAutomations(el) {
+$('.content', el).innerHTML =
+'<h2 class="sec">Timed actions</h2>' +
+'<div class="grid g2">' +
+'<label class="f">Name<input id="auName" type="text" placeholder="Night pause"></label>' +
+'<label class="f">Time (24h HH:MM)<input id="auAt" type="time" value="22:00"></label>' +
+'<label class="f">Days (1=Mon … 7=Sun, comma)<input id="auDays" type="text" value="1,2,3,4,5,6,7"></label>' +
+'<label class="f">Action<select id="auType"><option value="pause">pause (minutes)</option><option value="resume">resume</option><option value="mode">mode (fast/natural)</option><option value="preset">preset</option><option value="chatMode">chat mode</option></select></label>' +
+'<label class="f">Value<input id="auValue" type="text" placeholder="minutes for pause, fast/natural, preset name, or chat number"></label>' +
+'<label class="f">Chat mode (only chatMode)<select id="auChatMode"><option value="">—</option><option value="fast">fast</option><option value="natural">natural</option><option value="off">off</option><option value="reset">reset</option></select></label>' +
+'</div>' +
+'<div class="row" style="margin-top:10px"><button class="btn primary" id="auAdd">Add rule</button><button class="btn" id="auRefresh">Refresh</button></div>' +
+'<div id="auList" style="margin-top:12px"></div>' +
+'<h2 class="sec">Webhooks</h2>' +
+'<div class="row"><input id="whUrl" type="url" placeholder="https://example.com/hook" style="flex:1;min-width:160px;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:#00000040"><input id="whEvents" type="text" placeholder="events: * or pause,preset.change" style="flex:1;min-width:150px;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:#00000040"><button class="btn primary" id="whAdd">Add webhook</button></div>' +
+'<p class="hint" style="margin-top:6px">Deliveries are POSTed as JSON with <code>X-Micro-Signature: sha256=…</code> (HMAC of the body with the webhook secret). Events: settings.change, preset.change, pause, resume, chat.mode, watermark, automation.run, test.</p>' +
+'<div id="whList" style="margin-top:10px"></div>';
+const load = async () => {
+try {
+const a = await api('/api/automations');
+const w = await api('/api/webhooks');
+$('#auList', el).innerHTML = a.automations.length
+? a.automations.map(r => '<div class="sres" style="cursor:default"><div class="ico">⏰</div><div class="main"><div class="ttl">' + esc(r.name) + '<span class="badge">' + esc(r.action.type) + '</span></div><div class="snip">' + esc(r.at) + ' · days ' + esc((r.days || []).join(',')) + (r.action.value ? ' · ' + esc(r.action.value) : '') + (r.action.minutes ? ' · ' + r.action.minutes + ' min' : '') + '</div></div><div class="row"><button class="btn" data-run="' + esc(r.id) + '">Run now</button><button class="btn danger" data-del="' + esc(r.id) + '">Delete</button></div></div>').join('')
+: '<p class="hint">No timed rules yet.</p>';
+$('#whList', el).innerHTML = w.webhooks.length
+? w.webhooks.map(x => '<div class="sres" style="cursor:default"><div class="ico">🪝</div><div class="main"><div class="ttl">' + esc(x.url) + '<span class="badge">' + (x.enabled ? 'on' : 'off') + '</span></div><div class="snip">events: ' + esc((x.events || []).join(', ')) + ' · secret ' + esc(x.secret) + '</div></div><div class="row"><button class="btn" data-wtest="' + esc(x.id) + '">Send test</button><button class="btn danger" data-wdel="' + esc(x.id) + '">Delete</button></div></div>').join('')
+: '<p class="hint">No webhooks yet.</p>';
+$$('[data-del]', el).forEach(b => b.addEventListener('click', async () => { try { await api('/api/automations?id=' + encodeURIComponent(b.dataset.del), { method:'DELETE' }); toastIn(el, 'Rule deleted.', 'ok'); load(); } catch (e) { toastIn(el, e.message, 'err'); } }));
+$$('[data-run]', el).forEach(b => b.addEventListener('click', async () => { try { await api('/api/automations/run', { method:'POST', body:{ id: b.dataset.run } }); toastIn(el, 'Rule ran.', 'ok'); refreshStatus(); } catch (e) { toastIn(el, e.message, 'err'); } }));
+$$('[data-wdel]', el).forEach(b => b.addEventListener('click', async () => { try { await api('/api/webhooks?id=' + encodeURIComponent(b.dataset.wdel), { method:'DELETE' }); toastIn(el, 'Webhook deleted.', 'ok'); load(); } catch (e) { toastIn(el, e.message, 'err'); } }));
+$$('[data-wtest]', el).forEach(b => b.addEventListener('click', async () => { try { const r = await api('/api/webhooks/test', { method:'POST', body:{ id: b.dataset.wtest } }); toastIn(el, r.ok ? 'Test delivered (HTTP ' + r.status + ').' : ('Test failed: ' + (r.error || r.status)), r.ok ? 'ok' : 'err'); load(); } catch (e) { toastIn(el, e.message, 'err'); } }));
+} catch (e) {
+$('#auList', el).innerHTML = '<div class="msg err" style="display:block">' + (e.status === 401 ? 'Token required for automations.' : esc(e.message)) + '</div>';
+}
+};
+$('#auAdd', el).addEventListener('click', async () => {
+const type = $('#auType', el).value;
+const value = $('#auValue', el).value.trim();
+const action = { type };
+if (type === 'pause') action.minutes = Number(value) || 60;
+else if (type === 'mode' || type === 'preset') action.value = value;
+else if (type === 'chatMode') { action.chat = value; action.value = $('#auChatMode', el).value; }
+const days = $('#auDays', el).value.split(',').map(x => Number(x.trim())).filter(Boolean);
+try {
+await api('/api/automations', { method:'POST', body:{ name: $('#auName', el).value || (type + ' at ' + $('#auAt', el).value), at: $('#auAt', el).value, days, action } });
+toastIn(el, 'Rule added.', 'ok'); load();
+} catch (e) { toastIn(el, e.status === 401 ? 'Token required.' : e.message, 'err'); }
+});
+$('#whAdd', el).addEventListener('click', async () => {
+const url = $('#whUrl', el).value.trim();
+const ev = $('#whEvents', el).value.trim();
+const events = !ev || ev === '*' ? ['*'] : ev.split(',').map(x => x.trim()).filter(Boolean);
+try {
+const r = await api('/api/webhooks', { method:'POST', body:{ url, events } });
+toastIn(el, 'Webhook added. Secret: ' + r.webhook.secret, 'ok'); load();
+} catch (e) { toastIn(el, e.status === 401 ? 'Token required.' : e.message, 'err'); }
+});
+$('#auRefresh', el).addEventListener('click', load);
+load();
+}
+
 /* ---------- health ---------- */
 function renderDoctor(el) {
 $('.content', el).innerHTML =
@@ -729,7 +792,7 @@ cmds.map(([c, d]) => '<tr><td><code>' + esc(c) + '</code></td><td>' + esc(d) + '
 '<h2 class="sec">Pacing API</h2>' +
 '<pre class="code">POST /plan   Authorization: Bearer $MICRO_TOKEN\n{"text":"your reply","mode":"fast","elapsedMs":400}\n→ {"readDelayMs":312,"typingMs":611,"waitMs":211,"presence":"composing"}</pre>' +
 '<h2 class="sec">Micro OS API</h2>' +
-'<pre class="code">GET  /api/status        public overview + live stats\nGET  /api/doctor        health check + warnings\nGET  /api/settings      full settings (token)\nPOST /api/settings      patch settings (token)\nPOST /api/preset        apply preset (token)\nPOST /api/simulate      pacing simulation (token)\nPOST /api/mark-preview  watermark preview incl. premium (token)\nPOST /api/mark-theme    apply a premium watermark theme (token)\nPOST /api/pause         pause/resume pacing (token)\nPOST /api/chat-mode     per-chat override (token)\nGET  /api/export        settings backup (token)\nPOST /api/import        restore backup (token)\nGET  /api/audit?n=25    recent audit events (token)\nGET  /api/search?q=     universal local search\nGET  /api/search/suggest?q=  type-ahead suggestions\nGET  /api/websearch?q=  web search via DuckDuckGo\nPOST /api/search/docs   add a search doc (token)</pre>';
+'<pre class="code">GET  /api/status        public overview + live stats\nGET  /api/doctor        health check + warnings\nGET  /api/settings      full settings (token)\nPOST /api/settings      patch settings (token)\nPOST /api/preset        apply preset (token)\nPOST /api/simulate      pacing simulation (token)\nPOST /api/mark-preview  watermark preview incl. premium (token)\nPOST /api/mark-theme    apply a premium watermark theme (token)\nPOST /api/pause         pause/resume pacing (token)\nPOST /api/chat-mode     per-chat override (token)\nGET  /api/export        settings backup (token)\nPOST /api/import        restore backup (token)\nGET  /api/audit?n=25    recent audit events (token)\nGET  /api/automations   timed rules (token)\nPOST /api/automations   add timed rule (token)\nGET  /api/webhooks      webhooks + deliveries (token)\nPOST /api/webhooks      add webhook (token)\nGET  /api/metrics       JSON metrics\nGET  /metrics           Prometheus metrics\nGET  /api/search?q=     universal local search\nGET  /api/search/suggest?q=  type-ahead suggestions\nGET  /api/websearch?q=  web search via DuckDuckGo\nPOST /api/search/docs   add a search doc (token)</pre>';
 }
 /* ---------- search ---------- */
 const SEARCH_ICONS = { command:'⌨️', setting:'⚙️', preset:'🎛️', feature:'🧩', api:'🔌', audit:'📜', doc:'📝', web:'🌐' };
