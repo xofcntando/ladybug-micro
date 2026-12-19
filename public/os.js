@@ -28,8 +28,8 @@ function settingsTokenNote() {
 const n = $('#tokenNote');
 if (!n) return;
 n.textContent = TOKEN
-? 'Token saved in this browser. Protected actions will use it.'
-: 'No token set. Public status works; saving settings needs the token when MICRO_TOKEN is configured on the server.';
+? 'Token saved in this browser. Protected actions will use it when the server requires one.'
+: 'No token set. Saving settings needs the token only when MICRO_TOKEN is configured on the server; otherwise everything works without one.';
 }
 function saveToken(v) {
 TOKEN = v.trim();
