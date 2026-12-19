@@ -40,6 +40,7 @@ settingsTokenNote(); refreshStatus();
 let zTop = 20, wid = 0;
 const openWins = new Map(); // appId -> {el, taskEl, app}
 const APPS = [
+{ id:'search', title:'Search', icon:'🔎', w:720, h:600, render:renderSearch },
 { id:'status', title:'My Bot', icon:'🐞', w:560, h:470, render:renderStatus, refresh:refreshStatusWin },
 { id:'settings', title:'Control Panel', icon:'⚙️', w:660, h:580, render:renderSettings },
 { id:'stats', title:'Stats Monitor', icon:'📊', w:560, h:460, render:renderStats, refresh:refreshStatsWin },
@@ -661,8 +662,150 @@ cmds.map(([c, d]) => '<tr><td><code>' + esc(c) + '</code></td><td>' + esc(d) + '
 '<h2 class="sec">Pacing API</h2>' +
 '<pre class="code">POST /plan   Authorization: Bearer $MICRO_TOKEN\n{"text":"your reply","mode":"fast","elapsedMs":400}\n→ {"readDelayMs":312,"typingMs":611,"waitMs":211,"presence":"composing"}</pre>' +
 '<h2 class="sec">Micro OS API</h2>' +
-'<pre class="code">GET  /api/status        public overview + live stats\nGET  /api/doctor        health check + warnings\nGET  /api/settings      full settings (token)\nPOST /api/settings      patch settings (token)\nPOST /api/preset        apply preset (token)\nPOST /api/simulate      pacing simulation (token)\nPOST /api/mark-preview  watermark preview (token)\nPOST /api/pause         pause/resume pacing (token)\nPOST /api/chat-mode     per-chat override (token)\nGET  /api/export        settings backup (token)\nPOST /api/import        restore backup (token)\nGET  /api/audit?n=25    recent audit events (token)</pre>';
+'<pre class="code">GET  /api/status        public overview + live stats\nGET  /api/doctor        health check + warnings\nGET  /api/settings      full settings (token)\nPOST /api/settings      patch settings (token)\nPOST /api/preset        apply preset (token)\nPOST /api/simulate      pacing simulation (token)\nPOST /api/mark-preview  watermark preview (token)\nPOST /api/pause         pause/resume pacing (token)\nPOST /api/chat-mode     per-chat override (token)\nGET  /api/export        settings backup (token)\nPOST /api/import        restore backup (token)\nGET  /api/audit?n=25    recent audit events (token)\nGET  /api/search?q=     universal local search\nGET  /api/search/suggest?q=  type-ahead suggestions\nGET  /api/websearch?q=  web search via DuckDuckGo\nPOST /api/search/docs   add a search doc (token)</pre>';
 }
+/* ---------- search ---------- */
+const SEARCH_ICONS = { command:'⌨️', setting:'⚙️', preset:'🎛️', feature:'🧩', api:'🔌', audit:'📜', doc:'📝', web:'🌐' };
+let searchTab = 'all';
+let searchQuery = '';
+function highlight(text, q) {
+const safe = esc(text || '');
+const terms = String(q || '').toLowerCase().split(/\s+/).filter(t => t.length >= 2);
+if (!terms.length) return safe;
+let out = safe;
+for (const t of terms) {
+const re = new RegExp('(' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
+out = out.replace(re, '<mark>$1</mark>');
+}
+return out;
+}
+function renderSearch(el) {
+$('.content', el).innerHTML =
+'<div class="searchbar"><input id="sInput" type="search" placeholder="Search commands, settings, features, API, docs, the web…" autocomplete="off" spellcheck="false"><button class="btn primary" id="sGo">Search</button></div>' +
+'<div class="tabs" id="sTabs"></div>' +
+'<div id="sOut"><div class="smeta">Type to search everything in Micro. Press <span class="kbd">Ctrl</span> + <span class="kbd">K</span> anywhere to jump here.</div><div class="chips" id="sQuick"></div></div>' +
+'<div id="sDetail"></div>';
+const tabs = [['all','All'],['command','Commands'],['setting','Settings'],['feature','Features'],['api','API'],['audit','Audit'],['doc','Docs'],['web','Web']];
+const drawTabs = () => {
+$('#sTabs', el).innerHTML = tabs.map(([id, label]) => '<button class="tab' + (searchTab === id ? ' active' : '') + '" data-tab="' + id + '">' + label + '</button>').join('');
+$$('#sTabs .tab', el).forEach(b => b.addEventListener('click', () => { searchTab = b.dataset.tab; drawTabs(); runSearch(el); }));
+};
+drawTabs();
+const quick = ['watermark','pause','quiet hours','preset','song','menu','web search','audio','backup'];
+$('#sQuick', el).innerHTML = quick.map(q => '<button class="chipbtn" data-q="' + esc(q) + '">' + esc(q) + '</button>').join('');
+$$('#sQuick .chipbtn', el).forEach(b => b.addEventListener('click', () => { $('#sInput', el).value = b.dataset.q; runSearch(el); }));
+let timer = null;
+const inp = $('#sInput', el);
+inp.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => runSearch(el), 180); });
+inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { clearTimeout(timer); runSearch(el); } });
+$('#sGo', el).addEventListener('click', () => runSearch(el));
+setTimeout(() => inp.focus(), 60);
+runSearch(el);
+}
+async function runSearch(el) {
+const out = $('#sOut', el); if (!out) return;
+const q = ($('#sInput', el).value || '').trim();
+searchQuery = q;
+if (!q) {
+out.innerHTML = '<div class="smeta">Type to search everything in Micro. Press <span class="kbd">Ctrl</span> + <span class="kbd">K</span> anywhere to jump here.</div><div class="chips">' +
+['watermark','pause','quiet hours','preset','song','menu','web search','audio','backup'].map(x => '<button class="chipbtn" data-q="' + esc(x) + '">' + esc(x) + '</button>').join('') + '</div>';
+$$('.chipbtn', out).forEach(b => b.addEventListener('click', () => { $('#sInput', el).value = b.dataset.q; runSearch(el); }));
+return;
+}
+out.innerHTML = '<div class="smeta">Searching…</div>';
+try {
+if (searchTab === 'web') {
+const r = await api('/api/websearch?q=' + encodeURIComponent(q) + '&limit=10');
+if (r.error) { out.innerHTML = '<div class="msg err" style="display:block">Web search failed: ' + esc(r.error) + '</div>'; return; }
+out.innerHTML = '<div class="smeta">Web results for “' + esc(q) + '” · ' + r.results.length + ' result(s) · ' + r.tookMs + ' ms · ' + esc(r.source || 'web') + '</div>' +
+(r.results.length ? r.results.map((x, i) => webRow(x, q, i)).join('') : '<p class="hint">No web results.</p>');
+bindWeb(out);
+return;
+}
+const includeWeb = searchTab === 'all' && $('#sWeb', el) && $('#sWeb', el).checked;
+const r = await api('/api/search?q=' + encodeURIComponent(q) + '&type=' + encodeURIComponent(searchTab) + '&limit=25' + (includeWeb ? '&web=1' : ''));
+let html = '<div class="smeta">' + r.total + ' local result(s) for “' + esc(q) + '” · ' + r.tookMs + ' ms' +
+(searchTab === 'all' ? ' <label style="margin-left:10px;cursor:pointer"><input type="checkbox" id="sWeb" ' + (includeWeb ? 'checked' : '') + ' style="accent-color:var(--amber);vertical-align:middle"> include web results</label>' : '') + '</div>';
+if (!r.results.length) html += '<p class="hint">No local matches. Try the <b>Web</b> tab or check the spelling.</p>';
+else html += r.results.map(x => localRow(x, q)).join('');
+if (r.suggestions && r.suggestions.length) html += '<div class="smeta">Did you mean:</div><div class="chips">' + r.suggestions.map(s => '<button class="chipbtn" data-q="' + esc(s.text) + '">' + esc(s.text) + '</button>').join('') + '</div>';
+if (r.web) {
+html += '<h2 class="sec">Web results</h2>';
+html += r.web.error ? '<div class="msg warn" style="display:block">Web search: ' + esc(r.web.error) + '</div>' : (r.web.results.length ? r.web.results.map((x, i) => webRow(x, q, i)).join('') : '<p class="hint">No web results.</p>');
+}
+if (searchTab === 'doc') html += '<div class="sdetail"><h3>Add a note or FAQ to the index</h3><div class="grid g2"><label class="f">Title<input id="docTitle" type="text" placeholder="Shipping policy"></label><label class="f">Link (optional)<input id="docUrl" type="url" placeholder="https://…"></label></div><label class="f" style="margin-top:8px">Text<textarea id="docText" rows="3" placeholder="We ship every weekday…"></textarea></label><div class="row" style="margin-top:8px"><button class="btn primary" id="docAdd">Add to search index</button></div></div>';
+out.innerHTML = html;
+$$('.chipbtn', out).forEach(b => b.addEventListener('click', () => { $('#sInput', el).value = b.dataset.q; runSearch(el); }));
+$$('.sres[data-local]', out).forEach(row => row.addEventListener('click', () => showLocalDetail(el, r.results.find(x => x.id === row.dataset.local))));
+bindWeb(out);
+const sw = $('#sWeb', el); if (sw) sw.addEventListener('change', () => runSearch(el));
+const addBtn = $('#docAdd', el);
+if (addBtn) addBtn.addEventListener('click', async () => {
+const title = $('#docTitle', el).value.trim();
+if (!title) { toastIn(el, 'Title is required.', 'warn'); return; }
+try {
+await api('/api/search/docs', { method:'POST', body:{ title, text: $('#docText', el).value, url: $('#docUrl', el).value } });
+toastIn(el, 'Added to the search index.', 'ok'); runSearch(el);
+} catch (e) { toastIn(el, e.status === 401 ? 'Token required to add docs.' : e.message, 'err'); }
+});
+} catch (e) {
+out.innerHTML = '<div class="msg err" style="display:block">' + esc(e.message) + '</div>';
+}
+}
+function localRow(x, q) {
+const icon = SEARCH_ICONS[x.type] || '🔎';
+const meta = x.meta || {};
+const extra = x.type === 'command' && meta.usage ? ' · ' + esc(meta.usage) : '';
+return '<div class="sres" data-local="' + esc(x.id) + '"><div class="ico">' + icon + '</div><div class="main"><div class="ttl">' + highlight(x.title, q) + '<span class="badge">' + esc(x.type) + '</span></div><div class="snip">' + highlight(x.snippet, q) + '</div>' + (extra ? '<div class="url">' + extra + '</div>' : '') + '</div></div>';
+}
+function webRow(x, q, i) {
+return '<div class="sres" data-web="' + i + '"><div class="ico">🌐</div><div class="main"><div class="ttl">' + highlight(x.title, q) + '</div><div class="snip">' + highlight(x.snippet, q) + '</div><div class="url">' + esc(x.url) + '</div></div></div>';
+}
+function bindWeb(out) {
+$$('.sres[data-web]', out).forEach(row => row.addEventListener('click', () => {
+const a = row.dataset.href;
+const url = row.querySelector('.url') && row.querySelector('.url').textContent;
+if (url) window.open(url, '_blank', 'noopener');
+}));
+}
+function showLocalDetail(el, x) {
+if (!x) return;
+const box = $('#sDetail', el); if (!box) return;
+const meta = x.meta || {};
+let body = '<div class="sdetail"><h3>' + (SEARCH_ICONS[x.type] || '🔎') + ' ' + esc(x.title) + '</h3><p class="hint">' + esc(x.snippet) + '</p>';
+if (x.type === 'command' || x.type === 'preset' || x.type === 'setting') {
+const usage = meta.usage || (x.title.startsWith('.') ? x.title.split(' ')[0] : '');
+if (meta.description) body += '<pre class="code">' + esc(meta.description) + '</pre>';
+if (meta.usage) body += '<pre class="code">' + esc(meta.usage) + '</pre>';
+body += '<div class="row">';
+if (meta.usage || usage) body += '<button class="btn primary" id="sCopy">Copy command</button>';
+if (x.type === 'setting' || x.type === 'preset') body += '<button class="btn" id="sOpenSetting">Open in Control Panel</button>';
+if (x.route && x.route.startsWith('app:')) body += '<button class="btn" id="sOpenApp">Open ' + esc(x.route.slice(4)) + '</button>';
+body += '</div>';
+box.innerHTML = body + '</div>';
+const copyBtn = $('#sCopy', box); if (copyBtn) copyBtn.addEventListener('click', async () => { try { await navigator.clipboard.writeText(meta.usage || usage); toastIn(el, 'Copied.', 'ok'); } catch(_) { toastIn(el, 'Copy failed.', 'warn'); } });
+const osBtn = $('#sOpenSetting', box); if (osBtn) osBtn.addEventListener('click', () => { openApp('settings'); });
+const oa = $('#sOpenApp', box); if (oa) oa.addEventListener('click', () => openApp(x.route.slice(4)));
+} else if (x.type === 'api') {
+body += '<pre class="code">' + esc(x.title) + '\n' + esc(meta.description || '') + '</pre><div class="row"><button class="btn" id="sOpenApp">Open Commands</button></div>';
+box.innerHTML = body + '</div>';
+const oa = $('#sOpenApp', box); if (oa) oa.addEventListener('click', () => openApp('commands'));
+} else {
+if (meta.url) body += '<div class="row"><button class="btn primary" id="sOpenUrl">Open link</button></div>';
+if (x.route && x.route.startsWith('app:')) body += '<div class="row" style="margin-top:8px"><button class="btn" id="sOpenApp">Open ' + esc(x.route.slice(4)) + '</button></div>';
+box.innerHTML = body + '</div>';
+const ou = $('#sOpenUrl', box); if (ou) ou.addEventListener('click', () => window.open(meta.url, '_blank', 'noopener'));
+const oa = $('#sOpenApp', box); if (oa) oa.addEventListener('click', () => openApp(x.route.slice(4)));
+}
+}
+document.addEventListener('keydown', (e) => {
+if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+e.preventDefault();
+openApp('search');
+setTimeout(() => { const w = openWins.get('search'); if (w) { const inp = $('#sInput', w.el); if (inp) { inp.focus(); inp.select(); } } }, 60);
+}
+});
+
 /* ---------- start menu ---------- */
 function openStart() { $('#startmenu').classList.add('open'); $('#tokenInput').value = TOKEN; settingsTokenNote(); }
 function closeStart() { $('#startmenu').classList.remove('open'); }
