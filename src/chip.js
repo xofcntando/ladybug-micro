@@ -14,6 +14,7 @@ const h = require('./humanize');
 const guard = require('./guard');
 const adapters = require('./adapters');
 const autopilot = require('./autopilot');
+const plus = require('./plus');
 
 /** audience -> preset + guard + extras. Aliases are for people who do not know the preset names. */
 const PROFILES = {
@@ -103,11 +104,17 @@ function chip(client, opts = {}) {
   if (opts.autopilot !== false) {
     try { autopilot.install(wrapped, opts.autopilot || {}); } catch (_) { /* optional layer */ }
   }
+  // Plus layer (pause, per-chat overrides, doctor): wraps outside the pacing proxy so a
+  // paused chat or an off chat skips pacing completely.
+  if (opts.plus !== false) {
+    try { plus.wrap(wrapped, client); } catch (_) { /* optional layer */ }
+  }
   wrapped.chip = {
     profile: p.key,
     note: p.note,
     guard: g,
-    onIncoming: (msg, info) => (wrapped.micro || {}).onIncoming && wrapped.micro.onIncoming(msg, info),
+    onIncoming: (msg, info) => (wrapped.micro || {}).onIncoming && plus.onIncoming(wrapped, msg, info),
+    plus: { pause: plus.pause, resume: plus.resume, chatSet: plus.chatSet, chatList: plus.chatList, isPaused: plus.isPaused, doctor: () => plus.doctor(wrapped) },
     run: (msg, name, execute, extra, runOpts) => autopilot.run(wrapped, msg, name, execute, extra, runOpts),
     doctor: () => doctor(state),
     switch: (name) => { const n = profileOf(name); h.applyPreset(n.preset); if (n.unlimited) h.save({ limit: 0, chatLimit: 0, warmup: false }); state.profile = n.key; Object.assign(g, n.guard); return n.key; },
