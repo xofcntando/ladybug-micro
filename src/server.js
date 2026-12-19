@@ -33,6 +33,8 @@ const h = require('./humanize');
 const plus = require('./plus');
 const searchEngine = require('./search');
 const premiumMark = require('./premiummark');
+const webhooks = require('./webhooks');
+const automations = require('./automations');
 
 const PORT = process.env.PORT || 10000;
 const TOKEN = process.env.MICRO_TOKEN || '';
@@ -44,6 +46,7 @@ const send = (res, code, body) => {
   res.end(data);
 };
 const authed = (req) => !TOKEN || req.headers.authorization === `Bearer ${TOKEN}`;
+const emit = (event, data) => { webhooks.emit(event, data).catch(() => {}); };
 const readJson = (req, cb) => {
   let raw = '';
   req.on('data', (c) => { raw += c; if (raw.length > 64 * 1024) req.destroy(); });
@@ -155,6 +158,104 @@ async function handle(req, res) {
     const limit = Number(u.searchParams.get('limit')) || 8;
     return searchEngine.webSearch(q, { limit }).then((r) => send(res, 200, r)).catch((e) => send(res, 500, { error: e.message }));
   }
+  // Metrics + webhooks + automations
+  if (req.method === 'GET' && req.url.split('?')[0] === '/api/metrics') {
+    const st = h.getStats();
+    return send(res, 200, {
+      ok: true, version: h.VERSION, enabled: h.isEnabled(), mode: h.settings().mode, preset: h.settings().preset,
+      paused: plus.isPaused(), stats: st, search: searchEngine.stats(h.recentAudit(50)),
+      webhooks: webhooks.list().length, automations: automations.load().length, webhookDeliveries: webhooks.recent(10).length,
+      at: new Date().toISOString(),
+    });
+  }
+  if (req.method === 'GET' && req.url.split('?')[0] === '/metrics') {
+    const st = h.getStats();
+    const lines = [
+      '# HELP micro_up 1 when the service is up',
+      '# TYPE micro_up gauge',
+      'micro_up 1',
+      '# TYPE micro_enabled gauge',
+      `micro_enabled ${h.isEnabled() ? 1 : 0}`,
+      '# TYPE micro_paused gauge',
+      `micro_paused ${plus.isPaused() ? 1 : 0}`,
+      '# TYPE micro_handled_total counter',
+      `micro_handled_total ${st.handled || 0}`,
+      '# TYPE micro_duplicates_total counter',
+      `micro_duplicates_total ${st.duplicates || 0}`,
+      '# TYPE micro_limited_total counter',
+      `micro_limited_total ${st.limited || 0}`,
+      '# TYPE micro_reads_total counter',
+      `micro_reads_total ${st.reads || 0}`,
+      '# TYPE micro_typed_total counter',
+      `micro_typed_total ${st.typed || 0}`,
+      '# TYPE micro_bursts_total counter',
+      `micro_bursts_total ${st.bursts || 0}`,
+      '# TYPE micro_avg_typing_ms gauge',
+      `micro_avg_typing_ms ${st.avgTypingMs || 0}`,
+      '# TYPE micro_uptime_seconds gauge',
+      `micro_uptime_seconds ${Math.round((st.uptimeMs || 0) / 1000)}`,
+      '',
+    ].join('\n');
+    res.writeHead(200, { 'content-type': 'text/plain; version=0.0.4; charset=utf-8', 'cache-control': 'no-store', 'access-control-allow-origin': '*' });
+    return res.end(lines);
+  }
+  if (req.method === 'GET' && req.url.split('?')[0] === '/api/webhooks') {
+    if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
+    return send(res, 200, { ok: true, events: webhooks.EVENTS, webhooks: webhooks.list(), deliveries: webhooks.recent(20) });
+  }
+  if (req.method === 'POST' && req.url.split('?')[0] === '/api/webhooks') {
+    if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
+    return readJson(req, (err, body) => {
+      if (err) return send(res, 400, { error: 'invalid json' });
+      const r = webhooks.add(body);
+      if (!r.ok) return send(res, 400, { error: r.error });
+      return send(res, 200, { ok: true, webhook: { ...r.webhook, secret: r.webhook.secret } });
+    });
+  }
+  if (req.method === 'POST' && req.url.split('?')[0] === '/api/webhooks/test') {
+    if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
+    return readJson(req, (err, body) => {
+      if (err) return send(res, 400, { error: 'invalid json' });
+      return webhooks.test(body.id).then((r) => send(res, 200, r));
+    });
+  }
+  if (req.method === 'DELETE' && req.url.split('?')[0] === '/api/webhooks') {
+    if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
+    const u = new URL(req.url, 'http://x');
+    const r = webhooks.remove(u.searchParams.get('id') || '');
+    if (!r.ok) return send(res, 404, { error: r.error });
+    return send(res, 200, { ok: true, webhooks: webhooks.list() });
+  }
+  if (req.method === 'GET' && req.url.split('?')[0] === '/api/automations') {
+    if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
+    return send(res, 200, { ok: true, types: automations.TYPES, automations: automations.load() });
+  }
+  if (req.method === 'POST' && req.url.split('?')[0] === '/api/automations') {
+    if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
+    return readJson(req, (err, body) => {
+      if (err) return send(res, 400, { error: 'invalid json' });
+      const r = automations.add(body);
+      if (!r.ok) return send(res, 400, { error: r.error });
+      return send(res, 200, { ok: true, rule: r.rule, automations: automations.load() });
+    });
+  }
+  if (req.method === 'DELETE' && req.url.split('?')[0] === '/api/automations') {
+    if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
+    const u = new URL(req.url, 'http://x');
+    const r = automations.remove(u.searchParams.get('id') || '');
+    if (!r.ok) return send(res, 404, { error: r.error });
+    return send(res, 200, { ok: true, automations: automations.load() });
+  }
+  if (req.method === 'POST' && req.url.split('?')[0] === '/api/automations/run') {
+    if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
+    return readJson(req, (err, body) => {
+      if (err) return send(res, 400, { error: 'invalid json' });
+      const rule = automations.load().find((r) => r.id === body.id);
+      if (!rule) return send(res, 404, { error: 'not found' });
+      try { automations.apply(rule); emit('automation.run', { id: rule.id, name: rule.name, type: rule.action.type }); return send(res, 200, { ok: true, rule }); }
+      catch (e) { return send(res, 500, { error: e.message }); }
+    });
+  }
   if (req.method === 'GET' && req.url.split('?')[0] === '/api/doctor') {
     return send(res, 200, plus.doctor());
   }
@@ -164,6 +265,7 @@ async function handle(req, res) {
       if (err) return send(res, 400, { error: 'invalid json' });
       const minutes = Number(body.minutes);
       const r = minutes > 0 ? plus.pause(minutes) : plus.resume();
+      emit(minutes > 0 ? 'pause' : 'resume', { minutes: minutes || 0, pausedUntil: r.pausedUntil || 0 });
       return send(res, 200, { ok: true, ...r, status: statusPayload() });
     });
   }
@@ -186,6 +288,7 @@ async function handle(req, res) {
       if (err) return send(res, 400, { error: 'invalid json' });
       const r = plus.chatSet(body.chat, body.mode);
       if (!r.ok) return send(res, 400, { error: r.error });
+      emit('chat.mode', { key: r.key, mode: r.mode });
       return send(res, 200, { ok: true, ...r, chatModes: plus.chatList(), status: statusPayload() });
     });
   }
@@ -200,6 +303,8 @@ async function handle(req, res) {
       if (err) return send(res, 400, { error: 'invalid json' });
       const r = h.save(body);
       if (r === false) return send(res, 500, { error: 'could not save settings' });
+      emit('settings.change', { keys: Object.keys(body || {}), blocked: (r && r.blocked) || [] });
+      if (body && ('pmEnabled' in body || 'pmTheme' in body || 'watermark' in body)) emit('watermark', { theme: h.settings().pmTheme, enabled: h.settings().pmEnabled });
       return send(res, 200, { ok: true, blocked: r.blocked || [], settings: h.settings(), status: statusPayload() });
     });
   }
@@ -209,6 +314,7 @@ async function handle(req, res) {
       if (err) return send(res, 400, { error: 'invalid json' });
       const r = h.applyPreset(body.preset);
       if (r === false) return send(res, 400, { error: 'unknown preset' });
+      emit('preset.change', { preset: body.preset });
       return send(res, 200, { ok: true, blocked: r.blocked || [], settings: h.settings(), status: statusPayload() });
     });
   }
@@ -291,6 +397,7 @@ async function handle(req, res) {
 }
 
 if (require.main === module) {
+  automations.start();
   http.createServer(handle).listen(PORT, '0.0.0.0', () => console.log(`ladybug-micro on :${PORT}`));
 }
 module.exports = { handle };
