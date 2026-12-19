@@ -31,6 +31,7 @@ const MANIFEST_FILE = path.join(UP, 'manifest.json');
 const BOOT_FILE = path.join(UP, 'boot.json');
 const CORE_MAX = 600 * 1024;
 const enabled = () => !/^(0|false|off|no)$/i.test(process.env.MICRO_AUTOUPDATE || '');
+const CONNECTED_AT = Date.now();
 
 const cmp = (a, b) => {
   const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
@@ -140,7 +141,7 @@ async function checkNow() {
   } finally { busy = false; }
 }
 
-core.attachShim({ checkNow, status: () => ({ enabled: enabled(), url: BASE, running, pending }) });
+core.attachShim({ checkNow, status: () => ({ enabled: enabled(), url: BASE, running, pending, connected: true, since: CONNECTED_AT }) });
 if (enabled() && !/^(0|false|off|no)$/i.test(process.env.LADYBUG_HUMANIZE || '')) {
   const first = setTimeout(() => { checkNow(); }, 15000 + Math.floor(Math.random() * 15000));
   const every = setInterval(() => { checkNow(); }, 6 * 60 * 60 * 1000);
@@ -159,7 +160,7 @@ function attach(sock) {
     const paced = core.humanizeSocket(bridge);
     sock.sendMessage = (jid, content, options) => paced.sendMessage(jid, content, options);
     sock.__microAttached = true;
-    console.log(`[micro] Ladybug Micro v${core.VERSION} attached (preset: ${core.load().preset}, no auditory presence)`);
+    console.log(`[micro] ✅ Micro connected — Ladybug Micro v${core.VERSION} (preset: ${core.load().preset}, auto-update: ${enabled() ? 'on' : 'off'})`);
   } catch (e) { console.error('[micro] attach failed:', e.message); }
   return sock;
 }
