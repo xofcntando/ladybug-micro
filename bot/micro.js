@@ -10,6 +10,8 @@
 const h = require('../../utils/humanize');
 let plus;
 try { plus = require('../../utils/plus'); } catch (_) { plus = null; }
+let microStatus;
+try { microStatus = require('../../utils/microstatus'); } catch (_) { microStatus = null; }
 
 const USAGE = '.micro pause [minutes] | resume | chat <number> fast|natural|off|reset | chat list | doctor | status | mark [theme <name>|on|off|preview]';
 
@@ -51,7 +53,8 @@ module.exports = {
     if (a === 'doctor') {
       const d = plus.doctor(sock);
       const lines = d.warnings.length ? d.warnings.map((w) => '⚠️ ' + w).join('\n') : '✅ No warnings.';
-      return extra.reply(`🩺 *Micro doctor*\n\n${lines}\n\nPaused: *${d.info.paused ? 'yes' : 'no'}*\nMode: *${d.info.effectiveMode}* (configured ${d.info.mode})\nPreset: *${d.info.preset}*\nChat overrides: *${d.info.chatOverrides.length}*`);
+      const conn = microStatus ? microStatus.block() + '\n\n' : '';
+      return extra.reply(`${conn}🩺 *Micro doctor*\n\n${lines}\n\nPaused: *${d.info.paused ? 'yes' : 'no'}*\nMode: *${d.info.effectiveMode}* (configured ${d.info.mode})\nPreset: *${d.info.preset}*\nChat overrides: *${d.info.chatOverrides.length}*`);
     }
     if (a === 'mark') {
       let pm;
@@ -79,7 +82,8 @@ module.exports = {
     }
     if (a === 'status') {
       const st = plus.doctor(sock).info;
-      return extra.reply(`🐞 *Micro Plus*\n\nPaused: *${st.paused ? 'until ' + new Date(st.pausedUntil).toTimeString().slice(0, 5) : 'no'}*\nEnabled: *${st.enabled ? 'yes' : 'no'}*\nMode: *${st.effectiveMode}* (configured ${st.mode})\nQuiet hours now: *${st.quietNow ? 'yes' : 'no'}*\nBusiness open: *${st.open ? 'yes' : 'no'}*\nChat overrides: *${st.chatOverrides.length ? st.chatOverrides.map((x) => x.key + '=' + x.mode).join(', ') : 'none'}*`);
+      const conn = microStatus ? microStatus.block() + '\n\n' : '';
+      return extra.reply(`${conn}🐞 *Micro Plus*\n\nPaused: *${st.paused ? 'until ' + new Date(st.pausedUntil).toTimeString().slice(0, 5) : 'no'}*\nEnabled: *${st.enabled ? 'yes' : 'no'}*\nMode: *${st.effectiveMode}* (configured ${st.mode})\nQuiet hours now: *${st.quietNow ? 'yes' : 'no'}*\nBusiness open: *${st.open ? 'yes' : 'no'}*\nChat overrides: *${st.chatOverrides.length ? st.chatOverrides.map((x) => x.key + '=' + x.mode).join(', ') : 'none'}*`);
     }
     return extra.reply('🐞 *Micro Plus*\n\n' + USAGE);
   },
