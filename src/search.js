@@ -1,5 +1,5 @@
 /**
- * Ladybug Micro Search (v1.9) - a small, dependency-free search engine for everything Micro knows.
+ * Ladybug Micro Search (v2.0) - a small, dependency-free search engine for everything Micro knows.
  *
  * Local index (BM25 + prefix + fuzzy):
  *   - all 180+ Ladybug bot commands (public/commands.json)
@@ -75,6 +75,9 @@ const FEATURE_DOCS = [
   ['Pacing API', 'POST /plan returns readDelayMs, typingMs, waitMs and presence for any bot or website widget', 'api:plan'],
   ['Signed auto-updates', 'Bots verify Ed25519 signed core updates from the Micro service; versions only move forward', 'feature:updates'],
   ['Guard and chip', 'Account safety guard: spintax, circuit breaker, daily cap, circadian pacing; one-call chip profiles student, business, bank, advanced, unlimited', 'feature:guard'],
+  ['Ladybug API fast downloads', 'Fast download commands backed by lbapi.ntando.bbroot.com: .lbdl, .lbmusic, .lbvideo, .lbsearch, .lblyrics, .lbtranscript, .lbai, .lbimage, .lbtts, .lbstatus with caching and dedupe', 'command:lbdl'],
+  ['Utility command pack', 'Unit converter (.unit), hash (.hash), world clock (.clock), reminders (.remind), picker (.pick), dice (.roll), JSON formatter (.json), JWT decoder (.jwt), BMI (.bmi), tip split (.tip), notes (.note), date calculator (.age)', 'command:unit'],
+  ['Fun command pack', 'Magic 8 ball (.8ball), Would You Rather (.wyr), plus truth, dare, jokes, memes and ship commands', 'command:8ball'],
 ];
 
 const API_DOCS = [
