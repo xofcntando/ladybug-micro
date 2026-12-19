@@ -32,6 +32,7 @@ function serveStatic(req, res) {
 const h = require('./humanize');
 const plus = require('./plus');
 const searchEngine = require('./search');
+const premiumMark = require('./premiummark');
 
 const PORT = process.env.PORT || 10000;
 const TOKEN = process.env.MICRO_TOKEN || '';
@@ -76,6 +77,7 @@ function statusPayload() {
     pausedUntil: plus.isPaused() ? cfg.pausedUntil : 0,
     chatModes: plus.chatList(),
     doctor: plus.doctor().info,
+    premiumMark: { enabled: !!cfg.pmEnabled, theme: cfg.pmTheme || null, display: premiumMark.render(cfg).display },
   };
 }
 
@@ -216,7 +218,30 @@ async function handle(req, res) {
       if (err) return send(res, 400, { error: 'invalid json' });
       const cfg = { ...h.load(), ...(body.patch || body || {}) };
       const mark = h.renderMark(cfg);
-      return send(res, 200, { core: mark.core, display: mark.display, style: cfg.markStyle, pos: cfg.markPos, sub: cfg.markSub, link: cfg.link, time: cfg.markTime, invisible: cfg.markInvisible });
+      const pm = premiumMark.render(cfg);
+      const pmCfg = premiumMark.cfgOf(cfg);
+      return send(res, 200, {
+        core: mark.core, display: mark.display, style: cfg.markStyle, pos: cfg.markPos, sub: cfg.markSub, link: cfg.link, time: cfg.markTime, invisible: cfg.markInvisible,
+        premium: {
+          enabled: !!cfg.pmEnabled, theme: pmCfg.pmTheme, title: pm.title, display: pm.display,
+          tagline: pm.tagline, signature: pm.signature, divider: pm.divider, badge: pmCfg.pmBadge,
+          emoji: pmCfg.pmEmoji, font: pmCfg.pmFont, frame: pmCfg.pmFrame, verify: pmCfg.pmVerify,
+          time: pmCfg.pmTime, date: pmCfg.pmDate, upper: pmCfg.pmUpper, bold: pmCfg.pmBold,
+        },
+        themes: Object.keys(premiumMark.THEMES), fonts: premiumMark.FONTS, frames: premiumMark.FRAMES, dividers: premiumMark.DIVIDERS,
+      });
+    });
+  }
+  if (req.method === 'POST' && req.url.split('?')[0] === '/api/mark-theme') {
+    if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
+    return readJson(req, (err, body) => {
+      if (err) return send(res, 400, { error: 'invalid json' });
+      const name = String(body.theme || '').toLowerCase();
+      if (!premiumMark.THEMES[name]) return send(res, 400, { error: 'unknown theme', themes: Object.keys(premiumMark.THEMES) });
+      const patch = premiumMark.theme(name, body.patch || {});
+      const r = h.save(patch);
+      if (r === false) return send(res, 500, { error: 'could not save settings' });
+      return send(res, 200, { ok: true, theme: name, blocked: (r && r.blocked) || [], settings: h.settings(), premium: premiumMark.render(h.load()), status: statusPayload() });
     });
   }
   if (req.method === 'POST' && req.url.split('?')[0] === '/api/simulate') {
