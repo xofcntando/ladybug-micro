@@ -438,8 +438,39 @@ $('#labRun', el).click();
 async function renderMarkWin(el) {
 let s = {};
 try { s = await ensureSettings(); } catch(e) { s = STATUS || {}; }
+let meta = { themes: ['classic','premium','luxury','neon','minimal','verified','bank'], fonts: ['smallcaps','bold','mono','italic','serif','script','fraktur','bubble','square','tiny','inverted','wide','circled','fullwidth','leet','plain'], frames: ['none','box','double','heavy','rounded','star','sparkle','brackets','corners','tech','dotted','wave','fire','pill','line'], dividers: ['none','line','dots','stars','double','wave'] };
+try { const r = await api('/api/mark-preview', { method:'POST', body:{ patch:{} } }); if (r.themes) meta = { themes: r.themes, fonts: r.fonts, frames: r.frames, dividers: r.dividers }; } catch (_) {}
+const opts = (arr, v) => arr.map(x => '<option value="' + esc(x) + '"' + (x === v ? ' selected' : '') + '>' + esc(x) + '</option>').join('');
 $('.content', el).innerHTML =
+'<h2 class="sec">Premium watermark</h2>' +
 '<div class="grid g2">' +
+'<label class="chk" style="align-self:end"><input type="checkbox" id="pmOn"> Enable premium watermark</label>' +
+'<label class="f">Theme preset<select id="pmTheme">' + opts(meta.themes, s.pmTheme || 'premium') + '</select></label>' +
+'</div>' +
+'<div class="row" style="margin-top:8px"><button class="btn" id="pmThemeApply">Apply theme preset</button><span class="hint">Applies the theme to every field below and turns premium on.</span></div>' +
+'<div class="grid g2" style="margin-top:10px">' +
+'<label class="f">Tag text (blank uses main watermark)<input id="pmTitle" type="text" maxlength="60"></label>' +
+'<label class="f">Emoji badge<input id="pmEmoji" type="text" maxlength="8"></label>' +
+'<label class="f">Font<select id="pmFont">' + opts(meta.fonts, s.pmFont || 'bold') + '</select></label>' +
+'<label class="f">Frame<select id="pmFrame">' + opts(meta.frames, s.pmFrame || 'star') + '</select></label>' +
+'<label class="f">Badge style<select id="pmBadge"><option value="card">card (premium badge)</option><option value="text">text (copyable)</option></select></label>' +
+'<label class="f">Divider<select id="pmDivider">' + opts(meta.dividers, s.pmDivider || 'stars') + '</select></label>' +
+'<label class="f">Tagline (card subtitle)<input id="pmTagline" type="text" maxlength="80"></label>' +
+'<label class="f">Signature footer<input id="pmSignature" type="text" maxlength="80"></label>' +
+'<label class="f">Tap link (https)<input id="pmLink" type="url" maxlength="300"></label>' +
+'</div>' +
+'<div class="grid g3" style="margin-top:10px">' +
+'<label class="chk"><input type="checkbox" id="pmTime"> Clock stamp</label>' +
+'<label class="chk"><input type="checkbox" id="pmDate"> Date stamp</label>' +
+'<label class="chk"><input type="checkbox" id="pmVerify"> Verified mark</label>' +
+'<label class="chk"><input type="checkbox" id="pmBold"> Bold tag</label>' +
+'<label class="chk"><input type="checkbox" id="pmUpper"> UPPERCASE</label>' +
+'</div>' +
+'<h2 class="sec">Premium preview</h2>' +
+'<div class="waprev" id="mkPrev"></div>' +
+'<div class="row" style="margin-top:12px"><button class="btn primary" id="mkApply">Apply to bot</button><button class="btn" id="mkCopy">Copy tag</button><span class="hint" id="mkState"></span></div>' +
+'<details style="margin-top:14px"><summary class="hint" style="cursor:pointer">Classic watermark settings (used when premium is off)</summary>' +
+'<div class="grid g2" style="margin-top:10px">' +
 '<label class="f">Tag text<input id="mkText" type="text" maxlength="60"></label>' +
 '<label class="f">Font<select id="mkFont">' + ['smallcaps','bold','mono','italic','plain','fullwidth','circled','serif','double'].map(v => '<option>' + v + '</option>').join('') + '</select></label>' +
 '<label class="f">Frame<select id="mkFrame">' + ['none','box','pill','line','brackets'].map(v => '<option>' + v + '</option>').join('') + '</select></label>' +
@@ -450,19 +481,31 @@ $('.content', el).innerHTML =
 '<div class="grid g2" style="margin-top:10px">' +
 '<label class="chk"><input type="checkbox" id="mkTime"> Show time</label>' +
 '<label class="chk"><input type="checkbox" id="mkInv"> Invisible fingerprint</label>' +
-'</div>' +
-'<h2 class="sec">Live preview</h2>' +
-'<div class="waprev" id="mkPrev"></div>' +
-'<div class="row" style="margin-top:12px"><button class="btn primary" id="mkApply">Apply to bot</button><button class="btn" id="mkCopy">Copy tag</button><span class="hint" id="mkState"></span></div>';
-$('#mkText', el).value = s.watermark || '';
-$('#mkFont', el).value = s.markFont || 'smallcaps';
-$('#mkFrame', el).value = s.markFrame || 'none';
-$('#mkStyle', el).value = s.markStyle === 'text' ? 'text' : 'badge';
-$('#mkPos', el).value = s.markPos || 'top';
-$('#mkSub', el).value = s.markSub || '';
-$('#mkTime', el).checked = !!s.markTime;
-$('#mkInv', el).checked = !!s.markInvisible;
+'</div></details>';
+const setv = (id, v) => { const n = $('#' + id, el); if (n) n.value = v == null ? '' : v; };
+const setc = (id, v) => { const n = $('#' + id, el); if (n) n.checked = !!v; };
+setc('pmOn', s.pmEnabled);
+setv('pmTheme', s.pmTheme || 'premium');
+setv('pmTitle', s.pmTitle || '');
+setv('pmEmoji', s.pmEmoji == null ? '🪶' : s.pmEmoji);
+setv('pmFont', s.pmFont || 'bold');
+setv('pmFrame', s.pmFrame || 'star');
+setv('pmBadge', s.pmBadge === 'text' ? 'text' : 'card');
+setv('pmDivider', s.pmDivider || 'stars');
+setv('pmTagline', s.pmTagline || '');
+setv('pmSignature', s.pmSignature || '');
+setv('pmLink', s.pmLink || '');
+setc('pmTime', s.pmTime); setc('pmDate', s.pmDate); setc('pmVerify', s.pmVerify); setc('pmBold', s.pmBold); setc('pmUpper', s.pmUpper);
+setv('mkText', s.watermark || ''); setv('mkFont', s.markFont || 'smallcaps'); setv('mkFrame', s.markFrame || 'none');
+setv('mkStyle', s.markStyle === 'text' ? 'text' : 'badge'); setv('mkPos', s.markPos || 'top'); setv('mkSub', s.markSub || '');
+setc('mkTime', s.markTime); setc('mkInv', s.markInvisible);
 const patch = () => ({
+pmEnabled: $('#pmOn', el).checked, pmTheme: $('#pmTheme', el).value, pmTitle: $('#pmTitle', el).value,
+pmEmoji: $('#pmEmoji', el).value, pmFont: $('#pmFont', el).value, pmFrame: $('#pmFrame', el).value,
+pmBadge: $('#pmBadge', el).value, pmDivider: $('#pmDivider', el).value, pmTagline: $('#pmTagline', el).value,
+pmSignature: $('#pmSignature', el).value, pmLink: $('#pmLink', el).value,
+pmTime: $('#pmTime', el).checked, pmDate: $('#pmDate', el).checked, pmVerify: $('#pmVerify', el).checked,
+pmBold: $('#pmBold', el).checked, pmUpper: $('#pmUpper', el).checked,
 watermark: $('#mkText', el).value, markFont: $('#mkFont', el).value, markFrame: $('#mkFrame', el).value,
 markStyle: $('#mkStyle', el).value, markPos: $('#mkPos', el).value, markSub: $('#mkSub', el).value,
 markTime: $('#mkTime', el).checked, markInvisible: $('#mkInv', el).checked
@@ -473,13 +516,35 @@ clearTimeout(timer);
 timer = setTimeout(async () => {
 try {
 const r = await api('/api/mark-preview', { method:'POST', body:{ patch: patch() } });
+const pm = r.premium || {};
+if (pm.enabled) {
+if (pm.badge === 'card') {
+const sub = [pm.tagline, pm.time ? new Date().toTimeString().slice(0,5) : '', pm.date ? new Date().toISOString().slice(0,10) : '', pm.verify ? 'Verified' : ''].filter(Boolean).join(' · ');
+$('#mkPrev', el).innerHTML = '<div class="wabub out"><div class="wacard"><img src="/logo.png" alt=""><div><b>' + esc(pm.title) + '</b><small>' + esc(sub) + '</small></div></div>Sample outgoing reply.' + (pm.signature ? '<div style="margin-top:8px;font-size:11.5px;color:#9fb0b8">' + esc(pm.divider && pm.divider !== 'none' ? pm.divider + '\n' : '') + esc(pm.signature) + '</div>' : '') + '<span class="tick">12:00 ✓✓</span></div>';
+} else {
+$('#mkPrev', el).innerHTML = '<div class="wabub out"><div class="marktext">' + esc(pm.display) + '</div>' + (pm.divider && pm.divider !== 'none' ? '<div class="hint" style="margin:4px 0">' + esc(pm.divider) + '</div>' : '') + 'Sample outgoing reply.' + (pm.signature ? '<div style="margin-top:8px;font-size:11.5px;color:#9fb0b8">' + esc(pm.signature) + '</div>' : '') + '<span class="tick">12:00 ✓✓</span></div>';
+}
+} else {
 $('#mkPrev', el).innerHTML = markBubble({ core: r.core, display: r.display }, r.style, r.sub, r.time);
+}
 } catch (e) {
 $('#mkPrev', el).innerHTML = '<div class="hint">' + (e.status === 401 ? 'Set token to preview custom styles.' : esc(e.message)) + '</div>';
 }
 }, 180);
 };
 $$('input,select', el).forEach(i => i.addEventListener('input', preview));
+$('#pmThemeApply', el).addEventListener('click', async () => {
+try {
+const r = await api('/api/mark-theme', { method:'POST', body:{ theme: $('#pmTheme', el).value } });
+const ns = r.settings || {};
+setc('pmOn', true); setv('pmTheme', ns.pmTheme || $('#pmTheme', el).value);
+setv('pmEmoji', ns.pmEmoji || ''); setv('pmFont', ns.pmFont || 'bold'); setv('pmFrame', ns.pmFrame || 'star');
+setv('pmBadge', ns.pmBadge === 'text' ? 'text' : 'card'); setv('pmDivider', ns.pmDivider || 'stars');
+setv('pmTagline', ns.pmTagline || ''); setv('pmSignature', ns.pmSignature || '');
+setc('pmTime', ns.pmTime); setc('pmDate', ns.pmDate); setc('pmVerify', ns.pmVerify); setc('pmBold', ns.pmBold); setc('pmUpper', ns.pmUpper);
+$('#mkState', el).textContent = 'Theme applied: ' + ($('#pmTheme', el).value); preview(); refreshStatus();
+} catch (e) { $('#mkState', el).textContent = e.status === 401 ? 'Token required.' : e.message; }
+});
 preview();
 $('#mkCopy', el).addEventListener('click', async () => {
 const txt = $('#mkPrev b', el) ? $('#mkPrev b', el).textContent : ($('.marktext', el) ? $('.marktext', el).textContent : '');
@@ -653,6 +718,8 @@ const cmds = [
 ['.micro chat list', 'List per-chat overrides'],
 ['.micro doctor', 'Health check with warnings'],
 ['.micro status', 'Pause and override summary'],
+['.micro mark theme classic|premium|luxury|neon|minimal|verified|bank', 'Apply a premium watermark theme'],
+['.micro mark preview', 'Preview the premium watermark'],
 ];
 $('.content', el).innerHTML =
 '<p class="hint" style="margin-bottom:10px">Owner commands for Ladybug Mini / Baileys bots. Changes made here in Micro OS are written to the same settings file.</p>' +
@@ -662,7 +729,7 @@ cmds.map(([c, d]) => '<tr><td><code>' + esc(c) + '</code></td><td>' + esc(d) + '
 '<h2 class="sec">Pacing API</h2>' +
 '<pre class="code">POST /plan   Authorization: Bearer $MICRO_TOKEN\n{"text":"your reply","mode":"fast","elapsedMs":400}\n→ {"readDelayMs":312,"typingMs":611,"waitMs":211,"presence":"composing"}</pre>' +
 '<h2 class="sec">Micro OS API</h2>' +
-'<pre class="code">GET  /api/status        public overview + live stats\nGET  /api/doctor        health check + warnings\nGET  /api/settings      full settings (token)\nPOST /api/settings      patch settings (token)\nPOST /api/preset        apply preset (token)\nPOST /api/simulate      pacing simulation (token)\nPOST /api/mark-preview  watermark preview (token)\nPOST /api/pause         pause/resume pacing (token)\nPOST /api/chat-mode     per-chat override (token)\nGET  /api/export        settings backup (token)\nPOST /api/import        restore backup (token)\nGET  /api/audit?n=25    recent audit events (token)\nGET  /api/search?q=     universal local search\nGET  /api/search/suggest?q=  type-ahead suggestions\nGET  /api/websearch?q=  web search via DuckDuckGo\nPOST /api/search/docs   add a search doc (token)</pre>';
+'<pre class="code">GET  /api/status        public overview + live stats\nGET  /api/doctor        health check + warnings\nGET  /api/settings      full settings (token)\nPOST /api/settings      patch settings (token)\nPOST /api/preset        apply preset (token)\nPOST /api/simulate      pacing simulation (token)\nPOST /api/mark-preview  watermark preview incl. premium (token)\nPOST /api/mark-theme    apply a premium watermark theme (token)\nPOST /api/pause         pause/resume pacing (token)\nPOST /api/chat-mode     per-chat override (token)\nGET  /api/export        settings backup (token)\nPOST /api/import        restore backup (token)\nGET  /api/audit?n=25    recent audit events (token)\nGET  /api/search?q=     universal local search\nGET  /api/search/suggest?q=  type-ahead suggestions\nGET  /api/websearch?q=  web search via DuckDuckGo\nPOST /api/search/docs   add a search doc (token)</pre>';
 }
 /* ---------- search ---------- */
 const SEARCH_ICONS = { command:'⌨️', setting:'⚙️', preset:'🎛️', feature:'🧩', api:'🔌', audit:'📜', doc:'📝', web:'🌐' };
