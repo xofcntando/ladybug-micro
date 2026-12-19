@@ -11,7 +11,7 @@ const h = require('../../utils/humanize');
 let plus;
 try { plus = require('../../utils/plus'); } catch (_) { plus = null; }
 
-const USAGE = '.micro pause [minutes] | resume | chat <number> fast|natural|off|reset | chat list | doctor | status';
+const USAGE = '.micro pause [minutes] | resume | chat <number> fast|natural|off|reset | chat list | doctor | status | mark [theme <name>|on|off|preview]';
 
 module.exports = {
   name: 'micro',
@@ -52,6 +52,30 @@ module.exports = {
       const d = plus.doctor(sock);
       const lines = d.warnings.length ? d.warnings.map((w) => '⚠️ ' + w).join('\n') : '✅ No warnings.';
       return extra.reply(`🩺 *Micro doctor*\n\n${lines}\n\nPaused: *${d.info.paused ? 'yes' : 'no'}*\nMode: *${d.info.effectiveMode}* (configured ${d.info.mode})\nPreset: *${d.info.preset}*\nChat overrides: *${d.info.chatOverrides.length}*`);
+    }
+    if (a === 'mark') {
+      let pm;
+      try { pm = require('../../utils/premiummark'); } catch (_) { pm = null; }
+      if (!pm) return extra.reply('⚠️ Premium watermark is not installed. Run the Ladybug Micro installer once.');
+      const sub = String(args[1] || '').toLowerCase();
+      const h = require('../../utils/humanize');
+      if (sub === 'theme' || sub === 'preset') {
+        const name = String(args[2] || '').toLowerCase();
+        if (!pm.THEMES[name]) return extra.reply('🎨 Themes: ' + Object.keys(pm.THEMES).join(', ') + '\n\nUse: .micro mark theme premium');
+        h.save(pm.theme(name));
+        const r = pm.render(h.load());
+        return extra.reply(`✨ *Premium watermark theme:* ${name}\n\n${r.display}\n${r.tagline ? '\n_' + r.tagline + '_' : ''}${r.signature ? '\n' + r.signature : ''}`);
+      }
+      if (sub === 'on' || sub === 'off') {
+        h.save({ pmEnabled: sub === 'on' });
+        return extra.reply(sub === 'on' ? '✨ Premium watermark *on*.' : '✨ Premium watermark *off* (classic watermark applies).');
+      }
+      if (sub === 'preview') {
+        const r = pm.render(h.load());
+        return extra.reply(`✨ *Premium watermark preview*\n\n${r.display}${r.tagline ? '\n\n_' + r.tagline + '_' : ''}${r.signature ? '\n' + r.signature : ''}\n\nThemes: ${Object.keys(pm.THEMES).join(', ')}`);
+      }
+      const cur = h.settings();
+      return extra.reply(`✨ *Premium watermark*\n\nEnabled: *${cur.pmEnabled ? 'yes' : 'no'}*\nTheme: *${cur.pmTheme || 'premium'}*\nFont: *${cur.pmFont || 'bold'}*  ·  Frame: *${cur.pmFrame || 'star'}*  ·  Badge: *${cur.pmBadge || 'card'}*\nTagline: ${cur.pmTagline || '—'}\nSignature: ${cur.pmSignature || '—'}\nClock: *${cur.pmTime ? 'on' : 'off'}*  ·  Date: *${cur.pmDate ? 'on' : 'off'}*  ·  Verified: *${cur.pmVerify ? 'on' : 'off'}*\n\nUse: .micro mark theme premium|luxury|neon|verified|minimal|classic|bank · .micro mark on|off · .micro mark preview`);
     }
     if (a === 'status') {
       const st = plus.doctor(sock).info;
