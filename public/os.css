@@ -137,3 +137,27 @@ pre.code{background:#00000045;border:1px solid var(--line);border-radius:10px;pa
   .icon{width:76px}
   .win{min-width:0}
 }
+/* search app */
+.searchbar{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.searchbar input{flex:1;min-width:0;padding:11px 14px;border-radius:11px;border:1px solid var(--line);background:#00000045;font-size:15px}
+.searchbar input:focus{border-color:var(--amber);outline:none}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tab{padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:#ffffff0a;font-size:12px;color:var(--mute)}
+.tab.active{background:var(--amber);color:var(--amber-ink);border-color:transparent;font-weight:700}
+.sres{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:#ffffff08;margin-bottom:8px;cursor:pointer}
+.sres:hover{background:#ffffff14;border-color:#ffffff3a}
+.sres .ico{font-size:17px;flex:none;margin-top:1px}
+.sres .main{flex:1;min-width:0}
+.sres .ttl{font-weight:700;font-size:13.5px;line-height:1.35}
+.sres .snip{font-size:12px;color:var(--mute);margin-top:3px;line-height:1.45;word-wrap:break-word}
+.sres .url{font:11px var(--mono);color:var(--blue);margin-top:3px;word-break:break-all}
+.sres mark{background:#ffb70333;color:var(--amber);border-radius:3px;padding:0 2px}
+.sres .badge{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:1px 7px;margin-left:6px;vertical-align:middle}
+.smeta{font-size:11.5px;color:var(--mute);margin:4px 0 12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chipbtn{padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:#ffffff0c;font-size:12px;color:var(--ink)}
+.chipbtn:hover{background:#ffffff1c}
+.sdetail{border:1px solid var(--line);border-radius:12px;padding:14px;background:#ffffff0a;margin-top:12px}
+.sdetail h3{margin:0 0 6px;font-size:15px}
+.sdetail pre{margin:8px 0}
+.kbd{font:11px var(--mono);padding:2px 6px;border:1px solid var(--line);border-radius:5px;background:#ffffff0d;color:var(--mute)}
