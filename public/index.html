@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ladybug Micro Beta - WhatsApp bots that reply like people</title>
 <meta name="description" content="Beta: human-like typing, read receipts and pacing for WhatsApp bots, with presets for small businesses and banks and signed automatic upgrades.">
-<link rel="icon" href="/favicon.png">
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
 <style>
 :root{
   --night:#0f1030; --deep:#090a22; --panel:#16173f; --line:#ffffff1f;
@@ -114,7 +114,7 @@ footer{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--mute);fo
 <a class="skip" href="#main">Skip to content</a>
 <div class="w">
 <nav aria-label="Main">
-  <a class="brand" href="/"><img src="/logo.png" alt="">Ladybug Micro <span class="beta">Beta</span></a>
+  <a class="brand" href="/"><img src="/logo.svg" alt="">Ladybug Micro <span class="beta">Beta</span></a>
   <a class="l" href="#presets">Presets</a>
   <a class="l" href="#upgrades">Upgrades</a>
   <a class="l" href="#install">Install</a>
@@ -136,7 +136,7 @@ footer{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--mute);fo
 
   <div>
     <div class="phone" aria-label="Live demo of reply pacing">
-      <div class="ph-top"><img src="/favicon.png" alt=""><div><b id="who">Ladybug Mini</b><small id="presence">online</small></div></div>
+      <div class="ph-top"><img src="/logo.svg" alt=""><div><b id="who">Ladybug Mini</b><small id="presence">online</small></div></div>
       <div class="chat" id="chat" aria-live="polite"></div>
       <div class="ask" id="ask"></div>
     </div>
@@ -311,7 +311,7 @@ Authorization: Bearer $MICRO_TOKEN
     var d = bubble('in'), cfg = PRESET[preset];
     if (cfg.tag === 'badge') {
       var c = document.createElement('div'); c.className = 'card';
-      var im = document.createElement('img'); im.src = '/favicon.png'; im.alt = '';
+      var im = document.createElement('img'); im.src = '/logo.svg'; im.alt = '';
       var tx = document.createElement('div'), b = document.createElement('b'), s = document.createElement('small');
       b.textContent = cfg.mark; s.textContent = 'Ladybug Mini · Ntandomods'; tx.appendChild(b); tx.appendChild(s);
       c.appendChild(im); c.appendChild(tx); d.appendChild(c);
