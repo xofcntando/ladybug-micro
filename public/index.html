@@ -3,13 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ladybug Micro Beta - WhatsApp bots that reply like people</title>
-<meta name="description" content="Beta: human-like typing, read receipts and pacing for WhatsApp bots, with presets for small businesses and banks and signed automatic upgrades.">
+<title>Ladybug Micro — WhatsApp bots that reply like people</title>
+<meta name="description" content="Ladybug Micro: human-like pacing, self-healing autopilot, premium watermark, built-in search engine and a browser control center (Micro OS) for WhatsApp bots. Zero dependencies, signed automatic upgrades.">
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
+<meta property="og:title" content="Ladybug Micro — WhatsApp bots that reply like people">
+<meta property="og:description" content="Pacing, autopilot, premium watermark, search engine and Micro OS for Ladybug bots.">
+<meta property="og:image" content="/logo.svg">
 <style>
 :root{
-  --night:#0f1030; --deep:#090a22; --panel:#16173f; --line:#ffffff1f;
-  --ink:#f3f4ff; --mute:#b4b7e3; --amber:#ffb703; --amber-ink:#1a1400; --red:#ff5a66;
+  --night:#0b0c26; --deep:#07081c; --panel:#14173d; --panel2:#1b1f4d; --line:#ffffff1f;
+  --ink:#f3f4ff; --mute:#b4b7e3; --amber:#ffb703; --amber-ink:#1a1400; --red:#ff5a66; --green:#3ddc97; --violet:#b58cff;
   --wa-bg:#0b141a; --wa-in:#202c33; --wa-out:#005c4b; --wa-ink:#e9edef; --wa-mute:#8696a0; --wa-blue:#53bdeb;
   --serif:Georgia,"Iowan Old Style","Palatino Linotype",Palatino,serif;
   --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -17,35 +20,47 @@
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--night);color:var(--ink);font:1rem/1.65 var(--sans)}
+body{margin:0;background:
+  radial-gradient(900px 600px at 8% -5%, #2a2f7a55, transparent 60%),
+  radial-gradient(800px 600px at 95% 15%, #7a2a6a44, transparent 60%),
+  var(--night);color:var(--ink);font:1rem/1.65 var(--sans)}
 a{color:var(--amber)}
 :focus-visible{outline:3px solid var(--amber);outline-offset:3px;border-radius:6px}
-.w{max-width:1080px;margin:0 auto;padding:0 22px}
+.w{max-width:1120px;margin:0 auto;padding:0 22px}
 .skip{position:absolute;left:-999px;top:8px;background:var(--amber);color:var(--amber-ink);padding:8px 14px;border-radius:8px;z-index:9}
 .skip:focus{left:8px}
-.beta{display:inline-block;border:1px solid var(--amber);color:var(--amber);border-radius:999px;padding:1px 9px;font-size:.74rem;font-weight:700;letter-spacing:.02em;line-height:1.5;vertical-align:middle}
+.beta{display:inline-block;border:1px solid var(--amber);color:var(--amber);border-radius:999px;padding:1px 9px;font-size:.72rem;font-weight:700;letter-spacing:.02em;line-height:1.6;vertical-align:middle}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:#ffffff0a;font-size:.78rem;color:var(--mute)}
+.pill b{color:var(--ink)}
 
-nav{display:flex;align-items:center;gap:22px;padding:18px 0}
-nav .brand{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--ink);text-decoration:none;margin-right:auto}
-nav .brand img{width:34px;height:34px;border-radius:9px}
-nav a.l{color:var(--mute);text-decoration:none;font-size:.95rem}
+nav{position:sticky;top:0;z-index:20;background:#0b0c26cc;backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+nav .in{display:flex;align-items:center;gap:20px;padding:12px 0}
+nav .brand{display:flex;align-items:center;gap:10px;font-weight:800;color:var(--ink);text-decoration:none;margin-right:auto;letter-spacing:.01em}
+nav .brand img{width:36px;height:36px;border-radius:10px;box-shadow:0 6px 18px #0008}
+nav a.l{color:var(--mute);text-decoration:none;font-size:.92rem}
 nav a.l:hover{color:var(--ink)}
-@media(max-width:640px){nav a.l{display:none}}
+nav .osbtn{background:var(--amber);color:var(--amber-ink);padding:8px 15px;border-radius:9px;font-weight:700;font-size:.9rem;text-decoration:none}
+nav .osbtn:hover{filter:brightness(1.08)}
+@media(max-width:760px){nav a.l{display:none}}
 
-.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center;padding:36px 0 64px}
-@media(max-width:900px){.hero{grid-template-columns:1fr;gap:36px}}
-h1{font:700 clamp(2.3rem,5.4vw,3.7rem)/1.06 var(--serif);letter-spacing:-.02em;margin:0 0 18px}
-.lede{color:var(--mute);font-size:1.12rem;max-width:30em;margin:0 0 26px}
-.cta{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:22px}
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center;padding:48px 0 64px}
+@media(max-width:920px){.hero{grid-template-columns:1fr;gap:36px}}
+.hero .mark{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.hero .mark img{width:72px;height:72px;border-radius:18px;box-shadow:0 16px 40px #000a}
+.hero .mark span{font-weight:700;color:var(--mute);font-size:.95rem}
+h1{font:700 clamp(2.4rem,5.4vw,3.9rem)/1.04 var(--serif);letter-spacing:-.025em;margin:0 0 18px}
+.lede{color:var(--mute);font-size:1.12rem;max-width:31em;margin:0 0 24px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:20px}
 .btn{display:inline-block;background:var(--amber);color:var(--amber-ink);padding:12px 22px;border-radius:10px;text-decoration:none;border:0;font:inherit;font-weight:700;cursor:pointer}
 .btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
 .btn:hover{filter:brightness(1.08)}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
 .status{display:inline-flex;align-items:center;gap:8px;font-size:.9rem;color:var(--mute)}
 .dot{width:9px;height:9px;border-radius:50%;background:#6b6f9c}
-.status.ok .dot{background:#3ddc97}.status.bad .dot{background:var(--red)}
+.status.ok .dot{background:var(--green);box-shadow:0 0 10px var(--green)}.status.bad .dot{background:var(--red)}
 
 .phone{background:var(--wa-bg);border-radius:26px;border:1px solid var(--line);box-shadow:0 30px 80px #0009;overflow:hidden;max-width:420px;width:100%;margin-left:auto}
-@media(max-width:900px){.phone{margin:0 auto}}
+@media(max-width:920px){.phone{margin:0 auto}}
 .ph-top{display:flex;align-items:center;gap:10px;background:#1f2c34;padding:12px 14px}
 .ph-top img{width:36px;height:36px;border-radius:50%}
 .ph-top b{display:block;line-height:1.2;color:var(--wa-ink)}
@@ -70,7 +85,7 @@ h1{font:700 clamp(2.3rem,5.4vw,3.7rem)/1.06 var(--serif);letter-spacing:-.02em;m
 .ask button{background:#2a3942;color:var(--wa-ink);border:0;border-radius:999px;padding:7px 13px;font:inherit;font-size:.86rem;cursor:pointer}
 .ask button:hover{background:#34474f}.ask button:disabled{opacity:.5;cursor:wait}
 .control{margin-top:18px;max-width:420px;margin-left:auto}
-@media(max-width:900px){.control{margin:18px auto 0}}
+@media(max-width:920px){.control{margin:18px auto 0}}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
 .seg button{background:none;border:0;color:var(--mute);padding:9px 6px;border-radius:9px;font:inherit;font-size:.92rem;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
@@ -79,15 +94,24 @@ h1{font:700 clamp(2.3rem,5.4vw,3.7rem)/1.06 var(--serif);letter-spacing:-.02em;m
 .read{margin-top:10px;font:.82rem/1.5 var(--mono);color:var(--mute);min-height:2.6em}
 .lock{color:var(--amber)}
 
-section{padding:56px 0;border-top:1px solid var(--line)}
-h2{font:700 clamp(1.6rem,3.4vw,2.2rem)/1.15 var(--serif);margin:0 0 12px;letter-spacing:-.01em}
-.intro{color:var(--mute);max-width:40em;margin:0 0 28px}
-table{width:100%;border-collapse:collapse;font-size:.95rem}
-th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+section{padding:60px 0;border-top:1px solid var(--line)}
+h2{font:700 clamp(1.7rem,3.4vw,2.35rem)/1.15 var(--serif);margin:0 0 12px;letter-spacing:-.01em}
+.intro{color:var(--mute);max-width:44em;margin:0 0 28px}
+.eyebrow{font-size:.76rem;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);font-weight:700;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.grid{grid-template-columns:1fr}}
+.feat{background:linear-gradient(165deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:14px;padding:18px}
+.feat .ic{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-size:19px;background:#00000038;border:1px solid var(--line);margin-bottom:10px}
+.feat h3{margin:0 0 6px;font-size:1.03rem}
+.feat p{margin:0;color:var(--mute);font-size:.9rem;line-height:1.55}
+.feat code{font:.82rem var(--mono);color:var(--amber)}
+table{width:100%;border-collapse:collapse;font-size:.94rem}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
 thead th{color:var(--ink);font-weight:700;border-bottom:2px solid var(--line)}
-tbody th{color:var(--mute);font-weight:500;width:26%}
+tbody th{color:var(--mute);font-weight:500;width:24%}
 td.y{color:var(--ink)}
-.tw{overflow-x:auto}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:#ffffff06}
 dl.spec{display:grid;grid-template-columns:1fr 1fr;gap:0 48px;margin:0}
 @media(max-width:760px){dl.spec{grid-template-columns:1fr}}
 .spec div{padding:14px 0;border-bottom:1px solid var(--line)}
@@ -99,37 +123,78 @@ dl.spec{display:grid;grid-template-columns:1fr 1fr;gap:0 48px;margin:0}
 .safe{background:var(--panel);border-radius:14px;padding:18px 20px;color:var(--mute);margin:0}
 .safe b{color:var(--ink)}
 .codewrap{position:relative}
-pre{background:var(--deep);border:1px solid var(--line);border-radius:12px;padding:16px;overflow:auto;font:.88rem/1.6 var(--mono);color:#d7d9ff;margin:0}
+pre{background:var(--deep);border:1px solid var(--line);border-radius:12px;padding:16px;overflow:auto;font:.86rem/1.6 var(--mono);color:#d7d9ff;margin:0}
 .copy{position:absolute;top:10px;right:10px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 11px;font:inherit;font-size:.82rem;cursor:pointer}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:28px}
 @media(max-width:860px){.two{grid-template-columns:1fr}}
 h3{margin:0 0 10px;font-size:1.05rem}
 .cm{color:#8f93c9}
-.notice{background:var(--panel);border-left:4px solid var(--amber);border-radius:10px;padding:14px 18px;color:var(--mute);margin:0 0 26px}
+.notice{background:var(--panel);border-left:4px solid var(--amber);border-radius:10px;padding:14px 18px;color:var(--mute);margin:0}
 .notice b{color:var(--ink)}
+
+/* search demo */
+.searchbox{display:flex;gap:10px;margin:0 0 14px}
+.searchbox input{flex:1;min-width:0;padding:13px 16px;border-radius:12px;border:1px solid var(--line);background:#00000045;color:var(--ink);font:inherit;font-size:1rem}
+.searchbox input:focus{border-color:var(--amber);outline:none}
+.sres{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
+@media(max-width:700px){.sres{grid-template-columns:1fr}}
+.sr{background:#ffffff08;border:1px solid var(--line);border-radius:11px;padding:11px 13px}
+.sr b{display:block;font-size:.92rem}
+.sr small{color:var(--mute);font-size:.8rem;display:block;margin-top:3px;line-height:1.45}
+.sr .tag{font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--amber);font-weight:700}
+.sr mark{background:#ffb70333;color:var(--amber);border-radius:3px;padding:0 2px}
+
+/* watermark showcase */
+.wmshow{display:grid;grid-template-columns:1.05fr .95fr;gap:28px;align-items:center}
+@media(max-width:860px){.wmshow{grid-template-columns:1fr}}
+.wbub{background:var(--wa-out);border-radius:12px;border-top-right-radius:3px;padding:10px 12px;color:var(--wa-ink);max-width:380px;box-shadow:0 18px 50px #0008}
+.wbub .wacard{display:flex;gap:9px;align-items:center;background:#00000038;border-radius:9px;padding:8px 10px;margin-bottom:8px}
+.wbub .wacard img{width:36px;height:36px;border-radius:7px}
+.wbub .wacard b{display:block;font-size:.9rem;line-height:1.25}
+.wbub .wacard small{color:#a9b8bf;font-size:.74rem}
+.wbub .sig{margin-top:8px;font-size:.78rem;color:#b9c7cd}
+.wbub .div{color:#9fb0b8;letter-spacing:2px;font-size:.8rem;margin-top:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chips button{padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:#ffffff0c;color:var(--ink);font:inherit;font-size:.84rem;cursor:pointer}
+.chips button:hover{background:#ffffff1c}
+.chips button[aria-pressed=true]{background:var(--amber);color:var(--amber-ink);border-color:transparent;font-weight:700}
+
+.cmdgrid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:860px){.cmdgrid{grid-template-columns:1fr}}
+code{font-family:var(--mono);font-size:.88em}
 footer{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--mute);font-size:.9rem;display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between}
+footer a{color:var(--mute)}
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<div class="w">
-<nav aria-label="Main">
-  <a class="brand" href="/"><img src="/logo.svg" alt="">Ladybug Micro <span class="beta">Beta</span></a>
-  <a class="l" href="#presets">Presets</a>
-  <a class="l" href="#upgrades">Upgrades</a>
+<nav aria-label="Main"><div class="w in">
+  <a class="brand" href="/"><img src="/logo.svg" alt="">Ladybug Micro <span class="beta">v1.9</span></a>
+  <a class="l" href="#features">Features</a>
+  <a class="l" href="#search">Search</a>
+  <a class="l" href="#watermark">Watermark</a>
+  <a class="l" href="#commands">Commands</a>
   <a class="l" href="#install">Install</a>
   <a class="l" href="#api">API</a>
-  <a class="l" href="/os">Micro OS</a>
-</nav>
+  <a class="osbtn" href="/os">Open Micro OS →</a>
+</div></nav>
 
+<div class="w">
 <main id="main">
 <div class="hero">
   <div>
+    <div class="mark"><img src="/logo.svg" alt="Ladybug Micro logo"><span>Ladybug Micro · the complete bot layer</span></div>
     <h1>Bots that answer like a person would.</h1>
-    <p class="lede">Read receipts after a natural pause. Typing shown while the work runs. Replies that are never slower than they need to be. Presets for personal bots, small businesses and banks, and upgrades that reach every bot by themselves.</p>
+    <p class="lede">Human pacing, a self-healing autopilot, a premium watermark, a built-in search engine and a browser desktop (Micro OS) that controls it all. Zero dependencies, signed automatic upgrades.</p>
     <div class="cta">
-      <a class="btn" href="#install">Install in Ladybug Mini</a>
-      <a class="btn ghost" href="#upgrades">How upgrades work</a>
+      <a class="btn" href="/os">Open Micro OS</a>
+      <a class="btn ghost" href="#install">Install in Ladybug Mini</a>
+    </div>
+    <div class="badges">
+      <span class="pill">⚡ <b>Zero</b> dependencies</span>
+      <span class="pill">🔏 <b>Ed25519</b> signed updates</span>
+      <span class="pill">🩺 <b>Self-healing</b> autopilot</span>
+      <span class="pill">🔎 <b>Search</b> engine built in</span>
     </div>
     <div class="status" id="status" role="status"><span class="dot"></span><span id="statusText">Checking service...</span></div>
   </div>
@@ -159,7 +224,72 @@ footer{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--mute);fo
   <p class="notice"><b>Beta.</b> Micro is in public beta. Personal and business presets are ready to try. The bank preset gives you the building blocks (locked AI disclosure, audit trail, flood limit) but is not a compliance certificate: have your legal and security team review it, and use the official WhatsApp Business Platform for customer service at a bank. Pin bots with <code>MICRO_AUTOUPDATE=0</code> if you need change control during the beta.</p>
 </section>
 
+<section id="features">
+  <p class="eyebrow">Everything in one layer</p>
+  <h2>One install, the whole control plane</h2>
+  <p class="intro">Micro started as a pacing layer. It now carries the full stack that keeps a WhatsApp bot alive, visible and under control.</p>
+  <div class="grid">
+    <div class="feat"><div class="ic">⚡</div><h3>Human pacing</h3><p>Jittered read receipts, typing shown while the command runs, length-based typing time with zero added latency on slow commands, per-chat ordering and burst splitting.</p></div>
+    <div class="feat"><div class="ic">🩺</div><h3>Self-healing autopilot</h3><p>Failed voice notes, audio, buttons, menus and media fall back to plain text. A command that throws or finishes silently is retried and then answered with a notice — never silence.</p></div>
+    <div class="feat"><div class="ic">⏸️</div><h3>Micro Plus</h3><p><code>.micro pause 60</code> snoozes pacing and auto-resumes. Per-chat modes (<code>fast</code>, <code>natural</code>, <code>off</code>), a health doctor and settings backup/restore.</p></div>
+    <div class="feat"><div class="ic">✨</div><h3>Premium watermark</h3><p>7 themes, 16 fonts, 15 frames, emoji badge, tagline, signature, clock/date stamps, verified mark and a premium WhatsApp card. Never doubled.</p></div>
+    <div class="feat"><div class="ic">🔎</div><h3>Micro Search</h3><p>A real search engine over every bot command, setting, feature and API endpoint, plus your own notes and live web results. Typo-tolerant BM25 ranking.</p></div>
+    <div class="feat"><div class="ic">🖥️</div><h3>Micro OS</h3><p>A browser desktop at <code>/os</code>: My Bot, Control Panel, Stats, Pacing Lab, Watermark Studio, WhatsApp Demo, Health, Audit Log and Search.</p></div>
+    <div class="feat"><div class="ic">🛡️</div><h3>Guard &amp; chip</h3><p>Spintax, circuit breaker, daily cap and circadian pacing. One call wraps any client: <code>chip(sock, {profile:'business'})</code>.</p></div>
+    <div class="feat"><div class="ic">🔏</div><h3>Signed auto-updates</h3><p>Bots accept only cores signed by your Ed25519 key. Versions go forward only, bad cores are skipped, settings are never touched.</p></div>
+    <div class="feat"><div class="ic">🔌</div><h3>Fast API tools</h3><p>Built-in client for the Ladybug API: <code>.lbdl</code>, <code>.lbmusic</code>, <code>.lbvideo</code>, <code>.lbsearch</code>, <code>.lbai</code>, <code>.lbtts</code> and more, with caching and dedupe.</p></div>
+  </div>
+</section>
+
+<section id="search">
+  <p class="eyebrow">Micro Search</p>
+  <h2>Search everything Micro knows</h2>
+  <p class="intro">Type a command, a setting or a question. Results come from the live index on this service (commands, settings, features, API, audit) — try <code>watermark</code>, <code>pause</code> or <code>roll</code>.</p>
+  <div class="searchbox">
+    <input id="q" type="search" placeholder="Search commands, settings, features, API…" autocomplete="off" aria-label="Search Micro">
+    <button class="btn" type="button" id="go">Search</button>
+  </div>
+  <div class="sres" id="results" aria-live="polite"></div>
+</section>
+
+<section id="watermark">
+  <p class="eyebrow">Premium watermark</p>
+  <h2>A signature that looks made for your brand</h2>
+  <div class="wmshow">
+    <div>
+      <div class="wbub" id="wmbub" aria-live="polite">
+        <div class="wacard"><img src="/logo.svg" alt=""><div><b id="wmTitle">🪶 𝐀𝐈 𝐋𝐀𝐃𝐘𝐁𝐔𝐆 𝐌𝐈𝐍𝐈 ✔️ · 16:42</b><small id="wmSub">Premium AI · Verified · 16:42 · Verified</small></div></div>
+        <div>Your order is confirmed and will be delivered tomorrow morning.</div>
+        <div class="div" id="wmDiv">✦ ✦ ✦ ✦ ✦</div>
+        <div class="sig" id="wmSig">— Sent by Ladybug Mini ✦</div>
+      </div>
+      <div class="chips" id="wmChips" role="group" aria-label="Watermark themes">
+        <button type="button" data-theme="premium" aria-pressed="true">Premium</button>
+        <button type="button" data-theme="luxury" aria-pressed="false">Luxury</button>
+        <button type="button" data-theme="neon" aria-pressed="false">Neon</button>
+        <button type="button" data-theme="verified" aria-pressed="false">Verified</button>
+        <button type="button" data-theme="minimal" aria-pressed="false">Minimal</button>
+      </div>
+      <p class="read" id="wmNote">Preview rendered live from <code>/api/mark-preview</code>.</p>
+    </div>
+    <div>
+      <dl class="spec">
+        <div><dt>7 themes</dt><dd>premium, luxury, neon, verified, minimal, classic, bank</dd></div>
+        <div><dt>16 fonts</dt><dd>bold, script, fraktur, bubble, square, tiny, circled, fullwidth and more</dd></div>
+        <div><dt>15 frames</dt><dd>double, star, sparkle, fire, wave, tech, corners, brackets, heavy…</dd></div>
+        <div><dt>Card or text</dt><dd>Premium WhatsApp card with thumbnail, or copyable text block</dd></div>
+        <div><dt>Extras</dt><dd>Tagline, signature footer, divider, clock, date, verified mark, tap link</dd></div>
+        <div><dt>Clean replacement</dt><dd>Replaces the classic tag with no double mark, idempotent on retries</dd></div>
+      </dl>
+      <pre style="margin-top:16px">.micro mark theme luxury
+.micro mark preview
+.micro mark on | off</pre>
+    </div>
+  </div>
+</section>
+
 <section id="presets">
+  <p class="eyebrow">Service presets</p>
   <h2>One bot, three ways to behave</h2>
   <p class="intro">Switch with <code>.human preset personal|business|regulated</code>. In the regulated preset, the rules that protect customers cannot be switched off from chat or by editing the settings file.</p>
   <div class="tw"><table>
@@ -175,21 +305,57 @@ footer{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--mute);fo
   </table></div>
 </section>
 
-<section id="features">
-  <h2>What it does</h2>
-  <dl class="spec">
-    <div><dt>Fast by design</dt><dd>Time the command already took counts as typing time. Slow commands get zero extra delay.</dd></div>
-    <div><dt>Business hours</dt><dd>Outside your hours pacing turns natural, and an optional one-line note goes out once per customer, only as a reply.</dd></div>
-    <div><dt>Looks human</dt><dd>Jittered read receipts, and a typing or recording indicator while the work runs.</dd></div>
-    <div><dt>Audit trail without content</dt><dd>Time, event and a keyed-hash customer id. Never message text, never phone numbers.</dd></div>
-    <div><dt>Duplicate guard and flood limit</dt><dd>The same message delivered twice runs once. One polite warning, then silence. Owner exempt.</dd></div>
-    <div><dt>Every message type</dt><dd>Text, captions, images, video, documents, stickers and voice notes, with CJK, Arabic and Hebrew typing speed.</dd></div>
-    <div><dt>Any client</dt><dd>Baileys, whatsapp-web.js, any client through a three-function adapter, and a script for website chat widgets.</dd></div>
-    <div><dt>Never sends on its own</dt><dd>Presence errors never block a reply. Kill switch: <code>LADYBUG_HUMANIZE=0</code>.</dd></div>
-  </dl>
+<section id="commands">
+  <p class="eyebrow">Commands</p>
+  <h2>Owner commands for everything</h2>
+  <div class="cmdgrid">
+    <div>
+      <h3>Pacing &amp; service</h3>
+<pre>.human on|off|fast|natural
+.human read|typing|dedupe on|off
+.human limit N · quiet HH:MM HH:MM
+.human preset advanced|personal|business|regulated
+.human hours 09:00 17:00 weekdays
+.human afterhours We reply from 09:00.
+.human split on|off|<chars> · think on|off
+.human vip add|del|list <number>
+.human mark frame|font|time|hidden|sub|preview
+.human stats · audit · update</pre>
+    </div>
+    <div>
+      <h3>Micro Plus &amp; watermark</h3>
+<pre>.micro pause 60 · .micro resume
+.micro chat 2637... fast|natural|off|reset
+.micro chat list · .micro doctor · .micro status
+.micro mark theme premium|luxury|neon|verified|minimal
+.micro mark on|off · .micro mark preview</pre>
+      <h3 style="margin-top:18px">Fast API tools</h3>
+<pre>.lbdl [mp3|mp4] &lt;link&gt;
+.lbmusic &lt;song&gt; · .lbvideo [quality] &lt;name&gt;
+.lbsearch &lt;query&gt; · .lblyrics &lt;song&gt;
+.lbtranscript &lt;link&gt; · .lbai &lt;question&gt;
+.lbimage &lt;prompt&gt; · .lbtts &lt;text&gt; · .lbstatus</pre>
+    </div>
+  </div>
+  <p class="intro" style="margin-top:22px">Plus 190+ Ladybug commands — utility converters, dice, notes, reminders, clock, JSON, JWT, hashing, downloads, games and more — all indexed by Micro Search and listed with <code>.menu</code>.</p>
+</section>
+
+<section id="os">
+  <p class="eyebrow">Micro OS</p>
+  <h2>A desktop in the browser</h2>
+  <p class="intro">Open <a href="/os"><b>/os</b></a> on this service. Draggable windows, live status and full control — no token needed unless you set <code>MICRO_TOKEN</code>.</p>
+  <div class="grid">
+    <div class="feat"><div class="ic">🐞</div><h3>My Bot</h3><p>Live status, mode, preset, pause/resume, watermark preview and one-click fast/natural/toggle.</p></div>
+    <div class="feat"><div class="ic">⚙️</div><h3>Control Panel</h3><p>Every setting editable with preset locks enforced, written to the same file the bot reads.</p></div>
+    <div class="feat"><div class="ic">🧪</div><h3>Pacing Lab</h3><p>Simulate any reply: read delay, typing target, wait, burst split and a timeline.</p></div>
+    <div class="feat"><div class="ic">🏷️</div><h3>Watermark Studio</h3><p>Premium themes, every font/frame/divider and a live WhatsApp-style preview.</p></div>
+    <div class="feat"><div class="ic">🩺</div><h3>Health</h3><p>Warnings across core, Plus and autopilot, per-chat override editor and backup/restore.</p></div>
+    <div class="feat"><div class="ic">🔎</div><h3>Search</h3><p>Ctrl+K anywhere: local index, docs, audit and live web results in one window.</p></div>
+  </div>
 </section>
 
 <section id="upgrades">
+  <p class="eyebrow">Automatic upgrades</p>
   <h2>Upgrade Micro once, not every bot</h2>
   <p class="intro">Install in a bot one time. After that, new versions arrive on their own.</p>
   <ol class="flow">
@@ -201,8 +367,9 @@ footer{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--mute);fo
 </section>
 
 <section id="install">
+  <p class="eyebrow">Install</p>
   <h2>Install in Ladybug Mini</h2>
-  <p class="intro">One command patches <code>handler.js</code> (with a backup) and adds the owner command. Safe to run twice. Run it once more on bots installed before v1.2 to turn on automatic upgrades.</p>
+  <p class="intro">One command patches <code>handler.js</code> (with a backup), installs autopilot, Plus and the premium watermark, and adds the owner commands. Safe to run twice.</p>
   <div class="codewrap">
 <pre id="inst"><span class="cm"># check first, change nothing</span>
 node install-into-ladybug-mini.js /path/to/Ladybug-Mini --dry-run
@@ -211,28 +378,41 @@ node install-into-ladybug-mini.js /path/to/Ladybug-Mini
 
 <span class="cm"># in WhatsApp, owner only</span>
 .human preset business
+.micro mark theme premium
 .human hours 09:00 17:00 weekdays
-.human afterhours We reply from 09:00.
 .human update</pre>
     <button class="copy" type="button" data-copy="inst">Copy</button>
   </div>
 </section>
 
 <section id="api">
-  <h2>Pacing API for any bot or site</h2>
+  <p class="eyebrow">API</p>
+  <h2>One service, every endpoint</h2>
   <div class="two">
     <div>
-      <h3>Ask for a plan</h3>
+      <h3>Pacing plan</h3>
 <pre>POST /plan
-Authorization: Bearer $MICRO_TOKEN
-
 {"text":"your reply","mode":"fast","elapsedMs":400}
 
 {"readDelayMs":312,"typingMs":611,
  "waitMs":211,"presence":"composing"}</pre>
+      <h3 style="margin-top:18px">Search</h3>
+<pre>GET /api/search?q=watermark&amp;type=all
+GET /api/websearch?q=openai
+GET /api/doctor
+POST /api/mark-theme {"theme":"luxury"}</pre>
     </div>
     <div>
-      <h3>On a website chat</h3>
+      <h3>Control &amp; status</h3>
+<pre>GET  /api/status        live overview
+GET  /api/settings      full settings
+POST /api/settings      patch settings
+POST /api/pause         pause / resume
+POST /api/chat-mode     per-chat mode
+GET  /api/export        settings backup
+POST /api/import        restore backup
+GET  /api/audit?n=25    audit events</pre>
+      <h3 style="margin-top:18px">Website chat widget</h3>
 <pre>&lt;script src="/micro-widget.js"&gt;&lt;/script&gt;
 &lt;script&gt;
   LadybugMicro.reply(box, text, {mode:"fast"});
@@ -243,8 +423,9 @@ Authorization: Bearer $MICRO_TOKEN
 </main>
 
 <footer>
-  <span>Made by Ntandomods &middot; Beta</span>
+  <span>Made by Ntandomods &middot; <span class="beta">Beta</span></span>
   <span id="ver">Core version: checking</span>
+  <a href="/os">Micro OS</a>
   <a href="/healthz">Service status</a>
 </footer>
 </div>
@@ -374,12 +555,64 @@ Authorization: Bearer $MICRO_TOKEN
     };
   });
 
+  /* search demo */
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+  function hl(text, q) {
+    var safe = esc(text || '');
+    String(q || '').split(/\s+/).filter(function (t) { return t.length >= 2; }).forEach(function (t) {
+      try { safe = safe.replace(new RegExp('(' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi'), '<mark>$1</mark>'); } catch (e) {}
+    });
+    return safe;
+  }
+  function runSearch() {
+    var q = $('q').value.trim(), box = $('results');
+    if (!q) { box.textContent = ''; return; }
+    box.innerHTML = '<p style="color:var(--mute)">Searching…</p>';
+    fetch('/api/search?q=' + encodeURIComponent(q) + '&limit=6').then(function (r) { return r.json(); }).then(function (d) {
+      if (!d.results || !d.results.length) { box.innerHTML = '<p style="color:var(--mute)">No matches for “' + esc(q) + '”. Try the Search app in Micro OS for the web tab.</p>'; return; }
+      box.innerHTML = d.results.map(function (r) {
+        return '<div class="sr"><span class="tag">' + esc(r.type) + '</span><b>' + hl(r.title, q) + '</b><small>' + hl(r.snippet, q) + '</small></div>';
+      }).join('');
+    }).catch(function () { box.innerHTML = '<p style="color:var(--mute)">Search is unavailable right now.</p>'; });
+  }
+  var qEl = $('q');
+  if (qEl) {
+    var tmr = null;
+    qEl.addEventListener('input', function () { clearTimeout(tmr); tmr = setTimeout(runSearch, 220); });
+    qEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') { clearTimeout(tmr); runSearch(); } });
+    $('go').onclick = runSearch;
+    qEl.value = 'watermark'; runSearch();
+  }
+
+  /* premium watermark preview */
+  var WM = {
+    premium: { title: '🪶 𝐀𝐈 𝐋𝐀𝐃𝐘𝐁𝐔𝐆 𝐌𝐈𝐍𝐈 ✔️ · 16:42', sub: 'Premium AI · Verified · 16:42 · Verified', div: '✦ ✦ ✦ ✦ ✦', sig: '— Sent by Ladybug Mini ✦' },
+    luxury: { title: '✨ 𝒜ℐ 🫆 ℒ𝒜𝒟𝒴ℬ𝒰𝒢 ℳℐ𝒩ℐ ✔️ · 16:42', sub: 'Luxury Edition · Concierge · 16:42 · Verified', div: '══════════════════', sig: '— Crafted with care ✨' },
+    neon: { title: '⚡ 🅐🅘 🫆 🅛🅐🅓🅨🅑🅤🅖 🅜🅘🅝🅘 ✔️ · 16:42', sub: 'Neon AI · Fast Lane · 16:42 · Verified', div: '〰〰〰〰〰〰〰〰', sig: '— Powered by Micro ⚡' },
+    verified: { title: '✔️ 𝐀𝐈 🫆 𝐋𝐀𝐃𝐘𝐁𝐔𝐆 𝐌𝐈𝐍𝐈 ✔️ · 16:42', sub: 'Verified AI Assistant · 16:42 · Verified', div: '──────────────────', sig: '— Automated · Transparent' },
+    minimal: { title: 'AI 🫆 LADYBUG MINI', sub: 'Minimal · text style', div: '', sig: '' }
+  };
+  function setTheme(name) {
+    var w = WM[name]; if (!w) return;
+    $('wmTitle').textContent = w.title; $('wmSub').textContent = w.sub;
+    $('wmDiv').textContent = w.div; $('wmSig').textContent = w.sig;
+    $('wmDiv').style.display = w.div ? '' : 'none';
+    $('wmSig').style.display = w.sig ? '' : 'none';
+    Array.prototype.forEach.call(document.querySelectorAll('#wmChips button'), function (b) { b.setAttribute('aria-pressed', String(b.dataset.theme === name)); });
+    fetch('/api/mark-preview', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ patch: { pmEnabled: true, pmTheme: name } }) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { if (d && d.premium) { $('wmTitle').textContent = d.premium.title; if (d.premium.tagline) $('wmSub').textContent = [d.premium.tagline, d.premium.verify ? 'Verified' : ''].filter(Boolean).join(' · '); $('wmNote').textContent = 'Theme "' + name + '" rendered live from /api/mark-preview.'; } })
+      .catch(function () {});
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('#wmChips button'), function (b) { b.onclick = function () { setTheme(b.dataset.theme); }; });
+  setTheme('premium');
+
   var st = $('status'), stt = $('statusText');
   fetch('/healthz').then(function (r) { return r.json(); }).then(function () {
     st.className = 'status ok'; stt.textContent = 'Service online';
   }).catch(function () { st.className = 'status bad'; stt.textContent = 'Service not responding'; });
   fetch('/updates/manifest.json').then(function (r) { return r.json(); }).then(function (m) {
-    var v = JSON.parse(m.payload).version; $('ver').textContent = 'Latest signed core: v' + v + ' (beta)';
+    var v = JSON.parse(m.payload).version; $('ver').textContent = 'Latest signed core: v' + v;
     if (st.classList.contains('ok')) stt.textContent = 'Service online · core v' + v;
   }).catch(function () { $('ver').textContent = ''; });
 })();
