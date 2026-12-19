@@ -48,6 +48,7 @@ const APPS = [
 { id:'mark', title:'Watermark Studio', icon:'🏷️', w:600, h:540, render:renderMarkWin },
 { id:'demo', title:'WhatsApp Demo', icon:'💬', w:470, h:600, render:renderDemo },
 { id:'auto', title:'Automations', icon:'⏰', w:680, h:600, render:renderAutomations },
+{ id:'mcp', title:'MCP', icon:'🧩', w:680, h:600, render:renderMcp },
 { id:'health', title:'Health', icon:'🩺', w:600, h:520, render:renderDoctor, refresh:refreshDoctorWin },
 { id:'audit', title:'Audit Log', icon:'📜', w:560, h:440, render:renderAudit },
 { id:'commands', title:'Commands', icon:'⌨️', w:600, h:500, render:renderCommands },
@@ -598,6 +599,51 @@ add('<div class="wabub out">' + esc(reply) + '<span class="tick">' + new Date().
 $('#demoSend', el).addEventListener('click', send);
 $('#demoInput', el).addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
 }
+/* ---------- MCP ---------- */
+async function renderMcp(el) {
+$('.content', el).innerHTML =
+'<p class="hint" style="margin-bottom:10px">Connect Model Context Protocol servers (stdio). Configure with <code>RAPIDAPI_API_KEY</code> env, <code>data/mcp.json</code>, or paste a config below.</p>' +
+'<div class="row"><button class="btn primary" id="mcpConnectAll">Connect all</button><button class="btn" id="mcpRefresh">Refresh</button></div>' +
+'<div id="mcpList" style="margin-top:12px"></div>' +
+'<h2 class="sec">Call a tool</h2>' +
+'<div class="grid g2"><label class="f">Server<input id="mcpSrv" type="text" placeholder="server name"></label><label class="f">Tool<input id="mcpTool" type="text" placeholder="tool name"></label></div>' +
+'<label class="f" style="margin-top:8px">Arguments (JSON)<textarea id="mcpArgs" rows="3" placeholder=\'{"query":"weather in Harare"}\'>{"text":"hello"}</textarea></label>' +
+'<div class="row" style="margin-top:8px"><button class="btn primary" id="mcpCall">Call tool</button></div>' +
+'<pre class="code" id="mcpOut" style="margin-top:10px;display:none"></pre>' +
+'<h2 class="sec">Add server config</h2>' +
+'<label class="f">JSON config<textarea id="mcpCfg" rows="5" placeholder=\'{"mcpServers":{"name":{"command":"npx","args":["mcp-remote","https://..."]}}}\'></textarea></label>' +
+'<div class="row" style="margin-top:8px"><button class="btn" id="mcpSave">Save config</button></div>';
+const load = async () => {
+try {
+const r = await api('/api/mcp');
+const list = r.servers || [];
+$('#mcpList', el).innerHTML = list.length ? list.map(x => '<div class="sres" style="cursor:default"><div class="ico">🧩</div><div class="main"><div class="ttl">' + esc(x.name) + '<span class="badge">' + esc(x.status) + '</span></div><div class="snip">' + esc((x.args || []).join(' ')) + '</div>' + (x.error ? '<div class="snip" style="color:var(--red)">' + esc(x.error) + '</div>' : '') + (x.tools && x.tools.length ? '<div class="chips" style="margin-top:6px">' + x.tools.map(t => '<button class="chipbtn" data-srv="' + esc(x.name) + '" data-tool="' + esc(t.name) + '">' + esc(t.name) + '</button>').join('') + '</div>' : '') + '</div><div class="row"><button class="btn" data-conn="' + esc(x.name) + '">Connect</button><button class="btn" data-disc="' + esc(x.name) + '">Disconnect</button></div></div>').join('') : '<p class="hint">No MCP servers configured. Set RAPIDAPI_API_KEY on the service or paste a config below.</p>';
+$$('[data-conn]', el).forEach(b => b.addEventListener('click', async () => { try { toastIn(el, 'Connecting ' + b.dataset.conn + '…', 'ok'); await api('/api/mcp/connect', { method:'POST', body:{ name: b.dataset.conn } }); load(); } catch (e) { toastIn(el, e.status === 401 ? 'Token required.' : e.message, 'err'); } }));
+$$('[data-disc]', el).forEach(b => b.addEventListener('click', async () => { try { await api('/api/mcp/disconnect', { method:'POST', body:{ name: b.dataset.disc } }); load(); } catch (e) { toastIn(el, e.message, 'err'); } }));
+$$('.chipbtn[data-tool]', el).forEach(b => b.addEventListener('click', () => { $('#mcpSrv', el).value = b.dataset.srv; $('#mcpTool', el).value = b.dataset.tool; }));
+} catch (e) {
+$('#mcpList', el).innerHTML = '<div class="msg err" style="display:block">' + (e.status === 401 ? 'Token required for MCP.' : esc(e.message)) + '</div>';
+}
+};
+$('#mcpRefresh', el).addEventListener('click', load);
+$('#mcpConnectAll', el).addEventListener('click', async () => { try { await api('/api/mcp/connect', { method:'POST', body:{} }); toastIn(el, 'Connected.', 'ok'); load(); } catch (e) { toastIn(el, e.status === 401 ? 'Token required.' : e.message, 'err'); } });
+$('#mcpCall', el).addEventListener('click', async () => {
+const out = $('#mcpOut', el);
+try {
+let args = {};
+const raw = $('#mcpArgs', el).value.trim();
+if (raw) args = JSON.parse(raw);
+const r = await api('/api/mcp/call', { method:'POST', body:{ server: $('#mcpSrv', el).value.trim(), tool: $('#mcpTool', el).value.trim(), arguments: args } });
+out.style.display = 'block'; out.textContent = JSON.stringify(r.result, null, 2);
+} catch (e) { out.style.display = 'block'; out.textContent = 'Error: ' + (e.status === 401 ? 'token required' : e.message); }
+});
+$('#mcpSave', el).addEventListener('click', async () => {
+try { const cfg = JSON.parse($('#mcpCfg', el).value); await api('/api/mcp/config', { method:'POST', body: cfg }); toastIn(el, 'Config saved.', 'ok'); load(); }
+catch (e) { toastIn(el, 'Invalid JSON or save failed: ' + e.message, 'err'); }
+});
+load();
+}
+
 /* ---------- automations + webhooks ---------- */
 async function renderAutomations(el) {
 $('.content', el).innerHTML =
@@ -792,7 +838,7 @@ cmds.map(([c, d]) => '<tr><td><code>' + esc(c) + '</code></td><td>' + esc(d) + '
 '<h2 class="sec">Pacing API</h2>' +
 '<pre class="code">POST /plan   Authorization: Bearer $MICRO_TOKEN\n{"text":"your reply","mode":"fast","elapsedMs":400}\n→ {"readDelayMs":312,"typingMs":611,"waitMs":211,"presence":"composing"}</pre>' +
 '<h2 class="sec">Micro OS API</h2>' +
-'<pre class="code">GET  /api/status        public overview + live stats\nGET  /api/doctor        health check + warnings\nGET  /api/settings      full settings (token)\nPOST /api/settings      patch settings (token)\nPOST /api/preset        apply preset (token)\nPOST /api/simulate      pacing simulation (token)\nPOST /api/mark-preview  watermark preview incl. premium (token)\nPOST /api/mark-theme    apply a premium watermark theme (token)\nPOST /api/pause         pause/resume pacing (token)\nPOST /api/chat-mode     per-chat override (token)\nGET  /api/export        settings backup (token)\nPOST /api/import        restore backup (token)\nGET  /api/audit?n=25    recent audit events (token)\nGET  /api/automations   timed rules (token)\nPOST /api/automations   add timed rule (token)\nGET  /api/webhooks      webhooks + deliveries (token)\nPOST /api/webhooks      add webhook (token)\nGET  /api/metrics       JSON metrics\nGET  /metrics           Prometheus metrics\nGET  /api/search?q=     universal local search\nGET  /api/search/suggest?q=  type-ahead suggestions\nGET  /api/websearch?q=  web search via DuckDuckGo\nPOST /api/search/docs   add a search doc (token)</pre>';
+'<pre class="code">GET  /api/status        public overview + live stats\nGET  /api/doctor        health check + warnings\nGET  /api/settings      full settings (token)\nPOST /api/settings      patch settings (token)\nPOST /api/preset        apply preset (token)\nPOST /api/simulate      pacing simulation (token)\nPOST /api/mark-preview  watermark preview incl. premium (token)\nPOST /api/mark-theme    apply a premium watermark theme (token)\nPOST /api/pause         pause/resume pacing (token)\nPOST /api/chat-mode     per-chat override (token)\nGET  /api/export        settings backup (token)\nPOST /api/import        restore backup (token)\nGET  /api/audit?n=25    recent audit events (token)\nGET  /api/automations   timed rules (token)\nPOST /api/automations   add timed rule (token)\nGET  /api/webhooks      webhooks + deliveries (token)\nPOST /api/webhooks      add webhook (token)\nGET  /api/metrics       JSON metrics\nGET  /metrics           Prometheus metrics\nGET  /api/mcp           MCP servers + tools (token)\nPOST /api/mcp/connect   connect MCP server(s) (token)\nPOST /api/mcp/call      call an MCP tool (token)\nGET  /api/search?q=     universal local search\nGET  /api/search/suggest?q=  type-ahead suggestions\nGET  /api/websearch?q=  web search via DuckDuckGo\nPOST /api/search/docs   add a search doc (token)</pre>';
 }
 /* ---------- search ---------- */
 const SEARCH_ICONS = { command:'⌨️', setting:'⚙️', preset:'🎛️', feature:'🧩', api:'🔌', audit:'📜', doc:'📝', web:'🌐' };
