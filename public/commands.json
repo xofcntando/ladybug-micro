@@ -291,6 +291,18 @@
   "usage": ".ai <question>"
  },
  {
+  "name": "chatgpt",
+  "aliases": [
+   "gpt",
+   "gpt4",
+   "gpt4o",
+   "openai"
+  ],
+  "category": "ai",
+  "description": "Ask ChatGPT (GPT-4o) anything",
+  "usage": ".chatgpt <question> [--web] [--model=gpt-4o-mini]"
+ },
+ {
   "name": "imagine",
   "aliases": [
    "magic",
@@ -301,6 +313,23 @@
   "category": "ai",
   "description": "",
   "usage": "imagine <prompt>"
+ },
+ {
+  "name": "img",
+  "aliases": [
+   "image",
+   "imagine",
+   "draw",
+   "art",
+   "pic",
+   "gen",
+   "magic",
+   "aiimage",
+   "generate"
+  ],
+  "category": "ai",
+  "description": "Generate an image from a text prompt",
+  "usage": ".img <prompt> [--wide|--tall|--square] [--seed=123]"
  },
  {
   "name": "lbimage",
@@ -331,6 +360,16 @@
   "usage": "neko"
  },
  {
+  "name": "quote",
+  "aliases": [
+   "animequote",
+   "aq"
+  ],
+  "category": "anime",
+  "description": "A random anime quote with the character and show",
+  "usage": ".quote"
+ },
+ {
   "name": "random",
   "aliases": [
    "animerandom",
@@ -348,6 +387,16 @@
   "category": "anime",
   "description": "",
   "usage": "waifu"
+ },
+ {
+  "name": "christmas",
+  "aliases": [
+   "xmas",
+   "xmascountdown"
+  ],
+  "category": "festive",
+  "description": "Days left until Christmas",
+  "usage": ".christmas"
  },
  {
   "name": "8ball",
@@ -405,6 +454,17 @@
   "category": "fun",
   "description": "Playful gay percentage. Reply or mention a user.",
   "usage": ".gayrate (reply or @user)"
+ },
+ {
+  "name": "gift",
+  "aliases": [
+   "sendgift",
+   "give",
+   "giftcoins"
+  ],
+  "category": "fun",
+  "description": "Send coins or items to another member",
+  "usage": ""
  },
  {
   "name": "horse",
@@ -592,6 +652,17 @@
   "usage": ".crop (reply to sticker/image/video)"
  },
  {
+  "name": "define",
+  "aliases": [
+   "dict",
+   "meaning",
+   "dictionary"
+  ],
+  "category": "general",
+  "description": "Look up a word in the dictionary",
+  "usage": ".define <word>"
+ },
+ {
   "name": "diag",
   "aliases": [
    "health",
@@ -649,6 +720,27 @@
   "category": "general",
   "description": "Show today\\'s group chat statistics",
   "usage": ".groupstats"
+ },
+ {
+  "name": "help",
+  "aliases": [
+   "h",
+   "howto"
+  ],
+  "category": "general",
+  "description": "Show detailed help for one command",
+  "usage": ".help <command>"
+ },
+ {
+  "name": "id",
+  "aliases": [
+   "jid",
+   "chatid",
+   "whoami"
+  ],
+  "category": "general",
+  "description": "Show the JIDs for this chat and sender",
+  "usage": ".id (or reply to someone)"
  },
  {
   "name": "ladybug",
@@ -744,6 +836,16 @@
   "usage": ".ping"
  },
  {
+  "name": "poll",
+  "aliases": [
+   "vote",
+   "survey"
+  ],
+  "category": "general",
+  "description": "Create a native WhatsApp poll",
+  "usage": ".poll Question | option 1 | option 2 | ..."
+ },
+ {
   "name": "qr",
   "aliases": [
    "qrcode"
@@ -751,6 +853,17 @@
   "category": "general",
   "description": "Generate QR code from text",
   "usage": ".qr <text>"
+ },
+ {
+  "name": "rate",
+  "aliases": [
+   "rateus",
+   "rating",
+   "stars"
+  ],
+  "category": "general",
+  "description": "Rate the bot from 1 to 5 stars",
+  "usage": ".rate <1-5> [comment]"
  },
  {
   "name": "simage",
@@ -859,6 +972,18 @@
   "usage": ".vv2 (reply to view-once message)"
  },
  {
+  "name": "weekly",
+  "aliases": [
+   "songoftheweek",
+   "weeklysong",
+   "drop",
+   "sotw"
+  ],
+  "category": "general",
+  "description": "One song a week — love, zim, gospel, amapiano and more",
+  "usage": ".weekly | .weekly love | .weekly zim | .weekly next | .weekly on|off"
+ },
+ {
   "name": "zoom",
   "aliases": [
    "zoomin"
@@ -866,6 +991,17 @@
   "category": "general",
   "description": "Zoom a sticker in from all four sides. Run it again to zoom further. Stays 512x512.",
   "usage": ",zoom (reply to a sticker)"
+ },
+ {
+  "name": "bible",
+  "aliases": [
+   "verse",
+   "scripture",
+   "bibleverse"
+  ],
+  "category": "info",
+  "description": "Read Bible verses, chapters or a random verse",
+  "usage": ""
  },
  {
   "name": "book",
@@ -999,6 +1135,17 @@
   "category": "ladybug",
   "description": "Show a themed overview of this group",
   "usage": ".garden"
+ },
+ {
+  "name": "ladybugfact",
+  "aliases": [
+   "bugfact",
+   "ladybugfacts",
+   "fact"
+  ],
+  "category": "ladybug",
+  "description": "Get a random ladybug fact",
+  "usage": ".ladybugfact"
  },
  {
   "name": "speed",
@@ -1200,6 +1347,19 @@
   "usage": ".play <song name or link>  •  .play -v <video name or link>"
  },
  {
+  "name": "shazam",
+  "aliases": [
+   "whatsong",
+   "findsong",
+   "identify",
+   "songid",
+   "recognize"
+  ],
+  "category": "media",
+  "description": "Identify a song from audio, a voice note, a video or a link",
+  "usage": ".shazam (reply to audio/video) [start second] | .shazam <url> | .shazam status"
+ },
+ {
   "name": "song",
   "aliases": [
    "music",
@@ -1246,6 +1406,17 @@
   "usage": ".video <song name or YouTube link>"
  },
  {
+  "name": "yts",
+  "aliases": [
+   "ytsearch",
+   "youtubesearch",
+   "yt"
+  ],
+  "category": "media",
+  "description": "Search YouTube and list the top results",
+  "usage": ".yts [count] <search words>"
+ },
+ {
   "name": "afk",
   "aliases": [
    "away"
@@ -1280,6 +1451,16 @@
   "category": "owner",
   "description": "Check the Ladybug download API health (owner only)",
   "usage": ".apistatus"
+ },
+ {
+  "name": "autobio",
+  "aliases": [
+   "setbio",
+   "botbio"
+  ],
+  "category": "owner",
+  "description": "Set or auto-rotate the bot's WhatsApp about line",
+  "usage": ""
  },
  {
   "name": "autoreact",
@@ -1414,6 +1595,17 @@
   "category": "owner",
   "description": "Hot-reload all command modules without restarting",
   "usage": ".reload"
+ },
+ {
+  "name": "reports",
+  "aliases": [
+   "bugs",
+   "requests",
+   "inbox"
+  ],
+  "category": "owner",
+  "description": "Read bug reports and feature requests",
+  "usage": ".reports [bug|feature|feedback|rating] | .reports clear [kind]"
  },
  {
   "name": "restart",
