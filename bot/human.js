@@ -8,7 +8,7 @@ const cmd = h.command || {};
 
 module.exports = {
   name: 'human',
-  aliases: ['humanmode', 'micro'],
+  aliases: ['humanmode'],
   category: 'owner',
   description: 'Human-like typing, read receipts, pacing and business presets (owner only)',
   usage: cmd.usage || '.human',
