@@ -10,6 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const h = require('./humanize');
 const plus = require('./plus');
+const store = require('./store-supabase');
 
 const DATA_DIR = process.env.MICRO_DATA_DIR || path.join(__dirname, '..', 'data');
 const FILE = path.join(DATA_DIR, 'automations.json');
@@ -18,9 +19,11 @@ let timer = null;
 const lastRun = new Map(); // ruleId -> YYYY-MM-DD
 
 function load() {
+  if (store.isConfigured()) { const d = store.getDoc('automations'); return Array.isArray(d) ? d : []; }
   try { const l = JSON.parse(fs.readFileSync(FILE, 'utf8')); return Array.isArray(l) ? l : []; } catch (_) { return []; }
 }
 function save(list) {
+  if (store.isConfigured()) return store.saveDoc('automations', list);
   try {
     fs.mkdirSync(DATA_DIR, { recursive: true });
     const tmp = FILE + '.tmp';
