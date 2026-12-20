@@ -856,3 +856,113 @@ module.exports = {
     chats.clear(); seen.clear(); hits.clear(); warned.clear(); noted.clear(); chatOut.clear(); auditRing.length = 0;
   },
 };
+/* @micro-service-only-start */
+// Service-only Supabase bridge. scripts/build.js strips this block from the signed bot core,
+// so bots keep their no-network, local-settings-file privacy contract.
+let microStore = null;
+const __microOrig = { load, persist, audit, recentAudit, getStats, isDuplicate, overLimit, noteOut };
+function __microGuardSnapshot() {
+  return {
+    seen: Array.from(seen.entries()).slice(-500),
+    hits: Array.from(hits.entries()).slice(-500),
+    warned: Array.from(warned.entries()).slice(-500),
+    noted: Array.from(noted.entries()).slice(-500),
+    chatOut: Array.from(chatOut.entries()).slice(-500),
+  };
+}
+function __microSaveGuards() {
+  if (!microStore || typeof microStore.saveGuards !== 'function') return;
+  try { microStore.saveGuards(__microGuardSnapshot()); } catch (_) {}
+}
+function __microLoadGuards(g) {
+  if (!g || typeof g !== 'object') return;
+  const fill = (map, arr) => {
+    if (!Array.isArray(arr)) return;
+    map.clear();
+    for (const pair of arr) if (Array.isArray(pair)) map.set(pair[0], pair[1]);
+  };
+  fill(seen, g.seen); fill(hits, g.hits); fill(warned, g.warned); fill(noted, g.noted); fill(chatOut, g.chatOut);
+}
+function attachStore(adapter) {
+  microStore = adapter || null;
+  cache = null;
+  if (!microStore) return;
+  try {
+    const st = typeof microStore.getStats === 'function' ? microStore.getStats() : null;
+    if (st && typeof st === 'object') {
+      for (const k of ['handled', 'duplicates', 'limited', 'typed', 'typedMs', 'savedMs', 'reads', 'bursts', 'since']) {
+        if (st[k] != null && Number.isFinite(Number(st[k]))) stats[k] = Number(st[k]);
+      }
+    }
+    const g = typeof microStore.getGuards === 'function' ? microStore.getGuards() : null;
+    __microLoadGuards(g);
+  } catch (_) {}
+}
+load = function () {
+  if (!microStore) return __microOrig.load();
+  if (cache) return cache;
+  let saved = {};
+  try { saved = microStore.getSettings() || {}; } catch (e) { console.error('[humanize] store load error:', e.message); }
+  cache = enforce({ ...DEFAULTS, ...saved });
+  if (!cache.salt) { cache.salt = crypto.randomBytes(16).toString('hex'); persist(cache); }
+  if (!cache.bornAt) { cache.bornAt = Date.now(); persist(cache); }
+  return cache;
+};
+persist = function (cfg) {
+  if (!microStore) return __microOrig.persist(cfg);
+  try { return microStore.saveSettings(cfg) !== false; } catch (e) { console.error('[humanize] store save error:', e.message); return false; }
+};
+audit = function (type, data = {}) {
+  if (!microStore) return __microOrig.audit(type, data);
+  try {
+    const entry = { t: new Date().toISOString(), type, ...data };
+    auditRing.push(entry);
+    if (auditRing.length > 100) auditRing.shift();
+    if (!cache || !cache.audit) return;
+    microStore.appendLog(entry);
+  } catch (_) {}
+};
+recentAudit = function (n = 10) {
+  if (!microStore) return __microOrig.recentAudit(n);
+  const max = Math.max(1, Math.min(50, n));
+  let stored = [];
+  try { stored = typeof microStore.recentLogs === 'function' ? microStore.recentLogs(max) : []; } catch (_) {}
+  const merged = [...stored];
+  for (const e of auditRing.slice(-max)) {
+    if (!merged.some((x) => x.t === e.t && x.type === e.type)) merged.push(e);
+  }
+  return merged.slice(-max);
+};
+isDuplicate = function (id) {
+  const r = __microOrig.isDuplicate(id);
+  __microSaveGuards();
+  return r;
+};
+overLimit = function (sender, limit) {
+  const r = __microOrig.overLimit(sender, limit);
+  __microSaveGuards();
+  return r;
+};
+noteOut = function (jid) {
+  __microOrig.noteOut(jid);
+  __microSaveGuards();
+};
+getStats = function () { return __microOrig.getStats(); };
+module.exports.attachStore = attachStore;
+module.exports.load = load;
+module.exports.persist = persist;
+module.exports.audit = audit;
+module.exports.recentAudit = recentAudit;
+module.exports.getStats = getStats;
+module.exports.isDuplicate = isDuplicate;
+module.exports.overLimit = overLimit;
+module.exports.noteOut = noteOut;
+module.exports._storeSnapshot = () => ({
+  stats: {
+    handled: stats.handled, duplicates: stats.duplicates, limited: stats.limited,
+    typed: stats.typed, typedMs: stats.typedMs, savedMs: stats.savedMs,
+    reads: stats.reads, bursts: stats.bursts, since: stats.since,
+  },
+  guards: __microGuardSnapshot(),
+});
+/* @micro-service-only-end */
