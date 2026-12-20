@@ -24,12 +24,34 @@ sock = micro.humanizeSocket(sock);          // wrap once
 micro.onIncoming(sock, msg);                // call when a command starts
 micro.save({ mode: 'natural' });            // optional
 ```
-Kill switch: `LADYBUG_HUMANIZE=0`. Data dir: `MICRO_DATA_DIR`.
+Kill switch: `LADYBUG_HUMANIZE=0`. Data dir: `MICRO_DATA_DIR` (local fallback; the deployed service uses Supabase when configured).
 
 ## Deploy on Render
 1. Push this repo to GitHub.
 2. Render → New → Blueprint → pick the repo (uses `render.yaml`, free plan).
-3. Done. `GET /healthz` is the health check.
+3. Set `SUPABASE_SECRET_KEY` in the Render service environment (the Supabase service role key, `sync: false` in `render.yaml`; never commit it).
+4. Apply the SQL migration in `supabase/migrations/` to your Supabase project.
+5. Done. `GET /healthz` is the health check.
+
+## Storage (Supabase Postgres)
+The deployed service stores its state in Supabase Postgres through PostgREST (plain `fetch`, no npm dependency) whenever `SUPABASE_URL` and `SUPABASE_SECRET_KEY` are set. Tables live in the `public` schema with a `micro_` prefix, RLS is enabled, and no public policies are created (the service role key bypasses RLS):
+
+| Table | Contents |
+|---|---|
+| `micro_settings` | Humanize/Micro OS settings, preset, watermark, pause state and per-chat overrides (single `default` row, JSONB) |
+| `micro_stats` | Handled, duplicate, limited, typed, read and burst counters (single `default` row, JSONB) |
+| `micro_guards` | Dedupe/flood/rate-limit guard state (single `default` row, JSONB) |
+| `micro_logs` | Metadata-only audit events (one row per event; never message text or phone numbers) |
+| `micro_documents` | JSON documents for automations, webhooks, search docs and MCP config (one row per collection) |
+
+Apply `supabase/migrations/0001_micro_store.sql` once in the Supabase SQL editor or with the Supabase CLI. The service hydrates the cache at startup and writes through to PostgREST.
+
+Environment variables:
+- `SUPABASE_URL` — Supabase project URL (set in `render.yaml`).
+- `SUPABASE_SECRET_KEY` — Supabase service role key (set in Render, `sync: false`; required for Supabase storage).
+- `MICRO_DATA_DIR` — data directory for the local file fallback used by tests and standalone bots. When the Supabase variables are absent, settings/audit/automations/webhooks/search docs/MCP config fall back to files under `MICRO_DATA_DIR` / `data/` as before.
+
+The bot-side core (installed by `install-into-ladybug-mini.js`) keeps its privacy contract: it makes no network calls and stores its own settings file locally under `MICRO_DATA_DIR`; the Supabase bridge is stripped from the signed bot core and used only by the service.
 
 ### Pacing API (for any bot or site)
 ```

@@ -16,6 +16,7 @@
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
+const store = require('./store-supabase');
 
 const DATA_DIR = process.env.MICRO_DATA_DIR || path.join(__dirname, '..', 'data');
 const CONFIG_FILE = path.join(DATA_DIR, 'mcp.json');
@@ -44,6 +45,11 @@ function loadConfig() {
       if (env.trim().startsWith('{')) return JSON.parse(env);
       return JSON.parse(fs.readFileSync(env, 'utf8'));
     } catch (_) { /* fall through */ }
+  }
+  if (store.isConfigured()) {
+    const doc = store.getDoc('mcp');
+    if (doc && doc.mcpServers) return doc;
+    return defaultConfig();
   }
   try {
     const file = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
@@ -273,6 +279,7 @@ function disconnectAll() {
 
 /** Write a config (used by tests / setup). The file is kept in data/ (not in git). */
 function saveConfig(cfg) {
+  if (store.isConfigured()) { store.saveDoc('mcp', cfg); return 'supabase:micro_documents/mcp'; }
   fs.mkdirSync(DATA_DIR, { recursive: true });
   fs.writeFileSync(CONFIG_FILE, JSON.stringify(cfg, null, 2), 'utf8');
   return CONFIG_FILE;

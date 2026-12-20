@@ -15,6 +15,7 @@ const path = require('path');
 const http = require('http');
 const https = require('https');
 const crypto = require('crypto');
+const store = require('./store-supabase');
 
 const DATA_DIR = process.env.MICRO_DATA_DIR || path.join(__dirname, '..', 'data');
 const FILE = path.join(DATA_DIR, 'webhooks.json');
@@ -24,12 +25,14 @@ const deliveries = [];
 let seq = 0;
 
 function load() {
+  if (store.isConfigured()) { const d = store.getDoc('webhooks'); return Array.isArray(d) ? d : []; }
   try {
     const list = JSON.parse(fs.readFileSync(FILE, 'utf8'));
     return Array.isArray(list) ? list : [];
   } catch (_) { return []; }
 }
 function save(list) {
+  if (store.isConfigured()) return store.saveDoc('webhooks', list);
   try {
     fs.mkdirSync(DATA_DIR, { recursive: true });
     const tmp = FILE + '.tmp';

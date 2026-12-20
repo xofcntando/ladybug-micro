@@ -36,6 +36,7 @@ const premiumMark = require('./premiummark');
 const webhooks = require('./webhooks');
 const automations = require('./automations');
 const mcp = require('./mcp');
+const store = require('./store-supabase');
 
 const PORT = process.env.PORT || 10000;
 const TOKEN = process.env.MICRO_TOKEN || '';
@@ -447,8 +448,29 @@ async function handle(req, res) {
   send(res, 404, { error: 'not found' });
 }
 
-if (require.main === module) {
+async function start() {
+  if (store.isConfigured()) {
+    const ok = await store.init();
+    h.attachStore(store.humanizeAdapter());
+    const flush = () => {
+      try {
+        const snap = h._storeSnapshot();
+        store.saveStats(snap.stats);
+        store.saveGuards(snap.guards);
+      } catch (_) { /* persistence must never stop the service */ }
+    };
+    const timer = setInterval(flush, 5000);
+    if (timer.unref) timer.unref();
+    const shutdown = () => { flush(); store.flush().finally(() => process.exit(0)); };
+    process.once('SIGTERM', shutdown);
+    process.once('SIGINT', shutdown);
+    console.log('ladybug-micro storage: supabase' + (ok ? '' : ' (init failed; check migration and credentials)'));
+  } else {
+    console.log('ladybug-micro storage: local files (SUPABASE_URL/SUPABASE_SECRET_KEY not set)');
+  }
   automations.start();
   http.createServer(handle).listen(PORT, '0.0.0.0', () => console.log(`ladybug-micro on :${PORT}`));
 }
-module.exports = { handle };
+
+if (require.main === module) start();
+module.exports = { handle, start };
