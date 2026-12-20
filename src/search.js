@@ -14,6 +14,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const store = require('./store-supabase');
 
 const PUBLIC = path.join(__dirname, '..', 'public');
 const DATA_DIR = process.env.MICRO_DATA_DIR || path.join(__dirname, '..', 'data');
@@ -137,11 +138,13 @@ function loadCommands() {
 }
 
 function loadCustomDocs() {
+  if (store.isConfigured()) { const d = store.getDoc('search-docs'); return Array.isArray(d) ? d : []; }
   const list = loadJson(DOCS_FILE, []);
   return Array.isArray(list) ? list : [];
 }
 
 function saveCustomDocs(list) {
+  if (store.isConfigured()) return store.saveDoc('search-docs', list);
   try {
     fs.mkdirSync(DATA_DIR, { recursive: true });
     const tmp = DOCS_FILE + '.tmp';
