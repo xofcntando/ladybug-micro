@@ -15,3 +15,9 @@ services:
       # set your own value here to protect /plan and the control APIs.
       - key: LADYBUG_HUMANIZE
         value: "1"
+      # Supabase Postgres storage (public schema, micro_* tables, RLS with no public policies).
+      # Set SUPABASE_SECRET_KEY in the Render dashboard (service role key); never commit it.
+      - key: SUPABASE_URL
+        value: https://bczzuybrghmzwloumkcq.supabase.co
+      - key: SUPABASE_SECRET_KEY
+        sync: false
