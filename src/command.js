@@ -9,7 +9,7 @@ const USAGE = '.human on|off|fast|natural|read|typing|dedupe on/off|limit N|quie
   'chip student|business|bank|advanced|unlimited|preset advanced|personal|business|regulated|hours HH:MM HH:MM [weekdays|daily|mon,tue..]|hours off|' +
   'afterhours <text>|afterhours off|audit [N]|audit on/off|update|stats|' +
   'split on/off|split <min chars>|think on/off|chatlimit N|warmup on/off|vip add|del <number>|vip list|' +
-  'mark [text]|mark style badge|text|mark font ...|mark frame none|box|pill|line|brackets|' +
+  'mark [text]|mark style text|mark font ...|mark frame none|box|pill|line|brackets|' +
   'mark time on/off|mark hidden on/off|mark sub <text>|mark link <url>|mark top|bottom|mark preview';
 
 const DAY_NAMES = { mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6, sun: 7 };
@@ -65,7 +65,7 @@ module.exports = {
       return extra.reply('Chip profiles:\n• *student* - fast, light\n• *business* - natural pacing, audit trail\n• *bank* - regulated, locks on\n• *advanced* - full feature set\n• *unlimited* - no flood limit, no per-chat limit, no warm-up\n\nUse: .human chip student|business|bank|advanced|unlimited');
     }
     else if (a === 'preset') {
-      return extra.reply('Presets:\n• *advanced* - full feature set, natural pacing, audit trail, quiet hours, badge watermark\n• *personal* - fast, light limits\n• *business* - natural pacing, audit trail, duplicate guard locked\n• *regulated* - for banks and lenders: AI disclosure tag and audit trail cannot be turned off, flood limit 1-10\n\nUse: .human preset advanced|personal|business|regulated');
+      return extra.reply('Presets:\n• *advanced* - full feature set, natural pacing, audit trail, quiet hours, plain-text watermark\n• *personal* - fast, light limits\n• *business* - natural pacing, audit trail, duplicate guard locked\n• *regulated* - for banks and lenders: AI disclosure tag and audit trail cannot be turned off, flood limit 1-10\n\nUse: .human preset advanced|personal|business|regulated');
     }
     else if (a === 'hours' && b === 'off') apply({ hours: null });
     else if (a === 'hours' && time(b) && time(args[2])) {
