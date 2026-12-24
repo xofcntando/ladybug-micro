@@ -217,7 +217,7 @@ sock.chip.switch('business');                      // change profile at runtime
 - `unlimited` lifts every throttle this layer owns. WhatsApp's own server-side limits still apply, and the duplicate guard, circuit breaker and AI tag stay on. It is refused on `bank`, whose limits are locked.
 - Build fix: the signed core now bundles `guard.js` (it was missing, so a downloaded core could not load). Run `node scripts/release.js` with `MICRO_SIGNING_KEY` to publish v1.6.0.
 
-**Key rotation (v1.6.0).** The release key was replaced with a new Ed25519 pair (`keys/update.pub`). Bots installed before v1.6.0 trust the old public key, so they cannot verify v1.6.0: re-run the installer once on each of them (`node install-into-ladybug-mini.js <bot folder>`). After that, `.human update` works as described above. The private key is stored as `MICRO_SIGNING_KEY` in the Ninja vault, never in the repo.
+**Key rotation (v1.6.1).** The release key was replaced with a new Ed25519 pair (`keys/update.pub`). Bots installed before v1.6.1 trust an older public key, so they cannot verify v1.6.1: re-run the installer once on each of them (`node install-into-ladybug-mini.js <bot folder>`). After that, `.human update` works as described above. The private key is stored as `MICRO_SIGNING_KEY` in the hosting environment (Render), never in the repo.
 
 ## Micro OS (control center)
 
@@ -355,3 +355,31 @@ including the new packs:
 * **Utility pack** — `.unit`, `.hash`, `.clock`, `.remind`, `.pick`, `.roll`, `.json`, `.jwt`, `.bmi`, `.tip`, `.note`, `.age`
 * **Fun pack** — `.8ball`, `.wyr`
 * All menu/ping/list flows are plain-text styled cards (no buttons), and the premium watermark is on by default.
+
+## Android-safe defaults & WhatsApp ban safety (v2.2.1)
+
+Plain replies are plain text: the core watermark is **off by default** (`watermark: ''`), the
+default preset is **personal** (fast pacing, light limits), and `markStyle` is always `text`.
+`applyWatermark` never adds a `contextInfo.externalAdReply` card to plain text, because some
+Android WhatsApp builds hide the text or drop the bubble when a card is attached. Older
+installs that saved the legacy `AI 🫆 LADYBUG MINI` watermark or `badge` style are migrated
+to plain text on load.
+
+Internal payload flags (`__noSplit`, `__noCard`, any `_`-prefixed key) are stripped in
+`markSocket`, `humanizeSocket`, `premiummark.wrap` and `autopilot` before anything reaches
+Baileys. Messages flagged `__noSplit` (menus, command indexes) skip burst splitting and pacing
+and go out as one clean message.
+
+`src/safeSend.js` adds an opt-in outbound safety layer: blocks `@broadcast` /
+`status@broadcast` / `@newsletter`, strips media-less `caption`, non-interactive `footer` and
+unapproved ad cards, paces sends per chat (1.2-2 s jittered gap, 20 msgs/min) and globally
+(60 msgs/min), suppresses identical replies to the same chat within 60 s, and warns in logs
+as daily volume grows. `src/messageParse.js` unwraps ephemeral/view-once/document-with-caption/
+deviceSent/edited wrappers, extracts text from every Android message type, and resolves `@lid`
+senders to phone JIDs via `participantAlt`/`remoteJidAlt`/`senderPn`/`lidMapping`. Both are
+exported from `src/index.js` (`safeSend`, `messageParse`).
+
+`src/premiummark.js` now defaults `pmEnabled` to `false`; a premium card is only produced when
+the owner explicitly enables the premium mark. `src/autopilot.js` retries a failed send only
+once and never retries reactions/deletes/edits. See `BAN_SAFETY.md` for the full guidance.
+
