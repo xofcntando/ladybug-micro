@@ -224,6 +224,7 @@ footer a{color:var(--mute)}
   <a class="l" href="#features">Features</a>
   <a class="l" href="#search">Search</a>
   <a class="l" href="#watermark">Watermark</a>
+  <a class="l" href="#till">Ntando Till</a>
   <a class="l" href="#commands">Commands</a>
   <a class="l" href="#install">Install</a>
   <a class="l" href="#api">API</a>
@@ -433,6 +434,32 @@ node install-into-ladybug-mini.js /path/to/Ladybug-Mini
 .human hours 09:00 17:00 weekdays
 .human update</pre>
     <button class="copy" type="button" data-copy="inst">Copy</button>
+  </div>
+</section>
+
+<section id="till">
+  <p class="eyebrow">Ntando Till POS</p>
+  <h2>Your till, inside WhatsApp</h2>
+  <p class="intro">Link a Ntando Till instance to Ladybug Micro and ask the bot for today's sales, low stock, turnover, P&amp;L, shifts and receipt links. Alerts from the till can be queued for the bot too.</p>
+  <div class="grid">
+    <div class="feat" style="grid-column:1/-1">
+      <div class="ic">🏪</div>
+      <h3>Ntando Till connection</h3>
+      <p id="tillStatus" role="status">Checking Ntando Till connection…</p>
+      <p class="read" id="tillMeta" style="margin-top:8px"></p>
+      <div class="searchbox" style="margin-top:14px;flex-wrap:wrap">
+        <input id="tillUrl" type="url" placeholder="https://til-pos-4zky.onrender.com" aria-label="Ntando Till URL">
+        <input id="tillKey" type="password" placeholder="Till API key (til_…)" aria-label="Ntando Till API key" autocomplete="off">
+        <button class="btn" type="button" id="tillConnect">Connect</button>
+        <button class="btn ghost" type="button" id="tillUnlink">Unlink</button>
+      </div>
+      <p class="read" id="tillNote">Uses <code>X-API-Key</code>. You can also link from WhatsApp: <code>.till link &lt;url&gt; &lt;api-key&gt;</code> (owner only) or set <code>TIL_URL</code> and <code>TIL_API_KEY</code>.</p>
+    </div>
+    <div class="feat"><div class="ic">💰</div><h3><code>.till</code></h3><p>Today's sales summary: gross, orders, average ticket, payment mix and top 3 sellers.</p></div>
+    <div class="feat"><div class="ic">📦</div><h3><code>.till stock</code></h3><p>Low stock and reorder suggestions from the till.</p></div>
+    <div class="feat"><div class="ic">📈</div><h3><code>.till turnover</code> · <code>.till pnl</code></h3><p>Turnover for day/week/month and a profit &amp; loss view.</p></div>
+    <div class="feat"><div class="ic">🕒</div><h3><code>.till shift</code> · <code>.till receipt</code></h3><p>Open shifts and cash-up status, plus public receipt links by order ref.</p></div>
+    <div class="feat"><div class="ic">🔔</div><h3>Alerts</h3><p>Daily summary, low stock, large sale and shift-closed alerts posted to <code>/api/till/alert</code> and queued for the bot.</p></div>
   </div>
 </section>
 
@@ -657,6 +684,41 @@ GET  /api/audit?n=25    audit events</pre>
   }
   Array.prototype.forEach.call(document.querySelectorAll('#wmChips button'), function (b) { b.onclick = function () { setTheme(b.dataset.theme); }; });
   setTheme('premium');
+
+  /* Ntando Till card */
+  function loadTill() {
+    var box = $('tillStatus'), meta = $('tillMeta');
+    if (!box) return;
+    fetch('/api/till/status').then(function (r) { return r.json(); }).then(function (d) {
+      if (d.configured) {
+        box.innerHTML = '✅ Connected to <b>' + esc(d.url) + '</b>' + (d.ok ? ' · online' : ' · unreachable');
+        meta.textContent = 'Last check: ' + (d.lastCheck ? new Date(d.lastCheck).toLocaleString() : '—') + (d.source ? ' · source: ' + d.source : '');
+      } else {
+        box.innerHTML = '⚠️ <b>Not configured</b> — link a Ntando Till below or set <code>TIL_URL</code> and <code>TIL_API_KEY</code>.';
+        meta.textContent = '';
+      }
+    }).catch(function () { box.textContent = 'Could not read till status.'; });
+  }
+  var tillConnect = $('tillConnect');
+  if (tillConnect) {
+    tillConnect.onclick = function () {
+      var url = $('tillUrl').value.trim(), key = $('tillKey').value.trim(), note = $('tillNote');
+      if (!url || !key) { note.textContent = 'Enter the till URL and API key first.'; return; }
+      fetch('/api/till/link', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url: url, apiKey: key }) })
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+        .then(function (x) {
+          if (!x.ok) { note.textContent = '❌ ' + (x.d.error || 'Could not link'); return; }
+          $('tillKey').value = '';
+          note.textContent = '✅ Linked. Try .till in WhatsApp.';
+          loadTill();
+        }).catch(function () { note.textContent = '❌ Request failed.'; });
+    };
+    $('tillUnlink').onclick = function () {
+      fetch('/api/till/unlink', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({}) })
+        .then(function () { $('tillNote').textContent = 'Unlinked.'; loadTill(); }).catch(function () {});
+    };
+  }
+  loadTill();
 
   var st = $('status'), stt = $('statusText');
   fetch('/healthz').then(function (r) { return r.json(); }).then(function () {
