@@ -47,12 +47,12 @@ assert.strictEqual(h.frameMark('TAG', 'none'), 'TAG');
   const bottom = h.applyWatermark({ text: 'hello' }, { ...cfg, markPos: 'bottom' });
   assert.ok(bottom.text.startsWith('hello\n\n'));
   assert.strictEqual(h.applyWatermark(bottom, { ...cfg, markPos: 'bottom' }).text, bottom.text);
-  // badge: title stays the bare core so the clock cannot break idempotency
+  // badge style never creates an externalAdReply card; it falls back to a plain text tag
   const badge = { watermark: 'AI \u{1FAC6} LADYBUG', markStyle: 'badge', markTime: true, markSub: 'Ladybug Mini \u00b7 Test' };
   const b1 = h.applyWatermark({ text: 'hi' }, badge);
-  assert.strictEqual(b1.contextInfo.externalAdReply.title, 'AI \u{1FAC6} LADYBUG');
-  assert.ok(b1.contextInfo.externalAdReply.body.startsWith('Ladybug Mini \u00b7 Test \u00b7 '), 'clock in the card body');
-  assert.strictEqual(h.applyWatermark(b1, badge).contextInfo.externalAdReply.body, b1.contextInfo.externalAdReply.body);
+  assert.strictEqual(b1.contextInfo, undefined);
+  assert.ok(b1.text.includes('AI \u{1FAC6} LADYBUG') && b1.text.includes('hi'));
+  assert.strictEqual(h.applyWatermark(b1, badge).text, b1.text, 'never double-marked');
 }
 
 // ---- burst splitting ----
@@ -67,6 +67,7 @@ assert.strictEqual(h.frameMark('TAG', 'none'), 'TAG');
   assert.strictEqual(parts.join(' ').replace(/\s+/g, ' ').trim(), long.replace(/\s+/g, ' ').trim(), 'no text lost');
   assert.strictEqual(h.splitText({ text: long, edit: { id: '1' } }, cfg), null, 'edits are never split');
   assert.strictEqual(h.splitText({ text: long, image: {} }, cfg), null, 'media is never split');
+  assert.strictEqual(h.splitText({ text: long, __noSplit: true }, cfg), null, '__noSplit is never split');
   assert.strictEqual(h.splitText({ text: long }, { ...cfg, split: false }), null, 'off by default');
 }
 
