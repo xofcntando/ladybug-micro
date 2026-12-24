@@ -1,4 +1,4 @@
-<p align="center"><img src="public/logo.svg" width="120" alt="Ladybug Micro"></p>
+<p align="center"><img src="public/ntandomods-mark.png" width="110" alt="Ntandomods"><br><strong>Ladybug Micro by Ntandomods</strong><br><em>Systems, made with love</em></p>
 
 # Ladybug Micro (Beta)
 
