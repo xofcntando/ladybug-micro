@@ -31,7 +31,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const VERSION = '1.6.0';
+const VERSION = '1.6.1';
 const DB_PATH = process.env.MICRO_DATA_DIR || path.join(__dirname, '../data');
 const FILE = path.join(DB_PATH, 'humanize.json');
 const AUDIT_FILE = path.join(DB_PATH, 'humanize-audit.jsonl');
@@ -46,17 +46,17 @@ const DEFAULTS = {
   enabled: true, mode: 'fast', read: true, typing: true,
   dedupe: true,        // drop duplicate deliveries of the same message id
   limit: 6,            // max commands per sender per 10 s (0 = off)
-  watermark: 'AI \u{1FAC6} LADYBUG MINI', // tag added to every outgoing text/caption ('' = off)
+  watermark: '',        // tag added to every outgoing text/caption ('' = off by default)
   markFont: 'smallcaps', // smallcaps | bold | mono | italic | plain
   link: 'https://microbug.ntando.bot.cd/', // tap target of the badge; '' = no link. Never a GitHub URL.
-  markStyle: 'badge',    // 'card' = tag in the reply card (cannot be selected or copied), 'text' = plain line
+  markStyle: 'text',     // always plain text: externalAdReply cards break Android rendering
   markPos: 'top',       // 'top' (header) or 'bottom' (footer)
   markFrame: 'none',    // none | box | pill | line | brackets (text styles only)
   markTime: false,      // append the local time (HH:MM) to the tag
   markInvisible: false, // append a zero-width fingerprint of this install (leak tracing)
   markSub: 'Ladybug Mini \u00b7 Ntandomods', // badge subtitle line
   quiet: null,         // { from: 'HH:MM', to: 'HH:MM' } -> natural pacing at night
-  preset: 'advanced',  // advanced | personal | business | regulated (see PRESETS)
+  preset: 'personal',  // advanced | personal | business | regulated (see PRESETS)
   hours: null,         // { from: 'HH:MM', to: 'HH:MM', days: [1..7] } business hours; outside them pacing goes natural
   afterHours: '',      // optional one-line note sent ONLY as a reply to someone who just messaged outside hours
   audit: false,        // metadata-only audit trail (never message text)
@@ -81,8 +81,8 @@ const PRESETS = {
     settings: {
       mode: 'natural', limit: 10, dedupe: true, read: true, typing: true, audit: true,
       quiet: { from: '23:00', to: '06:00' },
-      markStyle: 'badge', markFont: 'smallcaps', markPos: 'top',
-      markFrame: 'box', markTime: true, markInvisible: true,
+      markStyle: 'text', markFont: 'smallcaps', markPos: 'bottom',
+      markFrame: 'none', markTime: true, markInvisible: false,
       split: true, splitMin: 220, splitMax: 3, think: true, chatLimit: 20, warmup: true,
     },
     lock: [],
@@ -143,7 +143,12 @@ function enforce(cfg) {
   c.watermark = String(c.watermark == null ? '' : c.watermark).slice(0, 60);
   c.afterHours = String(c.afterHours || '').replace(/[\r\n]+/g, ' ').slice(0, 300);
   if (!['none', 'box', 'pill', 'line', 'brackets'].includes(c.markFrame)) c.markFrame = 'none';
-  if (!['badge', 'card', 'text'].includes(c.markStyle)) c.markStyle = 'badge';
+  // Android renders plain text reliably; externalAdReply cards on plain text can hide or drop the
+  // bubble. Older installs saved markStyle 'badge'/'card' and the legacy default watermark, so
+  // migrate both to a plain reply.
+  const LEGACY_WATERMARK = 'AI \u{1FAC6} LADYBUG MINI';
+  if (c.watermark === LEGACY_WATERMARK) c.watermark = '';
+  c.markStyle = 'text';
   if (!['smallcaps', 'bold', 'mono', 'italic', 'plain', 'fullwidth', 'circled', 'serif', 'double'].includes(c.markFont)) c.markFont = 'plain';
   c.markTime = !!c.markTime;
   c.markInvisible = !!c.markInvisible;
@@ -407,28 +412,7 @@ function applyWatermark(content, cfg = load()) {
     return { ...content, text: `${body.trimEnd()}${sep}> ${mark}` };
   }
 
-  if (cfg.markStyle === 'badge' || cfg.markStyle === 'card') {
-    // Badge style: ONE small card on the bubble. Bold title = the tag, grey line = who sent it,
-    // ladybug thumbnail on the left. contextInfo.externalAdReply is a card, not text, so it cannot
-    // be selected or copied. It sits on the bubble, not in the timestamp row (the protocol gives
-    // bots no way to write beside the time).
-    const ci = content.contextInfo || {};
-    const old = ci.externalAdReply;
-    if (old && stripZW(old.title) === core) return content; // already marked
-    const sub = old ? [old.title, old.body].filter(Boolean).join(' \u00b7 ') : (cfg.markSub || 'Ladybug Mini \u00b7 Ntandomods');
-    const subLine = cfg.markTime ? `${sub} \u00b7 ${clockStr()}` : sub;
-    const card = {
-      ...(old || {}),
-      title: cfg.markInvisible ? core + fingerprint(cfg) : core,
-      body: subLine.slice(0, 80),
-      mediaType: 1,
-      thumbnail: (old && old.thumbnail) || THUMB,
-      showAdAttribution: false,
-      renderLargerThumbnail: false,
-    };
-    if (cfg.link) { card.sourceUrl = cfg.link; card.mediaUrl = cfg.link; }
-    return { ...content, contextInfo: { ...ci, externalAdReply: card } };
-  }
+  // Card/badge style removed: externalAdReply on plain text is not reliably rendered on Android.
 
   const key = hasText ? 'text' : (typeof content.caption === 'string' && content.caption.trim() ? 'caption' : null);
   if (!key) {
@@ -451,12 +435,25 @@ function markSocket(sock) {
   const orig = sock.sendMessage.bind(sock);
   sock.sendMessage = (jid, content, options) => {
     try {
+      content = stripInternal(content);
       if (isEnabled() && !isSystemJid(jid)) content = applyWatermark(content);
     } catch (_) { /* tagging must never stop a send */ }
     return orig(jid, content, options);
   };
   sock.__lbMarked = true;
   return sock;
+}
+
+/** Drop internal flags (__noSplit, __noCard, any _-prefixed key) before Baileys sees them. */
+function stripInternal(content) {
+  if (!content || typeof content !== 'object' || Buffer.isBuffer(content)) return content;
+  let changed = false;
+  const out = {};
+  for (const [k, v] of Object.entries(content)) {
+    if (k.startsWith('_')) { changed = true; continue; }
+    out[k] = v;
+  }
+  return changed ? out : content;
 }
 
 /** What the bot would "be doing" for this payload: composing, recording or nothing. */
@@ -605,6 +602,7 @@ function rampLimit(cfg = load()) {
 function splitText(content, cfg) {
   if (!cfg.split || !content || typeof content !== 'object') return null;
   if (typeof content.text !== 'string') return null;
+  if (content.__noSplit === true) return null;
   if ('edit' in content) return null;
   if (['buttons', 'templateButtons', 'sections', 'listMessage'].some((k) => k in content)) return null;
   if (MEDIA_KEYS.some((k) => k in content)) return null;
@@ -733,6 +731,18 @@ function humanizeSocket(sock) {
 
   const proxy = Object.create(sock);
   proxy.sendMessage = async (jid, content, options) => {
+    // Internal flags (__noSplit, __noCard, any _-prefixed key) never reach the socket.
+    // __noSplit messages (menus, command indexes) bypass burst splitting and pacing.
+    if (content && typeof content === 'object' && !Buffer.isBuffer(content)) {
+      const keys = Object.keys(content);
+      if (keys.some((k) => k.startsWith('_'))) {
+        const noSplit = content.__noSplit === true;
+        const clean = { ...content };
+        for (const k of keys) if (k.startsWith('_')) delete clean[k];
+        if (noSplit) return sock.sendMessage(jid, clean, options);
+        content = clean;
+      }
+    }
     if (!isEnabled() || isSystemJid(jid)) return sock.sendMessage(jid, content, options);
     const cfg = load();
     const parts = planParts(content, cfg);
@@ -825,6 +835,7 @@ module.exports = {
   typingTarget,
   presenceFor,
   applyWatermark,
+  stripInternal,
   renderMark,
   frameMark,
   fingerprint,

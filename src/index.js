@@ -7,4 +7,6 @@ const premiumMark = require('./premiummark');
 const webhooks = require('./webhooks');
 const automations = require('./automations');
 const mcp = require('./mcp');
-module.exports = Object.assign(h, { chip, autopilot, plus, premiumMark, webhooks, automations, mcp, adapters: require('./adapters') });
+const safeSend = require('./safeSend');
+const messageParse = require('./messageParse');
+module.exports = Object.assign(h, { chip, autopilot, plus, premiumMark, webhooks, automations, mcp, safeSend, messageParse, adapters: require('./adapters') });

@@ -98,7 +98,7 @@ const THEMES = {
 };
 
 const DEFAULTS = {
-  pmEnabled: true,
+  pmEnabled: false, // simple by default: turn on with .micro mark on
   pmTheme: 'premium',
   pmTitle: '',
   pmTagline: 'Premium AI \u00b7 Verified',
@@ -117,6 +117,18 @@ const DEFAULTS = {
 };
 
 const NEVER = ['react', 'delete', 'poll', 'forward', 'pollUpdate', 'protocolMessage'];
+
+/** Drop internal flags (__noSplit, __allowCard, any _-prefixed key) before the socket sees them. */
+function stripInternal(content) {
+  if (!content || typeof content !== 'object' || Buffer.isBuffer(content)) return content;
+  let changed = false;
+  const out = {};
+  for (const [k, v] of Object.entries(content)) {
+    if (k.startsWith('_')) { changed = true; continue; }
+    out[k] = v;
+  }
+  return changed ? out : content;
+}
 const MEDIA_KEYS = ['image', 'video', 'audio', 'document', 'sticker'];
 const INTERACTIVE = ['buttons', 'templateButtons', 'interactiveButtons', 'sections', 'listMessage', 'interactiveMessage'];
 const stripZW = (v) => String(v == null ? '' : v).replace(/[\u200b-\u200d\ufeff]/g, '');
@@ -237,7 +249,7 @@ function apply(content, cfg = h.load()) {
     };
     const link = c.pmLink || c.link || '';
     if (/^https:\/\//i.test(link) && !/github/i.test(link)) { card.sourceUrl = link; card.mediaUrl = link; }
-    const out = { ...content, contextInfo: { ...ci, externalAdReply: card } };
+    const out = { ...content, contextInfo: { ...ci, externalAdReply: card }, __allowCard: true };
     if (r.signature && hasText && !stripZW(content.text).includes(stripZW(r.signature))) {
       const clean = stripCore(content.text, cfg);
       out.text = `${clean.trimEnd()}\n\n${r.divider ? r.divider + '\n' : ''}${r.signature}`;
@@ -270,8 +282,10 @@ function wrap(sock) {
   const proxy = Object.create(sock);
   proxy.sendMessage = (jid, content, options) => {
     try {
-      if (h.isEnabled() && !(typeof jid === 'string' && (jid.includes('@broadcast') || jid.includes('@newsletter') || jid.includes('status.broadcast')))) {
-        content = apply(content, h.load());
+      content = stripInternal(content);
+      const cfg = h.load();
+      if (cfg.pmEnabled && !(typeof jid === 'string' && (jid.includes('@broadcast') || jid.includes('@newsletter') || jid.includes('status.broadcast')))) {
+        content = apply(content, cfg);
       }
     } catch (_) { /* watermark must never stop a send */ }
     return orig(jid, content, options);
@@ -287,8 +301,10 @@ function markSocket(sock) {
   const orig = sock.sendMessage.bind(sock);
   sock.sendMessage = (jid, content, options) => {
     try {
-      if (h.isEnabled() && !(typeof jid === 'string' && (jid.includes('@broadcast') || jid.includes('@newsletter') || jid.includes('status.broadcast')))) {
-        content = apply(content, h.load());
+      content = stripInternal(content);
+      const cfg = h.load();
+      if (cfg.pmEnabled && !(typeof jid === 'string' && (jid.includes('@broadcast') || jid.includes('@newsletter') || jid.includes('status.broadcast')))) {
+        content = apply(content, cfg);
       }
     } catch (_) { /* optional */ }
     return orig(jid, content, options);
@@ -299,5 +315,5 @@ function markSocket(sock) {
 
 module.exports = {
   DEFAULTS, THEMES, FONTS: ALL_FONTS, FRAMES: ALL_FRAMES, DIVIDERS: ALL_DIVIDERS,
-  render, theme, apply, wrap, markSocket, cfgOf, style,
+  render, theme, apply, wrap, markSocket, cfgOf, style, stripInternal,
 };

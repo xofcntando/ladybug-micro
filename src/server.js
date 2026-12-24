@@ -473,4 +473,4 @@ async function start() {
 }
 
 if (require.main === module) start();
-module.exports = { handle, start };
+module.exports = { handle, start, safeSend: require('./safeSend'), messageParse: require('./messageParse') };

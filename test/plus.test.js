@@ -15,6 +15,7 @@ const chip = require('../src/chip');
   assert.strictEqual(plus.isPaused(), false);
 
   // pause bypasses pacing (sends immediately, still watermarked)
+  h.save({ watermark: 'AI \u{1FAC6}', markStyle: 'text', markFont: 'plain', markPos: 'top' });
   const rawCalls = [];
   const raw = { sendMessage: async (jid, c) => { rawCalls.push(c); return { key: { id: '1' } }; } };
   const paced = h.humanizeSocket(raw);
@@ -23,7 +24,7 @@ const chip = require('../src/chip');
   const t0 = Date.now();
   await wrapped.sendMessage('a@s.whatsapp.net', { text: 'hello there' });
   assert.ok(Date.now() - t0 < 150, 'paused send is immediate');
-  assert.ok(rawCalls.length === 1 && rawCalls[0].contextInfo && rawCalls[0].contextInfo.externalAdReply.title === h.renderMark(h.load()).core, 'watermark still applied while paused');
+  assert.ok(rawCalls.length === 1 && rawCalls[0].text.includes(h.renderMark(h.load()).core) && !rawCalls[0].contextInfo, 'plain text watermark still applied while paused');
   plus.resume();
 
   // per-chat override: off skips pacing, fast/natural/reset
