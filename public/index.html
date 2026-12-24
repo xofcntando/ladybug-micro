@@ -3,16 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ladybug Micro — WhatsApp bots that reply like people</title>
-<meta name="description" content="Ladybug Micro: human-like pacing, self-healing autopilot, premium watermark, built-in search engine and a browser control center (Micro OS) for WhatsApp bots. Zero dependencies, signed automatic upgrades.">
-<link rel="icon" type="image/svg+xml" href="/logo.svg">
-<meta property="og:title" content="Ladybug Micro — WhatsApp bots that reply like people">
-<meta property="og:description" content="Pacing, autopilot, premium watermark, search engine and Micro OS for Ladybug bots.">
-<meta property="og:image" content="/logo.svg">
+<title>Ladybug Micro by Ntandomods — WhatsApp bots that reply like people</title>
+<meta name="description" content="Ladybug Micro by Ntandomods: human-like pacing, self-healing autopilot, premium watermark, built-in search engine and a browser control center (Micro OS) for WhatsApp bots. Zero dependencies, signed automatic upgrades. Systems, made with love.">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/ntandomods-mark.png">
+<meta name="theme-color" content="#0b0c26">
+<meta property="og:title" content="Ladybug Micro by Ntandomods — WhatsApp bots that reply like people">
+<meta property="og:description" content="Pacing, autopilot, premium watermark, search engine and Micro OS for Ladybug bots. Systems, made with love.">
+<meta property="og:image" content="/ntandomods-lockup.png">
+<meta property="og:image:alt" content="Ntandomods — Systems, made with love">
+<meta name="twitter:card" content="summary_large_image">
 <style>
 :root{
   --night:#0b0c26; --deep:#07081c; --panel:#14173d; --panel2:#1b1f4d; --line:#ffffff1f;
-  --ink:#f3f4ff; --mute:#b4b7e3; --amber:#ffb703; --amber-ink:#1a1400; --red:#ff5a66; --green:#3ddc97; --violet:#b58cff;
+  --ink:#f3f4ff; --mute:#b4b7e3; --nt-orange:#ff7a18; --nt-amber:#ffb02e; --nt-grad:linear-gradient(135deg,#ff7a18,#ffb02e);
+  --amber:#ffb02e; --amber-ink:#1a0f00; --red:#ff5a66; --green:#3ddc97; --violet:#b58cff;
   --wa-bg:#0b141a; --wa-in:#202c33; --wa-out:#005c4b; --wa-ink:#e9edef; --wa-mute:#8696a0; --wa-blue:#53bdeb;
   --serif:Georgia,"Iowan Old Style","Palatino Linotype",Palatino,serif;
   --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -21,9 +26,37 @@
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;background:
-  radial-gradient(900px 600px at 8% -5%, #2a2f7a55, transparent 60%),
-  radial-gradient(800px 600px at 95% 15%, #7a2a6a44, transparent 60%),
+  radial-gradient(900px 600px at 8% -5%, #ff7a1838, transparent 62%),
+  radial-gradient(800px 600px at 95% 15%, #ffb02e26, transparent 62%),
   var(--night);color:var(--ink);font:1rem/1.65 var(--sans)}
+/* Ntandomods animated background: pure CSS, transform/opacity only, fixed behind content */
+.nt-bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;contain:strict}
+.nt-blob{position:absolute;border-radius:50%;will-change:transform,opacity;opacity:.55;mix-blend-mode:screen}
+.nt-b1{width:72vmax;height:72vmax;left:-22vmax;top:-28vmax;background:radial-gradient(circle at 50% 50%, #ff7a18aa 0%, #ff7a1855 32%, transparent 68%);animation:ntDrift1 28s ease-in-out infinite alternate}
+.nt-b2{width:64vmax;height:64vmax;right:-24vmax;top:4vmax;background:radial-gradient(circle at 50% 50%, #ffb02e88 0%, #ffb02e33 34%, transparent 68%);animation:ntDrift2 34s ease-in-out infinite alternate}
+.nt-b3{width:58vmax;height:58vmax;left:18vmax;bottom:-34vmax;background:radial-gradient(circle at 50% 50%, #ff9a2e77 0%, #ff7a1833 36%, transparent 70%);animation:ntDrift3 40s ease-in-out infinite alternate}
+.nt-glow{position:absolute;left:50%;top:-26vmax;width:86vmax;height:86vmax;margin-left:-43vmax;background:radial-gradient(circle, #ffb02e3d 0%, #ff7a181f 36%, transparent 66%);animation:ntPulse 14s ease-in-out infinite;will-change:transform,opacity}
+.nt-grid{position:absolute;inset:-12%;background-image:linear-gradient(#ffb02e0d 1px, transparent 1px),linear-gradient(90deg, #ffb02e0d 1px, transparent 1px);background-size:64px 64px;-webkit-mask-image:radial-gradient(ellipse at 50% 35%, #000 0%, transparent 72%);mask-image:radial-gradient(ellipse at 50% 35%, #000 0%, transparent 72%);animation:ntGrid 60s linear infinite;will-change:transform}
+.nt-particles{position:absolute;inset:0}
+.nt-particles i{position:absolute;display:block;width:7px;height:7px;border-radius:50%;background:radial-gradient(circle, #ffb02e 0%, #ff7a1866 45%, transparent 72%);opacity:0;animation:ntFloat 16s linear infinite;will-change:transform,opacity}
+.nt-particles i:nth-child(1){left:8%;animation-delay:0s;animation-duration:18s}
+.nt-particles i:nth-child(2){left:18%;animation-delay:3s;animation-duration:22s;width:5px;height:5px}
+.nt-particles i:nth-child(3){left:29%;animation-delay:7s;animation-duration:17s}
+.nt-particles i:nth-child(4){left:42%;animation-delay:1.5s;animation-duration:24s;width:4px;height:4px}
+.nt-particles i:nth-child(5){left:55%;animation-delay:9s;animation-duration:20s}
+.nt-particles i:nth-child(6){left:67%;animation-delay:5s;animation-duration:23s;width:5px;height:5px}
+.nt-particles i:nth-child(7){left:78%;animation-delay:11s;animation-duration:19s}
+.nt-particles i:nth-child(8){left:90%;animation-delay:2.5s;animation-duration:21s;width:4px;height:4px}
+.nt-watermark{position:absolute;right:-8vmin;bottom:-10vmin;width:min(58vmin,620px);height:auto;opacity:.05;transform:rotate(-8deg);animation:ntBreathe 20s ease-in-out infinite;will-change:transform,opacity;user-select:none}
+@keyframes ntDrift1{0%{transform:translate3d(0,0,0) scale(1)}100%{transform:translate3d(8vmax,5vmax,0) scale(1.08)}}
+@keyframes ntDrift2{0%{transform:translate3d(0,0,0) scale(1.04)}100%{transform:translate3d(-7vmax,8vmax,0) scale(.94)}}
+@keyframes ntDrift3{0%{transform:translate3d(0,0,0) scale(.96)}100%{transform:translate3d(6vmax,-6vmax,0) scale(1.08)}}
+@keyframes ntPulse{0%,100%{opacity:.55;transform:scale(.96)}50%{opacity:.9;transform:scale(1.04)}}
+@keyframes ntGrid{0%{transform:translate3d(0,0,0)}100%{transform:translate3d(64px,64px,0)}}
+@keyframes ntFloat{0%{transform:translate3d(0,108vh,0) scale(.7);opacity:0}12%{opacity:.55}80%{opacity:.35}100%{transform:translate3d(3vw,-12vh,0) scale(1.1);opacity:0}}
+@keyframes ntBreathe{0%,100%{opacity:.045;transform:rotate(-8deg) scale(1)}50%{opacity:.075;transform:rotate(-6deg) scale(1.03)}}
+@media(max-width:700px){.nt-blob{opacity:.42}.nt-watermark{width:78vmin;right:-18vmin;bottom:-14vmin;opacity:.04}.nt-glow{top:-18vmax}}
+.skip,.w{position:relative;z-index:1}
 a{color:var(--amber)}
 :focus-visible{outline:3px solid var(--amber);outline-offset:3px;border-radius:6px}
 .w{max-width:1120px;margin:0 auto;padding:0 22px}
@@ -36,22 +69,28 @@ a{color:var(--amber)}
 nav{position:sticky;top:0;z-index:20;background:#0b0c26cc;backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
 nav .in{display:flex;align-items:center;gap:20px;padding:12px 0}
 nav .brand{display:flex;align-items:center;gap:10px;font-weight:800;color:var(--ink);text-decoration:none;margin-right:auto;letter-spacing:.01em}
-nav .brand img{width:36px;height:36px;border-radius:10px;box-shadow:0 6px 18px #0008}
+nav .brand img{width:36px;height:36px;border-radius:10px;box-shadow:0 6px 18px #ff7a1833;object-fit:contain}
+nav .brand .bt{display:flex;flex-direction:column;line-height:1.15}
+nav .brand .bt b{font-size:1rem}
+nav .brand .bt small{font-size:.7rem;font-weight:600;color:var(--mute);letter-spacing:.01em}
+nav .brand .tag{font-size:.66rem;font-weight:600;color:var(--amber);letter-spacing:.02em}
 nav a.l{color:var(--mute);text-decoration:none;font-size:.92rem}
 nav a.l:hover{color:var(--ink)}
-nav .osbtn{background:var(--amber);color:var(--amber-ink);padding:8px 15px;border-radius:9px;font-weight:700;font-size:.9rem;text-decoration:none}
+nav .osbtn{background:var(--nt-grad);color:var(--amber-ink);padding:8px 15px;border-radius:9px;font-weight:700;font-size:.9rem;text-decoration:none}
 nav .osbtn:hover{filter:brightness(1.08)}
 @media(max-width:760px){nav a.l{display:none}}
 
 .hero{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center;padding:48px 0 64px}
 @media(max-width:920px){.hero{grid-template-columns:1fr;gap:36px}}
 .hero .mark{display:flex;align-items:center;gap:14px;margin-bottom:18px}
-.hero .mark img{width:72px;height:72px;border-radius:18px;box-shadow:0 16px 40px #000a}
-.hero .mark span{font-weight:700;color:var(--mute);font-size:.95rem}
+.hero .mark img{width:72px;height:72px;border-radius:18px;box-shadow:0 16px 40px #000a,0 0 42px #ff7a1844;object-fit:contain}
+.hero .mark span{font-weight:700;color:var(--mute);font-size:.95rem;line-height:1.35}
+.hero .mark span b{color:var(--ink)}
+.hero .mark span em{font-style:normal;color:var(--amber)}
 h1{font:700 clamp(2.4rem,5.4vw,3.9rem)/1.04 var(--serif);letter-spacing:-.025em;margin:0 0 18px}
 .lede{color:var(--mute);font-size:1.12rem;max-width:31em;margin:0 0 24px}
 .cta{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:20px}
-.btn{display:inline-block;background:var(--amber);color:var(--amber-ink);padding:12px 22px;border-radius:10px;text-decoration:none;border:0;font:inherit;font-weight:700;cursor:pointer}
+.btn{display:inline-block;background:var(--nt-grad);color:var(--amber-ink);padding:12px 22px;border-radius:10px;text-decoration:none;border:0;font:inherit;font-weight:700;cursor:pointer}
 .btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
 .btn:hover{filter:brightness(1.08)}
 .badges{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
@@ -80,7 +119,7 @@ h1{font:700 clamp(2.4rem,5.4vw,3.9rem)/1.04 var(--serif);letter-spacing:-.025em;
 .typing i{width:7px;height:7px;border-radius:50%;background:var(--wa-mute);animation:b 1s infinite}
 .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
 @keyframes b{50%{transform:translateY(-4px);opacity:.45}}
-@media(prefers-reduced-motion:reduce){.typing i{animation:none}html{scroll-behavior:auto}}
+@media(prefers-reduced-motion:reduce){.typing i{animation:none}html{scroll-behavior:auto}.nt-bg *{animation:none!important}.nt-bg{opacity:.7}}
 .ask{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px;background:#1f2c34}
 .ask button{background:#2a3942;color:var(--wa-ink);border:0;border-radius:999px;padding:7px 13px;font:inherit;font-size:.86rem;cursor:pointer}
 .ask button:hover{background:#34474f}.ask button:disabled{opacity:.5;cursor:wait}
@@ -164,12 +203,24 @@ h3{margin:0 0 10px;font-size:1.05rem}
 code{font-family:var(--mono);font-size:.88em}
 footer{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--mute);font-size:.9rem;display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between}
 footer a{color:var(--mute)}
+.footbrand{display:flex;align-items:center;gap:10px}
+.footbrand img{height:34px;width:auto;border-radius:6px;display:block}
+.footbrand small{color:var(--amber);font-size:.76rem;font-weight:600}
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
+<div class="nt-bg" aria-hidden="true">
+  <span class="nt-blob nt-b1"></span>
+  <span class="nt-blob nt-b2"></span>
+  <span class="nt-blob nt-b3"></span>
+  <span class="nt-glow"></span>
+  <span class="nt-grid"></span>
+  <div class="nt-particles"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <img class="nt-watermark" src="/ntandomods-mark.png" alt="">
+</div>
 <nav aria-label="Main"><div class="w in">
-  <a class="brand" href="/"><img src="/logo.svg" alt="">Ladybug Micro <span class="beta">v2.2</span></a>
+  <a class="brand" href="/"><img src="/ntandomods-mark.png" alt="Ntandomods logo"><span class="bt"><b>Ladybug Micro</b><small>by Ntandomods · <span class="tag">Systems, made with love</span></small></span> <span class="beta">v2.2</span></a>
   <a class="l" href="#features">Features</a>
   <a class="l" href="#search">Search</a>
   <a class="l" href="#watermark">Watermark</a>
@@ -183,7 +234,7 @@ footer a{color:var(--mute)}
 <main id="main">
 <div class="hero">
   <div>
-    <div class="mark"><img src="/logo.svg" alt="Ladybug Micro logo"><span>Ladybug Micro · the complete bot layer</span></div>
+    <div class="mark"><img src="/ntandomods-mark.png" alt="Ntandomods logo"><span><b>Ladybug Micro</b> by Ntandomods · <em>Systems, made with love</em><br><small>the complete bot layer</small></span></div>
     <h1>Bots that answer like a person would.</h1>
     <p class="lede">Human pacing, a self-healing autopilot, a premium watermark, a built-in search engine and a browser desktop (Micro OS) that controls it all. Zero dependencies, signed automatic upgrades.</p>
     <div class="cta">
@@ -423,7 +474,7 @@ GET  /api/audit?n=25    audit events</pre>
 </main>
 
 <footer>
-  <span>Made by Ntandomods &middot; <span class="beta">Beta</span></span>
+  <span class="footbrand"><img src="/ntandomods-lockup.png" alt="Ntandomods"><span><small>Systems, made with love</small><br>Made by Ntandomods &middot; <span class="beta">Beta</span></span></span>
   <span id="ver">Core version: checking</span>
   <a href="/os">Micro OS</a>
   <a href="/healthz">Service status</a>
