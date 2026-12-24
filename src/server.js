@@ -37,6 +37,8 @@ const webhooks = require('./webhooks');
 const automations = require('./automations');
 const mcp = require('./mcp');
 const store = require('./store-supabase');
+const till = require('./till');
+const command = require('./command');
 
 const PORT = process.env.PORT || 10000;
 const TOKEN = process.env.MICRO_TOKEN || '';
@@ -56,6 +58,26 @@ const readJson = (req, cb) => {
     try { cb(null, JSON.parse(raw || '{}')); } catch (_) { cb(new Error('invalid json')); }
   });
 };
+
+let tillStatusCache = { at: 0, chat: null, value: null };
+async function tillStatus(chatId, force) {
+  const chat = String(chatId || 'default');
+  if (!force && tillStatusCache.value && tillStatusCache.chat === chat && Date.now() - tillStatusCache.at < 30000) {
+    return tillStatusCache.value;
+  }
+  const value = await till.status(chat);
+  tillStatusCache = { at: Date.now(), chat, value };
+  return value;
+}
+function tillAlertAuthed(req) {
+  const given = String(req.headers['x-till-secret'] || (req.headers.authorization || '').replace(/^Bearer\s+/i, '') || '').trim();
+  const secret = String(process.env.TIL_ALERT_SECRET || '').trim();
+  const token = String(process.env.MICRO_TOKEN || TOKEN || '').trim();
+  if (!given) return false;
+  if (secret && given === secret) return true;
+  if (token && given === token) return true;
+  return false;
+}
 
 function statusPayload() {
   const cfg = h.settings();
@@ -306,6 +328,68 @@ async function handle(req, res) {
       if (!body || typeof body !== 'object' || !body.mcpServers || typeof body.mcpServers !== 'object') return send(res, 400, { error: 'expected { mcpServers: { name: { command, args } } }' });
       try { mcp.saveConfig(body); return send(res, 200, { ok: true, servers: mcp.servers() }); }
       catch (e) { return send(res, 500, { error: e.message }); }
+    });
+  }
+  // Ntando Till integration
+  if (req.method === 'GET' && req.url.split('?')[0] === '/api/till/status') {
+    const u = new URL(req.url, 'http://x');
+    const chat = u.searchParams.get('chat') || 'default';
+    const st = await tillStatus(chat, u.searchParams.get('force') === '1');
+    return send(res, 200, { ok: st.ok, configured: st.configured, url: st.url, source: st.source || null, lastCheck: st.lastCheck || 0, error: st.error || null });
+  }
+  if (req.method === 'POST' && req.url.split('?')[0] === '/api/till/link') {
+    if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
+    return readJson(req, async (err, body) => {
+      if (err) return send(res, 400, { error: 'invalid json' });
+      const r = till.link(body.chat || 'default', body.url, body.apiKey || body.api_key);
+      if (!r.ok) return send(res, 400, { error: r.error });
+      tillStatusCache = { at: 0, chat: null, value: null };
+      return send(res, 200, { ok: true, url: r.url, status: await tillStatus(r.chat, true) });
+    });
+  }
+  if (req.method === 'POST' && req.url.split('?')[0] === '/api/till/unlink') {
+    if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
+    return readJson(req, (err, body) => {
+      if (err) return send(res, 400, { error: 'invalid json' });
+      const r = till.unlink((body && body.chat) || 'default');
+      if (!r.ok) return send(res, 404, { error: r.error });
+      tillStatusCache = { at: 0, chat: null, value: null };
+      return send(res, 200, { ok: true });
+    });
+  }
+  if (req.method === 'POST' && req.url.split('?')[0] === '/api/till/alert') {
+    if (!tillAlertAuthed(req)) return send(res, 401, { error: 'unauthorized: send X-Till-Secret or Authorization Bearer with TIL_ALERT_SECRET / MICRO_TOKEN' });
+    return readJson(req, (err, body) => {
+      if (err) return send(res, 400, { error: 'invalid json' });
+      const r = till.queueAlert(body || {});
+      if (!r.ok) return send(res, 400, { error: r.error });
+      emit('till.alert', { id: r.alert.id, type: r.alert.type, chatJid: r.alert.chatJid, text: r.alert.text });
+      return send(res, 200, {
+        ok: true, queued: true, alert: r.alert,
+        delivery: 'queued',
+        note: 'Micro has no direct WhatsApp sender. The alert is queued (GET /api/till/alerts) and emitted as the till.alert webhook event for a bot to deliver to chatJid.',
+      });
+    });
+  }
+  if (req.method === 'GET' && req.url.split('?')[0] === '/api/till/alerts') {
+    if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
+    const u = new URL(req.url, 'http://x');
+    return send(res, 200, { ok: true, alerts: till.listAlerts(u.searchParams.get('after') || null) });
+  }
+  if (req.method === 'POST' && req.url.split('?')[0] === '/api/command') {
+    if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
+    return readJson(req, async (err, body) => {
+      if (err) return send(res, 400, { error: 'invalid json' });
+      const name = String((body && body.command) || '').replace(/^\./, '').toLowerCase();
+      const args = Array.isArray(body.args) ? body.args.map(String) : String(body.text || '').trim().split(/\s+/).filter(Boolean);
+      const replies = [];
+      const extra = { from: (body && body.chat) || 'default', isOwner: body && body.isOwner === true, reply: async (t) => { replies.push(String(t)); return t; } };
+      try {
+        if (name === 'till') await command.till.execute(null, {}, args, extra);
+        else if (name === 'human' || !name) await command.execute(null, {}, args, extra);
+        else return send(res, 404, { error: 'unknown command' });
+      } catch (e) { return send(res, 500, { error: e.message }); }
+      return send(res, 200, { ok: true, command: name || 'human', replies, reply: replies.join('\n\n') });
     });
   }
   if (req.method === 'GET' && req.url.split('?')[0] === '/api/doctor') {
