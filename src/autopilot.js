@@ -22,8 +22,8 @@ const MEDIA_KEYS = ['image', 'video', 'audio', 'document', 'sticker'];
 const INTERACTIVE_KEYS = ['buttons', 'templateButtons', 'interactiveButtons', 'sections', 'listMessage', 'interactiveMessage', 'templateMessage', 'carousel'];
 
 const DEFAULTS = {
-  retries: 2,          // attempts for the original payload
-  retryDelayMs: 250,   // pause between retries
+  retries: 1,          // one attempt: retrying a send can duplicate messages and raise ban risk
+  retryDelayMs: 400,   // pause between retries
   fallback: true,      // try safer payloads when the original fails
   graceMs: 1200,       // wait this long after a command finishes before calling it silent
   retrySilent: true,   // run a silent command once more before sending a notice
@@ -91,6 +91,16 @@ function hasInteractive(content) {
  * Ordered list of payloads to try: the original first, then progressively simpler
  * shapes that every WhatsApp build can display.
  */
+function stripInternal(content) {
+  if (!content || typeof content !== 'object' || Buffer.isBuffer(content)) return content;
+  const out = {};
+  for (const [k, v] of Object.entries(content)) {
+    if (k.startsWith('_')) continue;
+    out[k] = v;
+  }
+  return out;
+}
+
 function attemptsFor(content, opts = {}) {
   const out = [];
   const seen = new Set();
@@ -98,7 +108,7 @@ function attemptsFor(content, opts = {}) {
     if (payload == null) return;
     if (seen.has(tag)) return;
     seen.add(tag);
-    out.push(payload);
+    out.push(stripInternal(payload));
   };
   add(content, 'original');
   if (!opts.fallback) return out;
@@ -184,6 +194,9 @@ function makeController(sock, opts) {
   const orig = typeof sock.sendMessage === 'function' ? sock.sendMessage.bind(sock) : null;
   if (orig) {
     sock.sendMessage = async (jid, content, options) => {
+      if (content && typeof content === 'object' && SKIP_KEYS.some((k) => k in content)) {
+        return orig(jid, stripInternal(content), options);
+      }
       const attempts = attemptsFor(content, o);
       let lastErr = null;
       for (let i = 0; i < attempts.length; i++) {
@@ -314,4 +327,4 @@ async function run(sock, msg, name, execute, extra = {}, opts = {}) {
   return { ok: true, healed: true, silent: true, retried: o.retrySilent };
 }
 
-module.exports = { install, run, attemptsFor, textOf, isVisible, DEFAULTS };
+module.exports = { install, run, attemptsFor, textOf, isVisible, stripInternal, DEFAULTS };
