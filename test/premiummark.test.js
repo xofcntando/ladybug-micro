@@ -32,7 +32,7 @@ const chip = require('../src/chip');
   assert.ok(!ad.title.includes('*'), 'card title has no markdown');
   assert.ok(ad.body.includes('Premium AI') && ad.body.includes('Verified'));
   assert.ok(ad.thumbnail && ad.thumbnail.length > 100);
-  assert.ok(cardOut.text.endsWith(r.signature));
+  assert.ok(cardOut.text.includes(r.signature) && cardOut.text.endsWith(pm.cfgOf(cfg).pmTickText), 'signature kept, micro mark is the last line');
   assert.ok(cardOut.text.startsWith('Hello there'));
 
   // text badge: header + divider + body + signature

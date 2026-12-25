@@ -108,6 +108,23 @@ module.exports = {
         if (/^\d+$/.test(v)) { const n = Math.min(60, Math.max(16, Number(v))); h.save({ pmFit: true, pmMaxWidth: n }); return extra.reply(`📏 Watermark width limit: *${n}* columns.`); }
         return extra.reply('Use: .micro mark fit on|off|<16-60>');
       }
+      if (sub === 'tick') {
+        const v = String(args[2] || '').toLowerCase();
+        if (v === 'on' || v === 'off') { h.save({ pmTick: v === 'on' }); return extra.reply(v === 'on' ? '✦ Micro mark *on*: a tiny mark sits beside the time on tagged replies.' : '✦ Micro mark *off*.'); }
+        if (v === 'time') {
+          const o = String(args[3] || '').toLowerCase();
+          if (o !== 'on' && o !== 'off') return extra.reply('Use: .micro mark tick time on|off');
+          h.save({ pmTickTime: o === 'on' });
+          return extra.reply(o === 'on' ? '✦ Micro mark now shows the time first: ✦ ʟᴀᴅʏʙᴜɢ' : '✦ Micro mark shows no time.');
+        }
+        if (v === 'text') {
+          const t = args.slice(3).join(' ').trim();
+          if (!t) return extra.reply('Use: .micro mark tick text <up to 16 characters>');
+          h.save({ pmTick: true, pmTickText: t.slice(0, 16) });
+          return extra.reply(`✦ Micro mark text: *${t.slice(0, 16)}*`);
+        }
+        return extra.reply('Use: .micro mark tick on|off  or  .micro mark tick text ✦ ʟᴀᴅʏʙᴜɢ');
+      }
       if (sub === 'rule') {
         const n = Number(args[2]);
         if (!Number.isFinite(n) || n < 4 || n > 40) return extra.reply('Use: .micro mark rule <4-40>  (longest ═══ line allowed in any reply, default 18)');
