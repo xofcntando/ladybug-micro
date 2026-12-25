@@ -116,7 +116,7 @@ const ALL_DIVIDERS = Object.keys(DIVIDERS);
 const THEMES = {
   classic:   { pmEmoji: '\ud83d\udc1e', pmFont: 'smallcaps', pmFrame: 'none', pmBadge: 'card', pmTime: false, pmDate: false, pmTagline: 'Ladybug Mini \u00b7 Ntandomods', pmSignature: '', pmBold: false, pmUpper: false, pmDivider: 'none', pmVerify: false },
   premium:   { pmEmoji: '\ud83e\udeb6', pmFont: 'bold', pmFrame: 'star', pmBadge: 'card', pmTime: true, pmDate: false, pmTagline: 'Premium AI \u00b7 Verified', pmSignature: '\u2014 Sent by Ladybug Mini \u2726', pmBold: true, pmUpper: false, pmDivider: 'stars', pmVerify: true },
-  luxury:    { pmEmoji: '\u2728', pmFont: 'script', pmFrame: 'double', pmBadge: 'card', pmTime: true, pmDate: true, pmTagline: 'Luxury Edition \u00b7 Concierge', pmSignature: '\u2014 Crafted with care \u2728', pmBold: true, pmUpper: false, pmDivider: 'double', pmVerify: true },
+  luxury:    { pmEmoji: '\u2728', pmFont: 'script', pmFrame: 'double', pmBadge: 'card', pmTime: true, pmDate: true, pmTagline: 'Luxury Edition \u00b7 Concierge', pmSignature: '', pmBold: true, pmUpper: false, pmDivider: 'double', pmVerify: true },
   neon:      { pmEmoji: '\u26a1', pmFont: 'bubble', pmFrame: 'tech', pmBadge: 'card', pmTime: true, pmDate: false, pmTagline: 'Neon AI \u00b7 Fast Lane', pmSignature: '\u2014 Powered by Micro \u26a1', pmBold: true, pmUpper: true, pmDivider: 'wave', pmVerify: true },
   minimal:   { pmEmoji: '', pmFont: 'plain', pmFrame: 'none', pmBadge: 'text', pmTime: false, pmDate: false, pmTagline: '', pmSignature: '', pmBold: false, pmUpper: false, pmDivider: 'none', pmVerify: false },
   verified:  { pmEmoji: '\u2714\ufe0f', pmFont: 'bold', pmFrame: 'brackets', pmBadge: 'card', pmTime: true, pmDate: false, pmTagline: 'Verified AI Assistant', pmSignature: '\u2014 Automated \u00b7 Transparent', pmBold: true, pmUpper: false, pmDivider: 'line', pmVerify: true },
@@ -150,6 +150,9 @@ const DEFAULTS = {
   pmMinChars: 0,
   pmChats: 'all',
   pmTaglines: [],
+  pmTick: true,            // tiny Meta-AI-style mark on the last line, so it sits beside WhatsApp's own clock
+  pmTickTime: false,       // bot-drawn clock just before the mark: "12:00 ✦ ᴀɪ"
+  pmTickText: '\u2726 \u029f\u1d00\u1d05\u028f\u0299\u1d1c\u0262', // ✦ ʟᴀᴅʏʙᴜɢ
 };
 
 const NEVER = ['react', 'delete', 'poll', 'forward', 'pollUpdate', 'protocolMessage'];
@@ -185,7 +188,7 @@ function cw(ch) {
   if (c >= 0x2500 && c <= 0x259f) return 1;
   if (c >= 65 && c <= 90) return 1.15;
   if ('il.,:;\'|!`'.includes(ch)) return 0.5;
-  if (ch === ' ') return 0.6;
+  if (ch === ' ' || ch === '\u00a0') return 0.6;
   return 1;
 }
 function width(str) { return Math.round([...String(str || '')].reduce((n, ch) => n + cw(ch), 0) * 100) / 100; }
@@ -251,6 +254,9 @@ function cfgOf(cfg) {
   c.pmMinChars = num(c.pmMinChars, 0, 500, 0);
   if (!['ntandomods', 'ladybug', 'none'].includes(c.pmThumb)) c.pmThumb = 'ntandomods';
   if (!['all', 'private', 'groups'].includes(c.pmChats)) c.pmChats = 'all';
+  c.pmTick = c.pmTick !== false;
+  c.pmTickTime = c.pmTickTime === true;
+  c.pmTickText = String(c.pmTickText || DEFAULTS.pmTickText).replace(/[\r\n]+/g, ' ').trim().slice(0, 16) || DEFAULTS.pmTickText;
   c.pmTaglines = Array.isArray(c.pmTaglines) ? c.pmTaglines.map((t) => String(t || '').trim()).filter(Boolean).slice(0, 8) : [];
   return c;
 }
@@ -414,7 +420,7 @@ function fitContent(content, cfg = h.load()) {
   return out;
 }
 
-function apply(content, cfg = h.load(), jid) {
+function applyMain(content, cfg = h.load(), jid) {
   const c = cfgOf(cfg);
   if (!content || typeof content !== 'object') return content;
   content = fitContent(content, cfg);
@@ -486,6 +492,40 @@ function apply(content, cfg = h.load(), jid) {
   return { ...content, [key]: next };
 }
 
+/**
+ * Meta-AI-style micro mark. WhatsApp draws the clock itself, so the only way to sit "beside" it is to end
+ * the message on a short last line: WhatsApp then puts its time on that same line. The mark is tiny
+ * (small caps) and is added only to messages the premium layer actually tagged.
+ */
+const TICK_CLOCK_COLS = 9; // columns WhatsApp's own time + ticks occupy at the right edge
+function withTick(tagged, before, c) {
+  if (!c.pmTick || !c.pmEnabled || tagged === before) return tagged;
+  if (!tagged || typeof tagged !== 'object' || Buffer.isBuffer(tagged)) return tagged;
+  if (NEVER.some((k) => k in tagged) || INTERACTIVE.some((k) => k in tagged) || 'edit' in tagged) return tagged;
+  const key = typeof tagged.text === 'string' && tagged.text.trim() ? 'text'
+    : (typeof tagged.caption === 'string' && tagged.caption.trim() ? 'caption' : null);
+  if (!key) return tagged;
+  const mark = c.pmTickText;
+  const tick = c.pmTickTime ? `${clockStr()} ${mark}` : mark; // time first, then the watermark
+  const cur = tagged[key];
+  const lines = cur.trimEnd().split('\n');
+  if (stripZW(lines[lines.length - 1]).replace(/\u00a0/g, '').trim().endsWith(stripZW(mark))) return tagged; // already there
+  // Right-align: pad the last line with non-breaking spaces so the mark ends just before WhatsApp's clock.
+  // The bubble is as wide as its longest line (capped), and the clock ("12:00 pm" + ticks) needs ~9 columns.
+  const longest = Math.max(...lines.map((l) => width(l)), 0);
+  const target = Math.min(Math.max(longest, 14), c.pmMaxWidth);
+  const padCols = target - TICK_CLOCK_COLS - width(tick);
+  const pad = padCols > 0 ? '\u00a0'.repeat(Math.round(padCols / cw(' '))) : '';
+  return { ...tagged, [key]: `${cur.trimEnd()}\n${pad}${tick}` };
+}
+
+function apply(content, cfg = h.load(), jid) {
+  const c = cfgOf(cfg);
+  const before = fitContent(content, cfg);
+  const out = applyMain(before, cfg, jid); // 'before' is already fitted, so an untagged message comes back as the same object
+  return withTick(out, before, c);
+}
+
 const SKIP_JID = (jid) => typeof jid === 'string' && (jid.includes('@broadcast') || jid.includes('@newsletter') || jid.includes('status.broadcast'));
 
 /** One send path for wrap() and markSocket(): never lets the watermark stop a send. */
@@ -545,7 +585,7 @@ function lint(cfg = h.load()) {
 
 module.exports = {
   DEFAULTS, THEMES, FONTS: ALL_FONTS, FRAMES: ALL_FRAMES, DIVIDERS: ALL_DIVIDERS,
-  render, theme, apply, wrap, markSocket, cfgOf, style, stripInternal,
+  render, theme, apply, withTick, wrap, markSocket, cfgOf, style, stripInternal,
   // v2.3 fit + advanced
   width, truncate, autofit, fitContent, cardBody, shouldTag, lint, THUMBS,
   _resetTags: () => lastTagged.clear(),
