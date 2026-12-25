@@ -186,6 +186,15 @@ h3{margin:0 0 10px;font-size:1.05rem}
 /* watermark showcase */
 .wmshow{display:grid;grid-template-columns:1.05fr .95fr;gap:28px;align-items:center}
 @media(max-width:860px){.wmshow{grid-template-columns:1fr}}
+.fitlab{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
+@media(max-width:860px){.fitlab{grid-template-columns:1fr}}
+.fitlab textarea{width:100%;box-sizing:border-box;background:#0a0e14;color:#e9eef2;border:1px solid var(--line);border-radius:10px;padding:12px;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+.fl{display:block;margin:12px 0 6px;color:var(--mute);font-size:.8rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.fl em{font-style:normal;color:#35d49a;text-transform:none;letter-spacing:0}
+.fitcols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:560px){.fitcols{grid-template-columns:1fr}}
+.phone-b{background:var(--wa-out);color:var(--wa-ink);border-radius:12px;border-top-right-radius:3px;padding:10px 12px;font-size:.84rem;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-all;max-width:230px;min-height:60px;box-shadow:0 12px 30px #0006}
+.phone-b.ok{outline:1px solid #35d49a55}
 .wbub{background:var(--wa-out);border-radius:12px;border-top-right-radius:3px;padding:10px 12px;color:var(--wa-ink);max-width:380px;box-shadow:0 18px 50px #0008}
 .wbub .wacard{display:flex;gap:9px;align-items:center;background:#00000038;border-radius:9px;padding:8px 10px;margin-bottom:8px}
 .wbub .wacard img{width:36px;height:36px;border-radius:7px}
@@ -220,10 +229,11 @@ footer a{color:var(--mute)}
   <img class="nt-watermark" src="/ntandomods-mark.png" alt="">
 </div>
 <nav aria-label="Main"><div class="w in">
-  <a class="brand" href="/"><img src="/ntandomods-mark.png" alt="Ntandomods logo"><span class="bt"><b>Ladybug Micro</b><small>by Ntandomods · <span class="tag">Systems, made with love</span></small></span> <span class="beta">v2.2</span></a>
+  <a class="brand" href="/"><img src="/ntandomods-mark.png" alt="Ntandomods logo"><span class="bt"><b>Ladybug Micro</b><small>by Ntandomods · <span class="tag">Systems, made with love</span></small></span> <span class="beta">v2.3</span></a>
   <a class="l" href="#features">Features</a>
   <a class="l" href="#search">Search</a>
   <a class="l" href="#watermark">Watermark</a>
+  <a class="l" href="#fit">Fit Lab</a>
   <a class="l" href="#commands">Commands</a>
   <a class="l" href="#install">Install</a>
   <a class="l" href="#api">API</a>
@@ -309,7 +319,7 @@ footer a{color:var(--mute)}
   <div class="wmshow">
     <div>
       <div class="wbub" id="wmbub" aria-live="polite">
-        <div class="wacard"><img src="/logo.svg" alt=""><div><b id="wmTitle">🪶 𝐀𝐈 𝐋𝐀𝐃𝐘𝐁𝐔𝐆 𝐌𝐈𝐍𝐈 ✔️ · 16:42</b><small id="wmSub">Premium AI · Verified · 16:42 · Verified</small></div></div>
+        <div class="wacard"><img src="/ntandomods-mark.png" alt=""><div><b id="wmTitle">🪶 𝐀𝐈 𝐋𝐀𝐃𝐘𝐁𝐔𝐆 𝐌𝐈𝐍𝐈 ✔️ · 16:42</b><small id="wmSub">Premium AI · Verified</small></div></div>
         <div>Your order is confirmed and will be delivered tomorrow morning.</div>
         <div class="div" id="wmDiv">✦ ✦ ✦ ✦ ✦</div>
         <div class="sig" id="wmSig">— Sent by Ladybug Mini ✦</div>
@@ -320,21 +330,44 @@ footer a{color:var(--mute)}
         <button type="button" data-theme="neon" aria-pressed="false">Neon</button>
         <button type="button" data-theme="verified" aria-pressed="false">Verified</button>
         <button type="button" data-theme="minimal" aria-pressed="false">Minimal</button>
+        <button type="button" data-theme="ntandomods" aria-pressed="false">Ntandomods</button>
+        <button type="button" data-theme="compact" aria-pressed="false">Compact</button>
       </div>
       <p class="read" id="wmNote">Preview rendered live from <code>/api/mark-preview</code>.</p>
     </div>
     <div>
       <dl class="spec">
-        <div><dt>7 themes</dt><dd>premium, luxury, neon, verified, minimal, classic, bank</dd></div>
+        <div><dt>9 themes</dt><dd>premium, luxury, neon, verified, minimal, classic, bank, ntandomods, compact</dd></div>
         <div><dt>16 fonts</dt><dd>bold, script, fraktur, bubble, square, tiny, circled, fullwidth and more</dd></div>
         <div><dt>15 frames</dt><dd>double, star, sparkle, fire, wave, tech, corners, brackets, heavy…</dd></div>
         <div><dt>Card or text</dt><dd>Premium WhatsApp card with thumbnail, or copyable text block</dd></div>
+        <div><dt>Fits every phone</dt><dd>Every tag is measured. Too wide? The date, tick and clock drop first, then the name is shortened. Menus never wrap into a staircase</dd></div>
+        <div><dt>Smart tagging</dt><dd>Tag a chat once per N minutes, skip one-word replies, DMs only or groups only, rotating taglines</dd></div>
         <div><dt>Extras</dt><dd>Tagline, signature footer, divider, clock, date, verified mark, tap link</dd></div>
         <div><dt>Clean replacement</dt><dd>Replaces the classic tag with no double mark, idempotent on retries</dd></div>
       </dl>
-      <pre style="margin-top:16px">.micro mark theme luxury
-.micro mark preview
+      <pre style="margin-top:16px">.micro mark theme ntandomods
+.micro mark lint
+.micro mark every 30
 .micro mark on | off</pre>
+    </div>
+  </div>
+</section>
+
+<section id="fit">
+  <p class="eyebrow">Fit Lab</p>
+  <h2>See exactly what a phone will do with your menu</h2>
+  <p class="intro">Long <code>═════</code> rulers and boxes wrap on a phone and turn a tidy menu into a staircase. Micro clamps every ruler to a safe length before the message leaves the bot. Paste a menu and try it.</p>
+  <div class="fitlab">
+    <div>
+      <label for="fitIn" class="fl">Your message</label>
+      <textarea id="fitIn" rows="9" spellcheck="false"></textarea>
+      <label for="fitRule" class="fl">Longest ruler: <b id="fitRuleV">18</b> characters</label>
+      <input id="fitRule" type="range" min="6" max="30" value="18">
+    </div>
+    <div class="fitcols">
+      <div><span class="fl">Before</span><div class="phone-b" id="fitBefore"></div></div>
+      <div><span class="fl">After <em id="fitSaved"></em></span><div class="phone-b ok" id="fitAfter"></div></div>
     </div>
   </div>
 </section>
@@ -637,10 +670,12 @@ GET  /api/audit?n=25    audit events</pre>
 
   /* premium watermark preview */
   var WM = {
-    premium: { title: '🪶 𝐀𝐈 𝐋𝐀𝐃𝐘𝐁𝐔𝐆 𝐌𝐈𝐍𝐈 ✔️ · 16:42', sub: 'Premium AI · Verified · 16:42 · Verified', div: '✦ ✦ ✦ ✦ ✦', sig: '— Sent by Ladybug Mini ✦' },
-    luxury: { title: '✨ 𝒜ℐ 🫆 ℒ𝒜𝒟𝒴ℬ𝒰𝒢 ℳℐ𝒩ℐ ✔️ · 16:42', sub: 'Luxury Edition · Concierge · 16:42 · Verified', div: '══════════════════', sig: '— Crafted with care ✨' },
-    neon: { title: '⚡ 🅐🅘 🫆 🅛🅐🅓🅨🅑🅤🅖 🅜🅘🅝🅘 ✔️ · 16:42', sub: 'Neon AI · Fast Lane · 16:42 · Verified', div: '〰〰〰〰〰〰〰〰', sig: '— Powered by Micro ⚡' },
-    verified: { title: '✔️ 𝐀𝐈 🫆 𝐋𝐀𝐃𝐘𝐁𝐔𝐆 𝐌𝐈𝐍𝐈 ✔️ · 16:42', sub: 'Verified AI Assistant · 16:42 · Verified', div: '──────────────────', sig: '— Automated · Transparent' },
+    premium: { title: '🪶 𝐀𝐈 𝐋𝐀𝐃𝐘𝐁𝐔𝐆 𝐌𝐈𝐍𝐈 ✔️ · 16:42', sub: 'Premium AI · Verified', div: '✦ ✦ ✦ ✦ ✦', sig: '— Sent by Ladybug Mini ✦' },
+    luxury: { title: '✨ 𝒜ℐ 🫆 ℒ𝒜𝒟𝒴ℬ𝒰𝒢 ℳℐ𝒩ℐ ✔️ · 16:42', sub: 'Luxury Edition · Concierge', div: '══════════════════', sig: '— Crafted with care ✨' },
+    neon: { title: '⚡ 🅐🅘 🅛🅐🅓🅨🅑🅤🅖…', sub: 'Neon AI · Fast Lane · Verified', div: '〰〰〰〰〰〰〰〰', sig: '— Powered by Micro ⚡' },
+    verified: { title: '✔️ 𝐀𝐈 🫆 𝐋𝐀𝐃𝐘𝐁𝐔𝐆 𝐌𝐈𝐍𝐈 ✔️ · 16:42', sub: 'Verified AI Assistant', div: '──────────────────', sig: '— Automated · Transparent' },
+    ntandomods: { title: '🧡 𝐀𝐈 𝐋𝐀𝐃𝐘𝐁𝐔𝐆 𝐌𝐈𝐍𝐈 · 16:42', sub: 'Systems, made with love', div: '', sig: '' },
+    compact: { title: '🪶 AI LADYBUG MINI', sub: 'Ntandomods', div: '', sig: '' },
     minimal: { title: 'AI 🫆 LADYBUG MINI', sub: 'Minimal · text style', div: '', sig: '' }
   };
   function setTheme(name) {
@@ -652,11 +687,29 @@ GET  /api/audit?n=25    audit events</pre>
     Array.prototype.forEach.call(document.querySelectorAll('#wmChips button'), function (b) { b.setAttribute('aria-pressed', String(b.dataset.theme === name)); });
     fetch('/api/mark-preview', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ patch: { pmEnabled: true, pmTheme: name } }) })
       .then(function (r) { return r.json(); })
-      .then(function (d) { if (d && d.premium) { $('wmTitle').textContent = d.premium.title; if (d.premium.tagline) $('wmSub').textContent = [d.premium.tagline, d.premium.verify ? 'Verified' : ''].filter(Boolean).join(' · '); $('wmNote').textContent = 'Theme "' + name + '" rendered live from /api/mark-preview.'; } })
+      .then(function (d) { if (d && d.premium) { $('wmTitle').textContent = d.premium.title; if (d.premium.cardBody != null) $('wmSub').textContent = d.premium.cardBody; $('wmNote').textContent = 'Theme "' + name + '" rendered live from /api/mark-preview.'; } })
       .catch(function () {});
   }
   Array.prototype.forEach.call(document.querySelectorAll('#wmChips button'), function (b) { b.onclick = function () { setTheme(b.dataset.theme); }; });
   setTheme('premium');
+
+  /* Fit Lab */
+  var fitIn = $('fitIn');
+  if (fitIn) {
+    fitIn.value = '\u2554' + '\u2550'.repeat(34) + '\u2557\n\u2551  \u{1F41E} LADYBUG MINI MENU\n\u2560' + '\u2550'.repeat(34) + '\u2563\n\u2551 .menu  .ping  .help\n\u255a' + '\u2550'.repeat(34) + '\u255d\n' + '\u2501'.repeat(36) + '\nLuxury Edition \u00b7 Concierge';
+    var ftm = null;
+    var runFit = function () {
+      $('fitRuleV').textContent = $('fitRule').value;
+      $('fitBefore').textContent = fitIn.value;
+      fetch('/api/fit', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: fitIn.value, rule: Number($('fitRule').value) }) })
+        .then(function (r) { return r.json(); })
+        .then(function (d) { $('fitAfter').textContent = d.fitted; $('fitSaved').textContent = d.changed ? '(' + d.saved + ' characters trimmed)' : '(already fits)'; })
+        .catch(function () { $('fitAfter').textContent = fitIn.value; });
+    };
+    var again = function () { clearTimeout(ftm); ftm = setTimeout(runFit, 180); };
+    fitIn.addEventListener('input', again); $('fitRule').addEventListener('input', again);
+    runFit();
+  }
 
   var st = $('status'), stt = $('statusText');
   fetch('/healthz').then(function (r) { return r.json(); }).then(function () {

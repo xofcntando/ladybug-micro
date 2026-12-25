@@ -13,7 +13,7 @@ try { plus = require('../../utils/plus'); } catch (_) { plus = null; }
 let microStatus;
 try { microStatus = require('../../utils/microstatus'); } catch (_) { microStatus = null; }
 
-const USAGE = '.micro pause [minutes] | resume | chat <number> fast|natural|off|reset | chat list | doctor | status | mark [theme <name>|on|off|preview]';
+const USAGE = '.micro pause [minutes] | resume | chat <number> fast|natural|off|reset | chat list | doctor | status | mark [theme <name>|on|off|preview|lint|fit|rule|thumb|every|minchars|chats|taglines]';
 
 module.exports = {
   name: 'micro',
@@ -77,8 +77,62 @@ module.exports = {
         const r = pm.render(h.load());
         return extra.reply(`✨ *Premium watermark preview*\n\n${r.display}${r.tagline ? '\n\n_' + r.tagline + '_' : ''}${r.signature ? '\n' + r.signature : ''}\n\nThemes: ${Object.keys(pm.THEMES).join(', ')}`);
       }
+      if (sub === 'lint' || (sub === 'fit' && !args[2])) {
+        const l = pm.lint(h.load());
+        const warn = l.warnings.length ? l.warnings.map((w) => '⚠️ ' + w).join('\n') : '✅ Everything fits.';
+        return extra.reply(`📏 *Watermark fit check*\n\nFit: *${l.fit ? 'on' : 'off'}*  ·  limit: *${l.maxWidth}* cols\nTitle: ${l.title}\n  → *${l.titleWidth}* cols ${l.titleOk ? '✅' : '❌'}\nCard line: ${l.cardBody || '(none)'}\n  → *${l.cardBodyWidth}* cols (max 30)\nRuler limit: *${l.rule}*  ·  thumb: *${l.thumb}*\nTag once per: *${l.every ? l.every + ' min' : 'every reply'}*  ·  chats: *${l.chats}*\n\n${warn}`);
+      }
+      if (sub === 'fit') {
+        const v = String(args[2] || '').toLowerCase();
+        if (v === 'on' || v === 'off') { h.save({ pmFit: v === 'on' }); return extra.reply(v === 'on' ? '📏 Fit *on*: tags and menus are kept inside the screen.' : '📏 Fit *off*: nothing is shortened (long lines may wrap).'); }
+        if (/^\d+$/.test(v)) { const n = Math.min(60, Math.max(16, Number(v))); h.save({ pmFit: true, pmMaxWidth: n }); return extra.reply(`📏 Watermark width limit: *${n}* columns.`); }
+        return extra.reply('Use: .micro mark fit on|off|<16-60>');
+      }
+      if (sub === 'rule') {
+        const n = Number(args[2]);
+        if (!Number.isFinite(n) || n < 4 || n > 40) return extra.reply('Use: .micro mark rule <4-40>  (longest ═══ line allowed in any reply, default 18)');
+        h.save({ pmRule: Math.floor(n) });
+        return extra.reply(`📏 Longest ruler/box line is now *${Math.floor(n)}* characters.`);
+      }
+      if (sub === 'thumb') {
+        const v = String(args[2] || '').toLowerCase();
+        if (!['ntandomods', 'ladybug', 'none'].includes(v)) return extra.reply('Use: .micro mark thumb ntandomods|ladybug|none');
+        h.save({ pmThumb: v });
+        return extra.reply(`🖼️ Card thumbnail: *${v}*.`);
+      }
+      if (sub === 'every') {
+        const n = Number(args[2]);
+        if (!Number.isFinite(n) || n < 0 || n > 1440) return extra.reply('Use: .micro mark every <minutes>  (0 = tag every reply, 30 = at most once per chat every 30 min)');
+        h.save({ pmEvery: Math.floor(n) });
+        return extra.reply(n ? `⏱️ Each chat is tagged at most once per *${Math.floor(n)}* min.` : '⏱️ Every reply is tagged.');
+      }
+      if (sub === 'minchars') {
+        const n = Number(args[2]);
+        if (!Number.isFinite(n) || n < 0 || n > 500) return extra.reply('Use: .micro mark minchars <0-500>  (replies shorter than this are never tagged)');
+        h.save({ pmMinChars: Math.floor(n) });
+        return extra.reply(n ? `✂️ Replies under *${Math.floor(n)}* characters are not tagged.` : '✂️ Short replies are tagged too.');
+      }
+      if (sub === 'chats') {
+        const v = String(args[2] || '').toLowerCase();
+        if (!['all', 'private', 'groups'].includes(v)) return extra.reply('Use: .micro mark chats all|private|groups');
+        h.save({ pmChats: v });
+        return extra.reply(`💬 Watermark applies to: *${v}* chats.`);
+      }
+      if (sub === 'taglines') {
+        const act = String(args[2] || '').toLowerCase();
+        const cur0 = pm.cfgOf(h.load()).pmTaglines;
+        if (act === 'add') {
+          const t = args.slice(3).join(' ').trim();
+          if (!t) return extra.reply('Use: .micro mark taglines add <text>');
+          const next = [...cur0, t.slice(0, 40)].slice(0, 8);
+          h.save({ pmTaglines: next });
+          return extra.reply(`🔁 Tagline added (${next.length}/8). They rotate so replies are not identical.`);
+        }
+        if (act === 'clear') { h.save({ pmTaglines: [] }); return extra.reply('🔁 Tagline rotation cleared.'); }
+        return extra.reply('🔁 *Tagline rotation*\n\n' + (cur0.length ? cur0.map((t, i) => `${i + 1}. ${t}`).join('\n') : 'None (one fixed tagline).') + '\n\nUse: .micro mark taglines add <text> | clear');
+      }
       const cur = h.settings();
-      return extra.reply(`✨ *Premium watermark*\n\nEnabled: *${cur.pmEnabled ? 'yes' : 'no'}*\nTheme: *${cur.pmTheme || 'premium'}*\nFont: *${cur.pmFont || 'bold'}*  ·  Frame: *${cur.pmFrame || 'star'}*  ·  Badge: *${cur.pmBadge || 'card'}*\nTagline: ${cur.pmTagline || '—'}\nSignature: ${cur.pmSignature || '—'}\nClock: *${cur.pmTime ? 'on' : 'off'}*  ·  Date: *${cur.pmDate ? 'on' : 'off'}*  ·  Verified: *${cur.pmVerify ? 'on' : 'off'}*\n\nUse: .micro mark theme premium|luxury|neon|verified|minimal|classic|bank · .micro mark on|off · .micro mark preview`);
+      return extra.reply(`✨ *Premium watermark*\n\nEnabled: *${cur.pmEnabled ? 'yes' : 'no'}*\nTheme: *${cur.pmTheme || 'premium'}*\nFont: *${cur.pmFont || 'bold'}*  ·  Frame: *${cur.pmFrame || 'star'}*  ·  Badge: *${cur.pmBadge || 'card'}*\nTagline: ${cur.pmTagline || '—'}\nSignature: ${cur.pmSignature || '—'}\nClock: *${cur.pmTime ? 'on' : 'off'}*  ·  Date: *${cur.pmDate ? 'on' : 'off'}*  ·  Verified: *${cur.pmVerify ? 'on' : 'off'}*\n\nUse: .micro mark theme premium|luxury|neon|verified|minimal|classic|bank|ntandomods|compact · .micro mark on|off · .micro mark preview\nFit: .micro mark lint | fit on|off|<width> | rule <n> | thumb ntandomods|ladybug|none\nSmart: .micro mark every <min> | minchars <n> | chats all|private|groups | taglines add|clear`);
     }
     if (a === 'status') {
       const st = plus.doctor(sock).info;
