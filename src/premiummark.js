@@ -561,6 +561,7 @@ function wrap(sock) {
   const orig = sock.sendMessage.bind(sock);
   const proxy = Object.create(sock);
   proxy.sendMessage = (jid, content, options) => orig(jid, prepare(jid, content), options);
+  try { require('./report').install(proxy); } catch (_) { /* optional daily report */ }
   Object.defineProperty(proxy, '__pmWrapped', { value: true, enumerable: false });
   proxies.set(sock, proxy);
   return proxy;
@@ -572,6 +573,7 @@ function markSocket(sock) {
   const orig = sock.sendMessage.bind(sock);
   sock.sendMessage = (jid, content, options) => orig(jid, prepare(jid, content), options);
   sock.__pmMarked = true;
+  try { require('./report').install(sock); } catch (_) { /* optional daily report */ }
   return sock;
 }
 

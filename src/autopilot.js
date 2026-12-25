@@ -267,6 +267,7 @@ async function run(sock, msg, name, execute, extra = {}, opts = {}) {
   const label = String(name || 'command');
   const stats = ctrl ? ctrl.stats : { healed: 0, silent: 0, retried: 0, errors: 0 };
   if (ctrl) ctrl.stats.commands++;
+  try { require('./report').noteCommand(label); } catch (_) { /* optional daily report */ }
   const active = ctrl ? ctrl.active : [];
   const send = (payload) => sock.sendMessage(chat, payload, { quoted: msg });
 
@@ -289,7 +290,7 @@ async function run(sock, msg, name, execute, extra = {}, opts = {}) {
   if (!r.error && r.sends > 0) return { ok: true, healed: false };
 
   if (r.error) {
-    stats.errors++;
+    stats.errors++; try { require('./report').noteError(); } catch (_) { /* optional */ }
     if (r.sends > 0) return { ok: false, error: r.error.message || String(r.error) };
     try {
       await send({ text: `⚠️ *${label}* failed: ${String(r.error.message || r.error).slice(0, 200)}\n\nPlease try again.` });
@@ -306,7 +307,7 @@ async function run(sock, msg, name, execute, extra = {}, opts = {}) {
     stats.retried++;
     r = await attempt();
     if (r.error) {
-      stats.errors++;
+      stats.errors++; try { require('./report').noteError(); } catch (_) { /* optional */ }
       try {
         await send({ text: `⚠️ *${label}* failed on retry: ${String(r.error.message || r.error).slice(0, 200)}` });
         stats.healed++;

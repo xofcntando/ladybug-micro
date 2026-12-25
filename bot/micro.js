@@ -13,7 +13,7 @@ try { plus = require('../../utils/plus'); } catch (_) { plus = null; }
 let microStatus;
 try { microStatus = require('../../utils/microstatus'); } catch (_) { microStatus = null; }
 
-const USAGE = '.micro pause [minutes] | resume | chat <number> fast|natural|off|reset | chat list | doctor | status | menu [on|off|status|names <a,b>] | mark [theme <name>|on|off|preview|lint|fit|rule|thumb|every|minchars|chats|taglines]';
+const USAGE = '.micro pause [minutes] | resume | chat <number> fast|natural|off|reset | chat list | doctor | status | menu [on|off|status|names <a,b>] | report [on|off|now|today|time HH:MM|tz <Zone>] | mark [theme <name>|on|off|preview|lint|fit|rule|thumb|every|minchars|chats|taglines]';
 
 module.exports = {
   name: 'micro',
@@ -107,6 +107,29 @@ module.exports = {
         if (v === 'on' || v === 'off') { h.save({ pmFit: v === 'on' }); return extra.reply(v === 'on' ? '📏 Fit *on*: tags and menus are kept inside the screen.' : '📏 Fit *off*: nothing is shortened (long lines may wrap).'); }
         if (/^\d+$/.test(v)) { const n = Math.min(60, Math.max(16, Number(v))); h.save({ pmFit: true, pmMaxWidth: n }); return extra.reply(`📏 Watermark width limit: *${n}* columns.`); }
         return extra.reply('Use: .micro mark fit on|off|<16-60>');
+      }
+      if (sub === 'report') {
+        let rp; try { rp = require('../../utils/report'); } catch (_) { rp = null; }
+        if (!rp) return extra.reply('The daily report is not installed on this bot yet.');
+        const v = String(args[2] || 'status').toLowerCase();
+        if (v === 'on' || v === 'off') { h.save({ rpEnabled: v === 'on' }); const s = rp.status(h.load()); return extra.reply(v === 'on' ? `📊 Daily report *on*: every day at *${s.time}* (${s.tz}), sent to your own chat.` : '📊 Daily report *off*.'); }
+        if (v === 'now') return extra.reply(rp.build(h.load()));
+        if (v === 'today') return extra.reply(rp.build(h.load(), rp.parts(new Date(), rp.status(h.load()).tz).day));
+        if (v === 'time') {
+          const m = /^(\d{1,2})[:.h]?(\d{2})?$/.exec(String(args[3] || ''));
+          if (!m || Number(m[1]) > 23 || Number(m[2] || 0) > 59) return extra.reply('Use: .micro report time 08:00');
+          h.save({ rpHour: Number(m[1]), rpMinute: Number(m[2] || 0) });
+          const s = rp.status(h.load());
+          return extra.reply(`📊 Daily report time: *${s.time}* (${s.tz}).`);
+        }
+        if (v === 'tz') {
+          const z = String(args[3] || '');
+          try { new Intl.DateTimeFormat('en-GB', { timeZone: z }); } catch (_) { return extra.reply('Use: .micro report tz Africa/Harare'); }
+          h.save({ rpTz: z });
+          return extra.reply(`📊 Daily report time zone: *${z}*.`);
+        }
+        const s = rp.status(h.load());
+        return extra.reply(`📊 *Daily report:* ${s.enabled ? 'on' : 'off'}\nTime: *${s.time}* (${s.tz})\n\n.micro report on|off\n.micro report now (yesterday)\n.micro report today (so far)\n.micro report time 08:00\n.micro report tz Africa/Harare`);
       }
       if (sub === 'tick') {
         const v = String(args[2] || '').toLowerCase();
