@@ -117,6 +117,7 @@ const THEMES = {
   classic:   { pmEmoji: '\ud83d\udc1e', pmFont: 'smallcaps', pmFrame: 'none', pmBadge: 'card', pmTime: false, pmDate: false, pmTagline: 'Ladybug Mini \u00b7 Ntandomods', pmSignature: '', pmBold: false, pmUpper: false, pmDivider: 'none', pmVerify: false },
   premium:   { pmEmoji: '\ud83e\udeb6', pmFont: 'bold', pmFrame: 'star', pmBadge: 'card', pmTime: true, pmDate: false, pmTagline: 'Premium AI \u00b7 Verified', pmSignature: '\u2014 Sent by Ladybug Mini \u2726', pmBold: true, pmUpper: false, pmDivider: 'stars', pmVerify: true },
   luxury:    { pmEmoji: '\u2728', pmFont: 'script', pmFrame: 'double', pmBadge: 'card', pmTime: true, pmDate: true, pmTagline: 'Luxury Edition \u00b7 Concierge', pmSignature: '\u2014 Crafted with care \u2728', pmBold: true, pmUpper: false, pmDivider: 'double', pmVerify: true },
+  tail:      { pmEmoji: '\ud83d\udc1e', pmFont: 'smallcaps', pmFrame: 'none', pmBadge: 'tail', pmTime: false, pmDate: false, pmTagline: '', pmSignature: '', pmBold: false, pmUpper: false, pmDivider: 'none', pmVerify: false },
   neon:      { pmEmoji: '\u26a1', pmFont: 'bubble', pmFrame: 'tech', pmBadge: 'card', pmTime: true, pmDate: false, pmTagline: 'Neon AI \u00b7 Fast Lane', pmSignature: '\u2014 Powered by Micro \u26a1', pmBold: true, pmUpper: true, pmDivider: 'wave', pmVerify: true },
   minimal:   { pmEmoji: '', pmFont: 'plain', pmFrame: 'none', pmBadge: 'text', pmTime: false, pmDate: false, pmTagline: '', pmSignature: '', pmBold: false, pmUpper: false, pmDivider: 'none', pmVerify: false },
   verified:  { pmEmoji: '\u2714\ufe0f', pmFont: 'bold', pmFrame: 'brackets', pmBadge: 'card', pmTime: true, pmDate: false, pmTagline: 'Verified AI Assistant', pmSignature: '\u2014 Automated \u00b7 Transparent', pmBold: true, pmUpper: false, pmDivider: 'line', pmVerify: true },
@@ -135,6 +136,7 @@ const DEFAULTS = {
   pmFont: 'bold',
   pmFrame: 'star',
   pmBadge: 'card',
+  pmTail: '',
   pmTime: true,
   pmDate: false,
   pmUpper: false,
@@ -242,7 +244,8 @@ function cfgOf(cfg) {
   if (!FONTS[c.pmFont]) c.pmFont = 'bold';
   if (!FRAMES[c.pmFrame]) c.pmFrame = 'none';
   if (!DIVIDERS[c.pmDivider]) c.pmDivider = 'none';
-  if (!['card', 'text'].includes(c.pmBadge)) c.pmBadge = 'card';
+  if (!['card', 'text', 'tail'].includes(c.pmBadge)) c.pmBadge = 'card';
+  c.pmTail = String(c.pmTail || '').replace(/[\r\n*_~`]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 24);
   if (!THEMES[c.pmTheme]) c.pmTheme = 'premium';
   c.pmFit = c.pmFit !== false;
   c.pmMaxWidth = num(c.pmMaxWidth, 16, 60, 34);
@@ -414,6 +417,19 @@ function fitContent(content, cfg = h.load()) {
   return out;
 }
 
+/**
+ * The tiny tag for badge "tail": ONE short line (<= ~16 columns) as the LAST line of the message, so
+ * WhatsApp draws its own time right next to it, like "🐞 ʟᴀᴅʏʙᴜɢ ᴍɪɴɪ            12:30 ✓✓".
+ * No clock of its own (WhatsApp already shows the time), no frame, no card, no footer.
+ */
+function tailLine(c) {
+  if (c.pmTail) return c.pmTail;
+  const raw = String(c.pmTitle || '').trim() || 'ladybug mini';
+  const font = ['smallcaps', 'tiny', 'plain', 'italic'].includes(c.pmFont) ? c.pmFont : 'smallcaps';
+  const txt = style(raw.toLowerCase(), font);
+  return `${c.pmEmoji ? c.pmEmoji + ' ' : ''}${txt}`.trim();
+}
+
 function apply(content, cfg = h.load(), jid) {
   const c = cfgOf(cfg);
   if (!content || typeof content !== 'object') return content;
@@ -421,8 +437,10 @@ function apply(content, cfg = h.load(), jid) {
   if (!c.pmEnabled) return content;
   if (NEVER.some((k) => k in content)) return content;
   const r = render(cfg);
-  const mark = r.display;
+  const tail = c.pmBadge === 'tail';
+  const mark = tail ? tailLine(c) : r.display;
   if (!mark) return content;
+  if (tail) { r.core = mark; r.signature = ''; }
   if (!shouldTag(content, c, jid, Date.now(), true)) return content;
 
   if (INTERACTIVE.some((k) => k in content)) {
@@ -441,6 +459,14 @@ function apply(content, cfg = h.load(), jid) {
     const body = stripCore(content.text, cfg);
     if (stripZW(body).includes(stripZW(r.core))) return content;
     return { ...content, text: `${body.trimEnd()}\n\n> ${mark}${r.signature ? `\n> ${r.signature}` : ''}` };
+  }
+
+  if (tail) {
+    const key = hasText ? 'text' : (typeof content.caption === 'string' && content.caption.trim() ? 'caption' : null);
+    if (!key) return ['image', 'video', 'document'].some((k) => k in content) ? { ...content, caption: mark } : content;
+    const body = String(content[key]);
+    if (stripZW(body).trimEnd().endsWith(stripZW(mark))) return content;
+    return { ...content, [key]: `${body.trimEnd()}\n${mark}` };
   }
 
   if (c.pmBadge === 'card') {

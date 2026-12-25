@@ -456,7 +456,7 @@ $('.content', el).innerHTML =
 '<label class="f">Emoji badge<input id="pmEmoji" type="text" maxlength="8"></label>' +
 '<label class="f">Font<select id="pmFont">' + opts(meta.fonts, s.pmFont || 'bold') + '</select></label>' +
 '<label class="f">Frame<select id="pmFrame">' + opts(meta.frames, s.pmFrame || 'star') + '</select></label>' +
-'<label class="f">Badge style<select id="pmBadge"><option value="card">card (premium badge)</option><option value="text">text (copyable)</option></select></label>' +
+'<label class="f">Badge style<select id="pmBadge"><option value="card">card (premium badge)</option><option value="text">text (copyable)</option><option value="tail">tail (small, beside the time)</option></select></label>' +
 '<label class="f">Divider<select id="pmDivider">' + opts(meta.dividers, s.pmDivider || 'stars') + '</select></label>' +
 '<label class="f">Tagline (card subtitle)<input id="pmTagline" type="text" maxlength="80"></label>' +
 '<label class="f">Signature footer<input id="pmSignature" type="text" maxlength="80"></label>' +
@@ -493,7 +493,7 @@ setv('pmTitle', s.pmTitle || '');
 setv('pmEmoji', s.pmEmoji == null ? '🪶' : s.pmEmoji);
 setv('pmFont', s.pmFont || 'bold');
 setv('pmFrame', s.pmFrame || 'star');
-setv('pmBadge', s.pmBadge === 'text' ? 'text' : 'card');
+setv('pmBadge', ['text', 'tail'].includes(s.pmBadge) ? s.pmBadge : 'card');
 setv('pmDivider', s.pmDivider || 'stars');
 setv('pmTagline', s.pmTagline || '');
 setv('pmSignature', s.pmSignature || '');
@@ -542,7 +542,7 @@ const r = await api('/api/mark-theme', { method:'POST', body:{ theme: $('#pmThem
 const ns = r.settings || {};
 setc('pmOn', true); setv('pmTheme', ns.pmTheme || $('#pmTheme', el).value);
 setv('pmEmoji', ns.pmEmoji || ''); setv('pmFont', ns.pmFont || 'bold'); setv('pmFrame', ns.pmFrame || 'star');
-setv('pmBadge', ns.pmBadge === 'text' ? 'text' : 'card'); setv('pmDivider', ns.pmDivider || 'stars');
+setv('pmBadge', ['text', 'tail'].includes(ns.pmBadge) ? ns.pmBadge : 'card'); setv('pmDivider', ns.pmDivider || 'stars');
 setv('pmTagline', ns.pmTagline || ''); setv('pmSignature', ns.pmSignature || '');
 setc('pmTime', ns.pmTime); setc('pmDate', ns.pmDate); setc('pmVerify', ns.pmVerify); setc('pmBold', ns.pmBold); setc('pmUpper', ns.pmUpper);
 $('#mkState', el).textContent = 'Theme applied: ' + ($('#pmTheme', el).value); preview(); refreshStatus();

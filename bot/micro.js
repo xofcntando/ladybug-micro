@@ -120,6 +120,13 @@ module.exports = {
         h.save({ pmThumb: v });
         return extra.reply(`🖼️ Card thumbnail: *${v}*.`);
       }
+      if (sub === 'tail') {
+        const t = args.slice(2).join(' ').trim();
+        if (t.toLowerCase() === 'reset') { h.save({ pmTail: '' }); return extra.reply('🐞 Tail text reset to the default.'); }
+        if (!t) return extra.reply('Use: .micro mark theme tail  (small tag beside the WhatsApp time)\n.micro mark tail <text>  (max 24 characters)\n.micro mark tail reset');
+        h.save({ pmTail: t.slice(0, 24), pmBadge: 'tail', pmEnabled: true });
+        return extra.reply(`🐞 Tail tag: *${t.slice(0, 24)}* (sits on the last line, next to the time).`);
+      }
       if (sub === 'every') {
         const n = Number(args[2]);
         if (!Number.isFinite(n) || n < 0 || n > 1440) return extra.reply('Use: .micro mark every <minutes>  (0 = tag every reply, 30 = at most once per chat every 30 min)');
@@ -152,7 +159,7 @@ module.exports = {
         return extra.reply('🔁 *Tagline rotation*\n\n' + (cur0.length ? cur0.map((t, i) => `${i + 1}. ${t}`).join('\n') : 'None (one fixed tagline).') + '\n\nUse: .micro mark taglines add <text> | clear');
       }
       const cur = h.settings();
-      return extra.reply(`✨ *Premium watermark*\n\nEnabled: *${cur.pmEnabled ? 'yes' : 'no'}*\nTheme: *${cur.pmTheme || 'premium'}*\nFont: *${cur.pmFont || 'bold'}*  ·  Frame: *${cur.pmFrame || 'star'}*  ·  Badge: *${cur.pmBadge || 'card'}*\nTagline: ${cur.pmTagline || '—'}\nSignature: ${cur.pmSignature || '—'}\nClock: *${cur.pmTime ? 'on' : 'off'}*  ·  Date: *${cur.pmDate ? 'on' : 'off'}*  ·  Verified: *${cur.pmVerify ? 'on' : 'off'}*\n\nUse: .micro mark theme premium|luxury|neon|verified|minimal|classic|bank|ntandomods|compact · .micro mark on|off · .micro mark preview\nFit: .micro mark lint | fit on|off|<width> | rule <n> | thumb ntandomods|ladybug|none\nSmart: .micro mark every <min> | minchars <n> | chats all|private|groups | taglines add|clear`);
+      return extra.reply(`✨ *Premium watermark*\n\nEnabled: *${cur.pmEnabled ? 'yes' : 'no'}*\nTheme: *${cur.pmTheme || 'premium'}*\nFont: *${cur.pmFont || 'bold'}*  ·  Frame: *${cur.pmFrame || 'star'}*  ·  Badge: *${cur.pmBadge || 'card'}*\nTagline: ${cur.pmTagline || '—'}\nSignature: ${cur.pmSignature || '—'}\nClock: *${cur.pmTime ? 'on' : 'off'}*  ·  Date: *${cur.pmDate ? 'on' : 'off'}*  ·  Verified: *${cur.pmVerify ? 'on' : 'off'}*\n\nUse: .micro mark theme premium|luxury|neon|verified|minimal|classic|bank|ntandomods|compact|tail · .micro mark on|off · .micro mark preview\nFit: .micro mark lint | fit on|off|<width> | rule <n> | thumb ntandomods|ladybug|none\nSmart: .micro mark every <min> | minchars <n> | chats all|private|groups | taglines add|clear`);
     }
     if (a === 'status') {
       const st = plus.doctor(sock).info;

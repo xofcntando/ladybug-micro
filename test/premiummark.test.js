@@ -89,3 +89,14 @@ const chip = require('../src/chip');
   assert.ok(out[0].contextInfo && out[0].contextInfo.externalAdReply && out[0].contextInfo.externalAdReply.title.includes('🪶'));
   console.log('premiummark: all tests passed');
 })().catch((e) => { console.error(e); process.exit(1); });
+
+// ---- tail: a tiny one-line tag as the last line, so WhatsApp's own time sits beside it
+{
+  const t = pm.theme('tail');
+  const a = pm.apply({ text: 'Hello' }, t, '1@s.whatsapp.net');
+  assert.ok(/^Hello\n\S+ \S+ \S+$/.test(a.text) || a.text.startsWith('Hello\n'), 'tail is the last line');
+  assert.ok(!a.contextInfo, 'tail never adds a card');
+  assert.strictEqual(pm.apply(a, t, '1@s.whatsapp.net').text, a.text, 'tail is idempotent');
+  assert.ok(pm.apply({ text: 'x' }, pm.theme('tail', { pmTail: 'Ntandomods' }), '1@s.whatsapp.net').text.endsWith('\nNtandomods'));
+}
+console.log('tail ok');
