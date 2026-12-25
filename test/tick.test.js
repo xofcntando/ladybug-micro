@@ -15,3 +15,14 @@ assert.deepStrictEqual(pm.apply({ text: 'hi' }, { ...cfg, pmEnabled: false }, '4
 assert.deepStrictEqual(pm.apply({ react: { text: 'x' } }, cfg, '5@s.whatsapp.net'), { react: { text: 'x' } }, 'reactions untouched');
 assert.ok(out.text.trimEnd().split('\n').pop().startsWith('\u00a0'), 'padded so the mark sits at the right, beside the clock');
 console.log('tick ok');
+
+// ladybug theme: bottom mark only, nothing on top
+{
+  const lc = pm.theme('ladybug');
+  const o = pm.apply({ text: 'a reply that is long enough to measure', contextInfo: { externalAdReply: { title: 'AI LADYBUG MINI' } } }, lc, '9@s.whatsapp.net');
+  assert.ok(!(o.contextInfo && o.contextInfo.externalAdReply), 'no header card on top');
+  assert.ok(!/LADYBUG MINI|Verified|Crafted/i.test(o.text), 'no header or signature text');
+  assert.ok(o.text.trimEnd().endsWith(pm.cfgOf(lc).pmTickText), 'bottom mark present');
+  assert.ok(o.text.startsWith('a reply'), 'body starts the message');
+  console.log('ladybug theme ok');
+}
