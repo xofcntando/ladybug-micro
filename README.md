@@ -134,6 +134,42 @@ Keep the signing key safe. If it leaks, publish a new keypair (`keys/update.pub`
 ## Service presets (v1.1): personal bots, small businesses, banks
 `.human preset advanced|personal|business|regulated` (owner only)
 
+### v2.3 — the fit release: watermarks that fit, plus smart tagging
+
+**Why.** Long `═════` rulers, boxes and wide fonts wrap on a phone, so a tidy menu turns into a
+staircase and the link-card subtitle is cut mid-word ("Concierge · 02:..."). v2.3 measures every
+tag and keeps it inside the screen.
+
+- **Fit engine** (`pmFit`, on by default). Each tag has a width budget (`pmMaxWidth`, 34 columns; the
+  card subtitle gets 30). When the tag is too wide, optional parts drop in a fixed order (date, verified
+  tick, clock) and only then is the name shortened with an ellipsis. Emoji count as 2 columns, math
+  fonts as ~1.25, capitals wider than lower case, so the estimate matches what phones draw.
+- **No more repeated text.** The card subtitle no longer repeats the clock the title already shows,
+  and never prints "Verified" twice.
+- **Menus fit too.** Any run of `═ ─ ━ ▬` longer than `pmRule` (18) is clamped in every text, caption
+  and footer the bot sends, even when the watermark is off. Code fences, URLs and normal prose are
+  never touched, and the pass is idempotent. Frames (`box`, `double`, `heavy`) have no side walls any
+  more, because a proportional font can never line a right-hand wall up.
+- **Ntandomods card thumbnail.** The link card now shows the Ntandomods mark (3.9 KB). `pmThumb`:
+  `ntandomods` (default) | `ladybug` | `none`.
+- **Smart tagging.** `pmEvery` tags a chat at most once per N minutes, `pmMinChars` skips one-word
+  replies, `pmChats` limits tags to `private` or `groups`, `pmTaglines` rotates up to 8 taglines so
+  replies are not byte-identical.
+- **Two new themes:** `ntandomods` (brand orange, "Systems, made with love") and `compact` (26 columns).
+- **Fit Lab** on the site and `POST /api/fit {"text","rule"}` (public, stateless) show what a phone will do
+  with a menu before and after fitting.
+- **Fixed:** the three logo files were committed as base64 text, so the site showed broken images.
+  They are real PNGs again (mark, lockup, favicon) and `npm test` now fails if that happens again.
+
+Commands: `.micro mark lint` (measures everything and lists warnings), `.micro mark fit on|off|<16-60>`,
+`.micro mark rule <4-40>`, `.micro mark thumb ntandomods|ladybug|none`, `.micro mark every <minutes>`,
+`.micro mark minchars <n>`, `.micro mark chats all|private|groups`, `.micro mark taglines add <text>|clear`,
+`.micro mark theme ntandomods|compact`.
+
+The signed core is unchanged (still v1.6.1), so no release step is needed. The premium watermark lives
+in `utils/premiummark.js`, which the installer copies: **re-run the installer once per bot** to pick up
+v2.3 (settings in `database/` are kept).
+
 ### v1.4 — advanced features and the upgraded watermark
 
 **Watermark v2.** The tag is now rendered by `renderMark(cfg)` and can be framed, stamped
