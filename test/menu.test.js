@@ -25,22 +25,29 @@ const cfg = pm.theme('ntandomods');
 const now = new Date('2026-12-25T11:20:00');
 const base = { commands: cmds, cfg, now, user: 'Nthando *x*' };
 
-// overview: categories in order, counts, owner hidden from users
-const ov = menu.build({ ...base });
+// default: ONE message with every command and its FULL description
+const dflt = menu.build({ ...base });
+assert.strictEqual(dflt.kind, 'all');
+assert.strictEqual(dflt.pages.length, 1, 'the default menu is a single message');
+assert.ok(dflt.pages[0].includes('Get a random joke that is far too long to fit on one single line of a phone'), 'descriptions are never cut');
+assert.ok(!dflt.pages[0].includes('\u2026'), 'no ellipsis anywhere');
+for (const n of ['ping', 'help', 'joke', 'kick', 'gpt']) assert.ok(dflt.pages[0].includes('.' + n), n + ' is in the one message');
+assert.ok(!dflt.pages[0].includes('.eval'), 'owner commands hidden from users');
+// categories: the short list
+const ov = menu.build({ ...base, query: 'categories' });
 assert.strictEqual(ov.kind, 'overview');
 assert.ok(ov.pages[0].includes('5 commands'), 'owner commands are not counted for users');
 assert.ok(!/Owner/.test(ov.pages[0]));
 assert.ok(ov.pages[0].indexOf('General') < ov.pages[0].indexOf('Admin'), 'categories follow the house order');
 assert.ok(/\bAI\b/.test(ov.pages[0]), 'short names are upper case');
 assert.ok(!ov.pages[0].includes('*x*'), 'user names cannot inject formatting');
-assert.ok(menu.build({ ...base, isOwner: true }).pages[0].includes('Owner'), 'owners see the owner section');
+assert.ok(menu.build({ ...base, isOwner: true, query: 'categories' }).pages[0].includes('Owner'), 'owners see the owner section');
 
 // category: exact, prefix, long descriptions are shortened to the screen
 const fun = menu.build({ ...base, query: 'fun' });
 assert.strictEqual(fun.kind, 'category');
-assert.ok(fun.pages[0].includes('.joke') && fun.pages[0].includes('\u2026'));
+assert.ok(fun.pages[0].includes('.joke') && fun.pages[0].includes('far too long to fit on one single line of a phone') && !fun.pages[0].includes('\u2026'));
 assert.strictEqual(menu.build({ ...base, query: 'adm' }).category, 'admin', 'prefix match');
-assert.ok(menu.widest(fun.pages) <= 36, 'no line is wider than the screen budget: ' + menu.widest(fun.pages));
 
 // search by name, alias and description; typos fall back to search
 assert.strictEqual(menu.build({ ...base, query: 'search ping' }).count, 1);
@@ -49,19 +56,18 @@ assert.ok(menu.build({ ...base, query: 'kick' }).pages[0].includes('.kick'));
 assert.ok(menu.build({ ...base, query: 'search zzzz' }).pages[0].includes('No command matches'));
 assert.strictEqual(menu.build({ ...base, query: 'search zzzz' }).count, 0);
 
-// all: paginated, each page under the limit, owner hidden
+// all: even 160 commands stay ONE message (WhatsApp takes ~65k characters)
 const many = menu.fromList(Array.from({ length: 160 }, (_, i) => ({ name: 'cmd' + i, category: 'cat' + (i % 8), description: 'Does thing number ' + i + ' for people' })));
 const all = menu.build({ ...base, commands: many, query: 'all' });
-assert.ok(all.pages.length > 1, 'big menus split into pages');
-for (const pg of all.pages) assert.ok(pg.length <= menu.PAGE_CHARS + 400, 'page fits one message: ' + pg.length);
-assert.ok(all.pages[1].includes('page 2/'), 'pages are numbered');
+assert.strictEqual(all.pages.length, 1, 'no spam: one message');
+assert.ok(all.pages[0].length < 50000, 'under the single-message limit');
 assert.strictEqual(all.pages.join('\n').match(/\.cmd\d+\b/g).length, 160, 'every command appears exactly once');
 
 // every theme, every page: nothing wider than the budget, no long rulers
 for (const t of Object.keys(pm.THEMES)) {
   for (const q of ['', 'fun', 'all', 'search a']) {
     const out = menu.build({ ...base, cfg: pm.theme(t), commands: many, query: q });
-    assert.ok(menu.widest(out.pages) <= 38, `${t}/${q || 'overview'} widest ${menu.widest(out.pages)}`);
+    for (const pg of out.pages) for (const ln of pg.split('\n')) assert.ok(!/[\u2500\u2550]{19,}/.test(ln), `${t}/${q || 'default'} has a long ruler`);
     for (const pg of out.pages) assert.strictEqual(pm.autofit(pg, 18), pg, `${t}/${q} is already fitted`);
   }
 }

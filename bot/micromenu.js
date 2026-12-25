@@ -1,9 +1,9 @@
 /**
  * .micromenu - the Ladybug Micro premium menu (everyone).
- *   .micromenu                  categories with counts
+ *   .micromenu                  the full menu in ONE message (every command, full descriptions)
+ *   .micromenu categories       just the category list
  *   .micromenu <category>       one section (prefixes work: .micromenu adm)
  *   .micromenu search <word>    find a command by name, alias or description
- *   .micromenu all              every command, a few messages
  * With `.micro menu on` it also answers to the bot's own .menu (see utils/micromenu.js pick()).
  * Built from the bot's real commands/ folder, styled by the Micro watermark theme (.micro mark theme ...)
  * and fitted to the screen. Owner-only sections are hidden from everyone else.
@@ -45,6 +45,12 @@ module.exports = {
       command: extra.asMenu ? 'menu' : 'micromenu',
       cfg,
     });
-    for (const page of out.pages.slice(0, 6)) await reply(page);
+    // __noSplit: the humanize layer must never burst-split a menu (that is what cut lines in half
+    // and sent 3-6 messages). The menu normally arrives as ONE message.
+    const jid = msg && msg.key && msg.key.remoteJid;
+    for (const page of out.pages.slice(0, 6)) {
+      if (jid && sock && typeof sock.sendMessage === 'function') await sock.sendMessage(jid, { text: page, __noSplit: true }, { quoted: msg });
+      else await reply(page);
+    }
   },
 };

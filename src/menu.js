@@ -8,7 +8,8 @@
  *   overview            categories with counts
  *   category            "fun", "adm" (prefixes work), "textmaker" ...
  *   search <word>       by name, alias or description
- *   all                 every command, split into pages that each fit one message
+ *   (no argument)/all   ONE message with every command and its full description, nothing cut
+ *   categories          just the category list
  *
  * Layout rules: one column, no side walls, rulers capped by the fit engine, every line measured
  * with the same widths as the watermark, so nothing wraps into a staircase on a phone.
@@ -26,6 +27,17 @@ const EMOJI = {
 const RESTRICTED = new Set(['owner']);
 const SAFE_FONTS = ['bold', 'smallcaps', 'serif', 'mono', 'script', 'plain'];
 const PAGE_CHARS = 3000;
+// WhatsApp accepts ~65k characters in one text message. The default menu is ONE message; it only
+// splits into pages if it would not fit under this, so users are never spammed with 3-6 messages.
+const SINGLE_MAX = 50000;
+const DESC_MAX = 200;
+
+/** Clean a description read from source: undo \' \" \n escapes, collapse spaces, cut only at a word boundary. */
+function cleanDesc(v) {
+  let t = String(v || '').replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/\\(['"`])/g, '$1').replace(/\\n/g, ' ').replace(/\s+/g, ' ').trim();
+  if (t.length > DESC_MAX) { t = t.slice(0, DESC_MAX).replace(/\s+\S*$/, '').replace(/[,;:\-\s]+$/, '') + '\u2026'; }
+  return t;
+}
 
 const width = (s) => (pm ? pm.width(s) : [...String(s)].length);
 const trunc = (s, n) => (pm ? pm.truncate(s, n) : (String(s).length > n ? String(s).slice(0, n - 1) + '\u2026' : String(s)));
@@ -51,7 +63,7 @@ function parseDir(root) {
         name: m[1],
         aliases: am ? [...am[1].matchAll(/['"]([^'"]+)['"]/g)].map((x) => x[1]) : [],
         category: (grab('category') || cat).toLowerCase(),
-        description: grab('description').replace(/\s+/g, ' ').slice(0, 160),
+        description: cleanDesc(grab('description')),
         ownerOnly: !!(own && own[1] === 'true') || RESTRICTED.has(cat),
       });
     }
@@ -65,7 +77,7 @@ function fromList(list) {
     name: String(c.name),
     aliases: Array.isArray(c.aliases) ? c.aliases.map(String) : [],
     category: String(c.category || 'general').toLowerCase(),
-    description: String(c.description || '').replace(/\s+/g, ' ').slice(0, 160),
+    description: cleanDesc(c.description),
     ownerOnly: !!c.ownerOnly || RESTRICTED.has(String(c.category || '').toLowerCase()),
   })));
 }
@@ -136,20 +148,22 @@ function search(cmds, q) {
   return scored.sort((a, b) => b.score - a.score || a.c.name.localeCompare(b.c.name)).map((x) => x.c);
 }
 
-function row(cmd, prefix, limit) {
+function row(cmd, prefix, limit, full) {
   const head = `\u203a *${prefix}${cmd.name}*`;
+  if (full) return cmd.description ? `${head} \u00b7 ${cmd.description}` : head;
   const left = Math.max(0, limit - width(head) - 3);
   if (!cmd.description || left < 8) return head;
   return `${head} \u00b7 ${trunc(cmd.description, left)}`;
 }
 
 /** Split lines into pages that each stay under PAGE_CHARS, never cutting a line. */
-function paginate(lines, intro, footer) {
+function paginate(lines, intro, footer, pageChars) {
+  const PAGE = pageChars || PAGE_CHARS;
   const pages = [];
   let cur = [];
   let len = intro.join('\n').length;
   for (const l of lines) {
-    if (len + l.length + 1 > PAGE_CHARS - footer.join('\n').length && cur.length) { pages.push(cur); cur = []; len = intro.join('\n').length; }
+    if (len + l.length + 1 > PAGE - footer.join('\n').length && cur.length) { pages.push(cur); cur = []; len = intro.join('\n').length; }
     cur.push(l); len += l.length + 1;
   }
   if (cur.length || !pages.length) pages.push(cur);
@@ -179,35 +193,40 @@ function build(opts = {}) {
   if (word === 'search' || word === 's' || word === 'find') {
     const q = query.split(/\s+/).slice(1).join(' ');
     const hits = search(visible, q).slice(0, 25);
-    const body = hits.length ? hits.map((c) => row(c, prefix, limit)) : [`No command matches *${String(q).slice(0, 30) || '...'}*.`, `Try \`${prefix}${mc}\` for all categories.`];
+    const body = hits.length ? hits.map((c) => row(c, prefix, limit, true)) : [`No command matches *${String(q).slice(0, 30) || '...'}*.`, `Try \`${prefix}${mc}\` for all categories.`];
     return { kind: 'search', count: hits.length, pages: [[...intro, '', `*\ud83d\udd0e ${label('SEARCH', cfg)}* \u00b7 ${hits.length}`, rule, ...body].join('\n')] };
   }
 
-  // ---- everything, paginated
-  if (word === 'all' || word === 'full') {
+  // ---- everything: ONE message, every command with its full description, nothing cut
+  const wantAll = word === 'all' || word === 'full' || !query;
+  if (wantAll && !(word === 'categories' || word === 'cats')) {
     const lines = [];
     for (const c of cats) {
       lines.push('', `*${c.emoji} ${label(c.key.toUpperCase(), cfg)}* \u00b7 ${c.commands.length}`, rule);
-      for (const cmd of c.commands) lines.push(row(cmd, prefix, limit));
+      for (const cmd of c.commands) lines.push(row(cmd, prefix, limit, true));
     }
-    const foot = ['', rule, `\u203a \`${prefix}${mc} <category>\` for one section`];
-    const groups = paginate(lines, intro, foot);
-    return { kind: 'all', count: visible.length, pages: groups.map((g, i) => [...(i === 0 ? intro : [head.title]), ...g, ...foot, groups.length > 1 ? `_page ${i + 1}/${groups.length}_` : ''].filter((x, k, a) => !(x === '' && a[k - 1] === '')).join('\n').trimEnd()) };
+    const foot = ['', rule, `\u203a \`${prefix}${mc} <category>\` one section`, `\u203a \`${prefix}${mc} search <word>\` find a command`];
+    const top = [...intro, `${visible.length} commands \u00b7 prefix *${prefix}*`];
+    const whole = [...top, ...lines, ...foot].join('\n');
+    if (whole.length <= SINGLE_MAX) return { kind: 'all', count: visible.length, pages: [whole] };
+    // only if a bot has an enormous command list: split into the fewest big pages
+    const groups = paginate(lines, top, foot, SINGLE_MAX);
+    return { kind: 'all', count: visible.length, pages: groups.map((g, i) => [...(i === 0 ? top : [head.title]), ...g, ...foot, `_page ${i + 1}/${groups.length}_`].join('\n')) };
   }
 
   // ---- one category
-  if (query) {
+  if (query && word !== 'categories' && word !== 'cats') {
     const cat = findCategory(cats, word);
     if (cat) {
-      const lines = cat.commands.map((c) => row(c, prefix, limit));
-      const foot = ['', rule, `\u203a \`${prefix}${mc}\` back to categories`];
+      const lines = cat.commands.map((c) => row(c, prefix, limit, true));
+      const foot = ['', rule, `\u203a \`${prefix}${mc}\` the full menu`];
       const head1 = [...intro, '', `*${cat.emoji} ${label(cat.key.toUpperCase(), cfg)}* \u00b7 ${cat.commands.length}`, rule];
-      const groups = paginate(lines, head1, foot);
+      const groups = paginate(lines, head1, foot, SINGLE_MAX);
       return { kind: 'category', category: cat.key, count: cat.commands.length, pages: groups.map((g, i) => [...(i === 0 ? head1 : [`*${cat.emoji} ${label(cat.key.toUpperCase(), cfg)}* (${i + 1}/${groups.length})`, rule]), ...g, ...foot].join('\n')) };
     }
     // not a category: treat as a search so a typo still helps
     const hits = search(visible, query).slice(0, 25);
-    const body = hits.length ? hits.map((c) => row(c, prefix, limit)) : [`Nothing called *${query.slice(0, 30)}*.`];
+    const body = hits.length ? hits.map((c) => row(c, prefix, limit, true)) : [`Nothing called *${query.slice(0, 30)}*.`];
     return { kind: 'search', count: hits.length, pages: [[...intro, '', `*\ud83d\udd0e ${label('RESULTS', cfg)}* \u00b7 ${hits.length}`, rule, ...body, '', rule, `\u203a \`${prefix}${mc}\` all categories`].join('\n')] };
   }
 
@@ -224,7 +243,7 @@ function build(opts = {}) {
     rule,
     `\u203a \`${prefix}${mc} <category>\``,
     `\u203a \`${prefix}${mc} search <word>\``,
-    `\u203a \`${prefix}${mc} all\``,
+    `\u203a \`${prefix}${mc}\` the full menu`,
   ].join('\n');
   return { kind: 'overview', count: visible.length, pages: [text] };
 }
