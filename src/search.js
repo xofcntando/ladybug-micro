@@ -125,6 +125,7 @@ const MICRO_COMMAND_DOCS = [
   ['micro chat', '.micro chat <number> fast|natural|off|reset and .micro chat list', 'Per-chat pacing overrides'],
   ['micro doctor', '.micro doctor - health check with warnings', 'Micro Plus health check'],
   ['micro status', '.micro status - pause and overrides summary', 'Micro Plus status'],
+  ['micro menu', '.micro menu on|off|status | names menu,help (make the premium menu answer to your own .menu)', 'Premium menu replaces the bot menu'],
   ['micro mark', '.micro mark theme classic|premium|luxury|neon|minimal|verified|bank|ntandomods|compact | on|off | preview', 'Premium watermark controls'],
   ['micro mark lint', '.micro mark lint | fit on|off|<width> | rule <n> | thumb ntandomods|ladybug|none | every <min> | minchars <n> | chats all|private|groups | taglines add|clear', 'Watermark fit check and smart tagging'],
   ['micro', '.micro - Micro Plus command list (owner only)', 'Micro Plus commands'],

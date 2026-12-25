@@ -134,6 +134,15 @@ Keep the signing key safe. If it leaks, publish a new keypair (`keys/update.pub`
 ## Service presets (v1.1): personal bots, small businesses, banks
 `.human preset advanced|personal|business|regulated` (owner only)
 
+### v2.5 — the premium menu can replace `.menu`
+
+`.micro menu on` makes the Micro menu answer to your bot's own `.menu` (and its aliases); `.micro menu off`
+brings the original back instantly. `.micro menu names menu,help` chooses which commands it answers to,
+`.micro menu` shows the state. Off by default. If the premium menu ever throws, the original menu runs
+instead, so users are never left without one. Hints inside the menu say `.menu fun` while it is active.
+It works through one hook the installer adds to `handler.js` (`microMenu.pick(commandName, command)`);
+older installs get it when you re-run the installer, and `--uninstall` removes it cleanly.
+
 ### v2.4 — premium menu from Micro
 
 `.micromenu` (aliases `.mmenu`, `.pmenu`) builds a menu from the bot's real `commands/` folder, styled by

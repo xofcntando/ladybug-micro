@@ -50,7 +50,9 @@ if (undo) {
        .replace(/\nconst microAutopilot = require\('\.\/utils\/autopilot'\);/, '')
        .replace(/\nconst microPlus = require\('\.\/utils\/plus'\);/, '')
        .replace(/\nconst microPremiumMark = require\('\.\/utils\/premiummark'\);/, '')
-       .replace(/await microAutopilot\.run\(sock, msg, commandName, (?:async )?\(\) => (command\.execute\(sock, msg, args, \{[\s\S]*?\n    \})\), \{ from \}\);/, 'await $1;')
+       .replace(/\nconst microMenu = require\('\.\/utils\/micromenu'\);/, '')
+       .split('microMenu.pick(commandName, command).execute(').join('command.execute(')
+       .replace(/await microAutopilot\.run\(sock, msg, commandName, (?:async )?\(\) => (command\.execute\(sock, msg, args, \{[\s\S]*?\n    \})\), \{ from(?:, sender)? \}\);/, 'await $1;')
        .replace('sock = microPremiumMark.wrap(sock); sock = brandSocket(microPlus.wrap(humanize.humanizeSocket(sock), sock));', 'sock = brandSocket(sock);')
        .replace('sock = brandSocket(microPlus.wrap(humanize.humanizeSocket(sock), sock));', 'sock = brandSocket(sock);')
        .replace('sock = brandSocket(humanize.humanizeSocket(sock));', 'sock = brandSocket(sock);')
@@ -72,21 +74,24 @@ if (s.includes("require('./utils/humanize')")) {
   console.log('handler.js already patched, upgrading the layer files.');
   if (!s.includes("require('./utils/plus')")) s = s.replace("const humanize = require('./utils/humanize');", "const humanize = require('./utils/humanize');\nconst microPlus = require('./utils/plus');");
   if (!s.includes("require('./utils/premiummark')")) s = s.replace("const humanize = require('./utils/humanize');", "const humanize = require('./utils/humanize');\nconst microPremiumMark = require('./utils/premiummark');");
+  if (!s.includes("require('./utils/micromenu')")) s = s.replace("const humanize = require('./utils/humanize');", "const humanize = require('./utils/humanize');\nconst microMenu = require('./utils/micromenu');");
   s = s.replace('sock = brandSocket(humanize.humanizeSocket(sock));', 'sock = microPremiumMark.wrap(sock); sock = brandSocket(microPlus.wrap(humanize.humanizeSocket(sock), sock));');
-  s = s.replace('sock = brandSocket(microPlus.wrap(humanize.humanizeSocket(sock), sock));', 'sock = microPremiumMark.wrap(sock); sock = brandSocket(microPlus.wrap(humanize.humanizeSocket(sock), sock));');
+  if (!s.includes('microPremiumMark.wrap(sock)')) s = s.replace('sock = brandSocket(microPlus.wrap(humanize.humanizeSocket(sock), sock));', 'sock = microPremiumMark.wrap(sock); sock = brandSocket(microPlus.wrap(humanize.humanizeSocket(sock), sock));');
+  // .menu replacement hook (v2.5): older handlers call command.execute straight inside the autopilot wrapper
+  s = s.replace(/(microAutopilot\.run\(sock, msg, commandName, (?:async )?\(\) => )command\.execute\(/, '$1microMenu.pick(commandName, command).execute(');
   s = s.replace('humanize.onIncoming(sock, msg,', 'microPlus.onIncoming(sock, msg,');
   fs.writeFileSync(handlerPath, s);
 }
 else {
   const edits = [
-    [/(const \{[^}]*brandSocket[^}]*\} = require\('\.\/utils\/brandReply'\);)/, "$1\nconst humanize = require('./utils/humanize');\nconst microAutopilot = require('./utils/autopilot');\nconst microPlus = require('./utils/plus');\nconst microPremiumMark = require('./utils/premiummark');", 'brandReply import'],
+    [/(const \{[^}]*brandSocket[^}]*\} = require\('\.\/utils\/brandReply'\);)/, "$1\nconst humanize = require('./utils/humanize');\nconst microAutopilot = require('./utils/autopilot');\nconst microPlus = require('./utils/plus');\nconst microPremiumMark = require('./utils/premiummark');\nconst microMenu = require('./utils/micromenu');", 'brandReply import'],
     [/sock = brandSocket\(sock\);/, 'sock = microPremiumMark.wrap(sock); sock = brandSocket(microPlus.wrap(humanize.humanizeSocket(sock), sock));', 'socket wrap'],
     [/(\n[ \t]*)(\/\/ Auto-typing\n[ \t]*if \(config\.autoTyping\) \{)/, "$1// Ladybug Micro: read receipt + typing while the command works$1if (microPlus.onIncoming(sock, msg, { sender, isOwner: isOwner(sender) }) === false) return;$1$2", 'command hook'],
     [/if \(config\.autoTyping\) \{/, 'if (config.autoTyping && !humanize.isEnabled()) {', 'autoTyping guard'],
   ];
   // Self-healing command watchdog (optional: older handler layouts may differ).
   const execRe = /await command\.execute\(sock, msg, args, (\{[\s\S]*?\n    \})\);/;
-  if (execRe.test(s)) edits.push([execRe, 'await microAutopilot.run(sock, msg, commandName, async () => command.execute(sock, msg, args, $1), { from, sender });', 'autopilot command wrapper']);
+  if (execRe.test(s)) edits.push([execRe, 'await microAutopilot.run(sock, msg, commandName, async () => microMenu.pick(commandName, command).execute(sock, msg, args, $1), { from, sender });', 'autopilot command wrapper']);
   for (const [re, rep, name] of edits) {
     if (!re.test(s)) { console.error('Could not patch: ' + name + ' (handler.js differs). Nothing changed.'); process.exit(2); }
     s = s.replace(re, rep);

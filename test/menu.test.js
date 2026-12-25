@@ -90,5 +90,67 @@ const cmd = require(path.join(bot, 'commands', 'general', 'micromenu.js'));
   await cmd.execute({}, { key: {} }, ['search', 'ping'], { reply: async (t) => sent.push(t) });
   assert.ok(sent[1].includes('.ping'));
   assert.strictEqual(cmd.name, 'micromenu');
+
+  // ---- replacing the bot's own .menu
+  const botMenu = require(path.join(bot, 'utils', 'micromenu.js'));
+  const orig = { name: 'menu', aliases: ['m'], execute: async (sk, m, a, e) => e.reply('ORIGINAL MENU') };
+  const on = { menuReplace: true };
+  assert.strictEqual(botMenu.pick('menu', orig, {}), orig, 'off by default: the original menu runs');
+  assert.strictEqual(botMenu.pick('menu', orig, { menuReplace: false }), orig);
+  assert.strictEqual(botMenu.pick('ping', { name: 'ping', execute() {} }, on).name, 'ping', 'other commands untouched');
+  const swapped = botMenu.pick('menu', orig, on);
+  assert.notStrictEqual(swapped, orig);
+  const out2 = [];
+  await swapped.execute({}, { pushName: 'Ntando', key: {} }, ['fun'], { reply: async (t) => out2.push(t) });
+  assert.ok(out2[0].includes('.joke') && !out2[0].includes('ORIGINAL'), 'premium menu answers .menu');
+  assert.ok(out2[0].includes('`.menu`'), 'hints say .menu, not .micromenu');
+  const viaAlias = botMenu.pick('m', orig, on);
+  assert.notStrictEqual(viaAlias, orig, 'aliases of the bot menu are replaced too');
+  assert.strictEqual(botMenu.pick('menu', { name: 'micromenu', execute() {} }, on).name, 'micromenu', 'never swaps itself');
+  assert.strictEqual(botMenu.pick('help', orig2(), on).name, 'helpcmd');
+  function orig2() { return { name: 'helpcmd', execute() {} }; }
+  assert.notStrictEqual(botMenu.pick('help', { name: 'helpcmd', execute() {} }, { ...on, menuNames: ['menu', 'help'] }).execute, undefined);
+  assert.strictEqual(botMenu.namesOf({ menuNames: ['.Menu', ' HELP ', ''] }).join(), 'menu,help');
+  // a crashing premium menu falls back to the original one
+  const real = fs.readFileSync(path.join(bot, 'commands', 'general', 'micromenu.js'), 'utf8');
+  fs.writeFileSync(path.join(bot, 'commands', 'general', 'micromenu.js'), "module.exports = { name: 'micromenu', execute: async () => { throw new Error('boom'); } };");
+  delete require.cache[require.resolve(path.join(bot, 'commands', 'general', 'micromenu.js'))];
+  const out3 = [];
+  await botMenu.pick('menu', orig, on).execute({}, { key: {} }, [], { reply: async (t) => out3.push(t) });
+  assert.deepStrictEqual(out3, ['ORIGINAL MENU'], 'failure falls back to the original menu');
+  fs.writeFileSync(path.join(bot, 'commands', 'general', 'micromenu.js'), real);
+
+  // ---- the installer wires it into a handler and removes it again
+  const { execFileSync } = require('child_process');
+  const inst = path.join(__dirname, '..', 'install-into-ladybug-mini.js');
+  const hroot = fs.mkdtempSync(path.join(os.tmpdir(), 'mini-'));
+  fs.mkdirSync(path.join(hroot, 'utils'));
+  fs.writeFileSync(path.join(hroot, 'handler.js'), `const { brandSocket } = require('./utils/brandReply');
+async function run(sock, msg, sender, commandName, command, args, from) {
+  sock = brandSocket(sock);
+  // Auto-typing
+  if (config.autoTyping) {
+    go();
+  }
+  await command.execute(sock, msg, args, {
+      reply: r
+    });
+}\n`);
+  execFileSync('node', [inst, hroot], { encoding: 'utf8' });
+  const hd = fs.readFileSync(path.join(hroot, 'handler.js'), 'utf8');
+  assert.ok(hd.includes("const microMenu = require('./utils/micromenu');"), 'menu helper imported');
+  assert.ok(hd.includes('microMenu.pick(commandName, command).execute(sock, msg, args,'), 'commands go through pick()');
+  execFileSync('node', [inst, hroot], { encoding: 'utf8' }); // upgrade is idempotent
+  const hd2 = fs.readFileSync(path.join(hroot, 'handler.js'), 'utf8');
+  assert.strictEqual((hd2.match(/microMenu\.pick/g) || []).length, 1);
+  assert.strictEqual((hd2.match(/microPremiumMark\.wrap\(sock\)/g) || []).length, 1, 'no double wrap on upgrade');
+  // an older install without the hook gets it on upgrade
+  fs.writeFileSync(path.join(hroot, 'handler.js'), hd2.replace("\nconst microMenu = require('./utils/micromenu');", '').replace('microMenu.pick(commandName, command).execute(', 'command.execute('));
+  execFileSync('node', [inst, hroot], { encoding: 'utf8' });
+  assert.ok(fs.readFileSync(path.join(hroot, 'handler.js'), 'utf8').includes('microMenu.pick('), 'older installs are upgraded');
+  execFileSync('node', [inst, hroot, '--uninstall'], { encoding: 'utf8' });
+  const hd3 = fs.readFileSync(path.join(hroot, 'handler.js'), 'utf8');
+  assert.ok(!/micro|humanize/i.test(hd3), 'uninstall leaves no trace: ' + hd3.match(/.*(micro|humanize).*/i));
+  assert.ok(hd3.includes('await command.execute(sock, msg, args, {'));
   console.log('menu: all tests passed');
 })().catch((e) => { console.error(e); process.exit(1); });

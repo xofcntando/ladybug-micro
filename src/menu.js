@@ -236,4 +236,42 @@ function widest(pages) {
   return max;
 }
 
-module.exports = { build, parseDir, fromList, categoriesOf, findCategory, search, widest, ORDER, EMOJI, PAGE_CHARS };
+// ---- replacing the bot's own .menu -----------------------------------------------------------
+// The handler runs every command through microMenu.pick(commandName, command). While `menuReplace`
+// is on, a call to one of `menuNames` runs the premium menu instead. If anything at all goes
+// wrong the bot's original menu still runs, so a menu bug can never leave users with no menu.
+const DEFAULT_NAMES = ['menu'];
+
+function settings() {
+  try { return require('./humanize').load() || {}; } catch (_) { return {}; }
+}
+
+function namesOf(cfg) {
+  const raw = Array.isArray(cfg.menuNames) ? cfg.menuNames : DEFAULT_NAMES;
+  const list = raw.map((x) => String(x || '').toLowerCase().replace(/^[.!/#]/, '').trim()).filter(Boolean).slice(0, 8);
+  return list.length ? list : DEFAULT_NAMES;
+}
+
+function isActive(cfg = settings()) { return cfg.menuReplace === true; }
+
+function pick(commandName, command, cfg) {
+  try {
+    if (!command || typeof command.execute !== 'function') return command;
+    const c = cfg || settings();
+    if (!isActive(c)) return command;
+    const names = namesOf(c);
+    const mine = [commandName, command.name].map((x) => String(x || '').toLowerCase());
+    if (command.name === 'micromenu' || !mine.some((n) => names.includes(n))) return command;
+    let micro;
+    try { micro = require('../commands/general/micromenu.js'); } catch (_) { return command; }
+    if (!micro || typeof micro.execute !== 'function') return command;
+    return Object.assign(Object.create(command), {
+      execute: async (sock, msg, args, extra) => {
+        try { return await micro.execute(sock, msg, args, { ...(extra || {}), asMenu: true }); }
+        catch (_) { return command.execute(sock, msg, args, extra); }
+      },
+    });
+  } catch (_) { return command; }
+}
+
+module.exports = { pick, isActive, namesOf, DEFAULT_NAMES, build, parseDir, fromList, categoriesOf, findCategory, search, widest, ORDER, EMOJI, PAGE_CHARS };

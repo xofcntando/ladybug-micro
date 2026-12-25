@@ -13,7 +13,7 @@ try { plus = require('../../utils/plus'); } catch (_) { plus = null; }
 let microStatus;
 try { microStatus = require('../../utils/microstatus'); } catch (_) { microStatus = null; }
 
-const USAGE = '.micro pause [minutes] | resume | chat <number> fast|natural|off|reset | chat list | doctor | status | mark [theme <name>|on|off|preview|lint|fit|rule|thumb|every|minchars|chats|taglines]';
+const USAGE = '.micro pause [minutes] | resume | chat <number> fast|natural|off|reset | chat list | doctor | status | menu [on|off|status|names <a,b>] | mark [theme <name>|on|off|preview|lint|fit|rule|thumb|every|minchars|chats|taglines]';
 
 module.exports = {
   name: 'micro',
@@ -55,6 +55,26 @@ module.exports = {
       const lines = d.warnings.length ? d.warnings.map((w) => '⚠️ ' + w).join('\n') : '✅ No warnings.';
       const conn = microStatus ? microStatus.block() + '\n\n' : '';
       return extra.reply(`${conn}🩺 *Micro doctor*\n\n${lines}\n\nPaused: *${d.info.paused ? 'yes' : 'no'}*\nMode: *${d.info.effectiveMode}* (configured ${d.info.mode})\nPreset: *${d.info.preset}*\nChat overrides: *${d.info.chatOverrides.length}*`);
+    }
+    if (a === 'menu') {
+      let mm;
+      try { mm = require('../../utils/micromenu'); } catch (_) { mm = null; }
+      if (!mm) return extra.reply('⚠️ Premium menu is not installed. Run the Ladybug Micro installer once.');
+      const h2 = require('../../utils/humanize');
+      if (b === 'on' || b === 'off') {
+        h2.save({ menuReplace: b === 'on' });
+        return extra.reply(b === 'on'
+          ? `✨ *Premium menu is now your menu.*\n\n${mm.namesOf(h2.load()).map((n) => '.' + n).join(', ')} now opens the Micro menu. If it ever fails, your old menu answers instead.\nTurn off: .micro menu off`
+          : '✨ *Premium menu off.* Your original menu answers again. (.micromenu still works.)');
+      }
+      if (b === 'names') {
+        const list = String(args.slice(2).join(' ')).split(/[\s,]+/).map((x) => x.replace(/^[.!/#]/, '').toLowerCase()).filter((x) => /^[a-z0-9_-]{1,20}$/.test(x)).slice(0, 8);
+        if (!list.length) return extra.reply('Use: .micro menu names menu,help  (which commands the premium menu answers to)');
+        h2.save({ menuNames: list });
+        return extra.reply(`✨ The premium menu answers to: ${list.map((n) => '.' + n).join(', ')}`);
+      }
+      const cfg2 = h2.load();
+      return extra.reply(`✨ *Premium menu*\n\nReplaces your menu: *${mm.isActive(cfg2) ? 'yes' : 'no'}*\nAnswers to: ${mm.namesOf(cfg2).map((n) => '.' + n).join(', ')}\n\nUse: .micro menu on | off | names menu,help\nAlways available: .micromenu`);
     }
     if (a === 'mark') {
       let pm;

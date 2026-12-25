@@ -4,6 +4,7 @@
  *   .micromenu <category>       one section (prefixes work: .micromenu adm)
  *   .micromenu search <word>    find a command by name, alias or description
  *   .micromenu all              every command, a few messages
+ * With `.micro menu on` it also answers to the bot's own .menu (see utils/micromenu.js pick()).
  * Built from the bot's real commands/ folder, styled by the Micro watermark theme (.micro mark theme ...)
  * and fitted to the screen. Owner-only sections are hidden from everyone else.
  */
@@ -41,7 +42,7 @@ module.exports = {
       user: msg && msg.pushName,
       isOwner: !!(extra.isOwner || extra.isSudo),
       prefix: extra.prefix || '.',
-      command: 'micromenu',
+      command: extra.asMenu ? 'menu' : 'micromenu',
       cfg,
     });
     for (const page of out.pages.slice(0, 6)) await reply(page);
