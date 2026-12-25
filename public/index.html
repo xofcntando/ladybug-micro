@@ -194,6 +194,7 @@ h3{margin:0 0 10px;font-size:1.05rem}
 .fitcols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 @media(max-width:560px){.fitcols{grid-template-columns:1fr}}
 .phone-b{background:var(--wa-out);color:var(--wa-ink);border-radius:12px;border-top-right-radius:3px;padding:10px 12px;font-size:.84rem;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-all;max-width:230px;min-height:60px;box-shadow:0 12px 30px #0006}
+.phone-b.menu{max-width:300px;word-break:normal;overflow-wrap:break-word}
 .phone-b.ok{outline:1px solid #35d49a55}
 .wbub{background:var(--wa-out);border-radius:12px;border-top-right-radius:3px;padding:10px 12px;color:var(--wa-ink);max-width:380px;box-shadow:0 18px 50px #0008}
 .wbub .wacard{display:flex;gap:9px;align-items:center;background:#00000038;border-radius:9px;padding:8px 10px;margin-bottom:8px}
@@ -234,6 +235,7 @@ footer a{color:var(--mute)}
   <a class="l" href="#search">Search</a>
   <a class="l" href="#watermark">Watermark</a>
   <a class="l" href="#till">Ntando Till</a>
+  <a class="l" href="#menu">Menu</a>
   <a class="l" href="#fit">Fit Lab</a>
   <a class="l" href="#commands">Commands</a>
   <a class="l" href="#install">Install</a>
@@ -352,6 +354,26 @@ footer a{color:var(--mute)}
 .micro mark every 30
 .micro mark on | off</pre>
     </div>
+  </div>
+</section>
+
+<section id="menu">
+  <p class="eyebrow">Premium menu</p>
+  <h2>A menu built from your bot's real commands</h2>
+  <p class="intro">Send <code>.micromenu</code> in WhatsApp. Micro reads your bot's commands folder, groups them, styles the headings with your watermark theme and measures every line so nothing wraps. Owner-only sections stay hidden from everyone else. This preview is generated live from the Ladybug command index.</p>
+  <div class="fitlab">
+    <div>
+      <div class="chips" id="menuChips" role="group" aria-label="Menu pages"></div>
+      <label for="menuQ" class="fl">Search commands</label>
+      <input id="menuQ" type="search" placeholder="try: ping, sticker, kick" autocomplete="off" style="width:100%;box-sizing:border-box;background:#0a0e14;color:#e9eef2;border:1px solid var(--line);border-radius:10px;padding:10px 12px">
+      <div class="chips" id="menuThemes" role="group" aria-label="Menu theme" style="margin-top:12px"></div>
+      <pre style="margin-top:16px">.micromenu
+.micromenu fun
+.micromenu search ping
+.micromenu all</pre>
+      <p class="read" id="menuNote"></p>
+    </div>
+    <div><div class="phone-b menu" id="menuOut" aria-live="polite"></div></div>
   </div>
 </section>
 
@@ -754,6 +776,32 @@ GET  /api/audit?n=25    audit events</pre>
     };
   }
   loadTill();
+  /* Premium menu demo */
+  var menuOut = $('menuOut');
+  if (menuOut) {
+    var mState = { q: '', theme: 'ntandomods', page: 0 };
+    var mTimer = null;
+    var plain = function (t) { return t.replace(/\*([^*\n]+)\*/g, '$1').replace(/`([^`\n]+)`/g, '$1').replace(/_([^_\n]+)_/g, '$1'); };
+    var loadMenu = function () {
+      fetch('/api/menu?q=' + encodeURIComponent(mState.q) + '&theme=' + mState.theme + '&user=Nthando')
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          var pg = Math.min(mState.page, d.pages.length - 1);
+          menuOut.textContent = plain(d.pages[pg]);
+          $('menuNote').textContent = d.kind + ' · ' + d.count + ' commands · page ' + (pg + 1) + '/' + d.pages.length + ' · widest line ' + d.widest + ' of 36 columns';
+          if (!$('menuChips').children.length) {
+            var mk = function (label, q) { var b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = function () { mState.q = q; mState.page = 0; $('menuQ').value = ''; loadMenu(); }; $('menuChips').appendChild(b); };
+            mk('Overview', ''); d.categories.slice(0, 8).forEach(function (c) { mk(c.emoji + ' ' + c.key, c.key); }); mk('All', 'all');
+          }
+          if (!$('menuThemes').children.length) {
+            ['ntandomods', 'luxury', 'premium', 'neon', 'compact'].forEach(function (t) { var b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = function () { mState.theme = t; loadMenu(); }; $('menuThemes').appendChild(b); });
+          }
+        }).catch(function () { menuOut.textContent = 'Menu preview is unavailable right now.'; });
+    };
+    $('menuQ').addEventListener('input', function () { clearTimeout(mTimer); mTimer = setTimeout(function () { var v = $('menuQ').value.trim(); mState.q = v ? 'search ' + v : ''; mState.page = 0; loadMenu(); }, 220); });
+    loadMenu();
+  }
+
   /* Fit Lab */
   var fitIn = $('fitIn');
   if (fitIn) {

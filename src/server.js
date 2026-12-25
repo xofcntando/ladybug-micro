@@ -33,6 +33,7 @@ const h = require('./humanize');
 const plus = require('./plus');
 const searchEngine = require('./search');
 const premiumMark = require('./premiummark');
+const menuBuilder = require('./menu');
 const webhooks = require('./webhooks');
 const automations = require('./automations');
 const mcp = require('./mcp');
@@ -474,6 +475,16 @@ async function handle(req, res) {
         themes: Object.keys(premiumMark.THEMES), fonts: premiumMark.FONTS, frames: premiumMark.FRAMES, dividers: premiumMark.DIVIDERS,
       });
     });
+  }
+  // Public, stateless: the premium menu built from the bundled command index (the website demo).
+  if (req.method === 'GET' && req.url.split('?')[0] === '/api/menu') {
+    const u = new URL(req.url, 'http://x');
+    let list = [];
+    try { list = menuBuilder.fromList(JSON.parse(fs.readFileSync(path.join(PUBLIC, 'commands.json'), 'utf8'))); } catch (_) { /* empty index */ }
+    const themeName = String(u.searchParams.get('theme') || 'ntandomods').toLowerCase();
+    const cfg = premiumMark.THEMES[themeName] ? premiumMark.theme(themeName) : premiumMark.theme('ntandomods');
+    const out = menuBuilder.build({ commands: list, query: String(u.searchParams.get('q') || '').slice(0, 60), user: String(u.searchParams.get('user') || '').slice(0, 20), isOwner: false, prefix: '.', command: 'micromenu', cfg });
+    return send(res, 200, { ...out, theme: themeName, widest: menuBuilder.widest(out.pages), categories: menuBuilder.categoriesOf(list.filter((c) => !c.ownerOnly)).map((c) => ({ key: c.key, emoji: c.emoji, count: c.commands.length })) });
   }
   // Public, stateless: measure and fit a piece of text. Nothing is stored, no settings are read.
   if (req.method === 'POST' && req.url.split('?')[0] === '/api/fit') {

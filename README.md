@@ -134,6 +134,15 @@ Keep the signing key safe. If it leaks, publish a new keypair (`keys/update.pub`
 ## Service presets (v1.1): personal bots, small businesses, banks
 `.human preset advanced|personal|business|regulated` (owner only)
 
+### v2.4 — premium menu from Micro
+
+`.micromenu` (aliases `.mmenu`, `.pmenu`) builds a menu from the bot's real `commands/` folder, styled by
+the watermark theme and fitted by the fit engine: `.micromenu` (categories), `.micromenu fun` (a section,
+prefixes work), `.micromenu search ping`, `.micromenu all` (a few messages). Owner-only sections are hidden
+from other users, user names cannot inject formatting, and every line is measured so nothing wraps.
+Installed by the installer (`utils/micromenu.js` + `commands/general/micromenu.js`). A live demo built from
+the bundled index is on the site and at `GET /api/menu?q=&theme=`.
+
 ### v2.3 — the fit release: watermarks that fit, plus smart tagging
 
 **Why.** Long `═════` rulers, boxes and wide fonts wrap on a phone, so a tidy menu turns into a

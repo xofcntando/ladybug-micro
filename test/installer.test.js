@@ -46,7 +46,9 @@ run();
 assert.ok(read('utils/humanize.js').includes('crypto.verify'), 'upgrade replaces the old layer with the loader');
 assert.strictEqual(read('database/humanize.json'), '{"preset":"business"}');
 
+assert.ok(fs.existsSync(path.join(root, 'utils', 'micromenu.js')) && fs.existsSync(path.join(root, 'commands', 'general', 'micromenu.js')), 'premium menu installed');
 run('--uninstall');
+assert.ok(!fs.existsSync(path.join(root, 'utils', 'micromenu.js')) && !fs.existsSync(path.join(root, 'commands', 'general', 'micromenu.js')), 'premium menu removed on uninstall');
 assert.ok(!read('handler.js').includes('humanize'));
 assert.ok(!fs.existsSync(path.join(root, 'utils', 'humanize.js')) && !fs.existsSync(path.join(root, 'utils', 'humanize-core.js')));
 console.log('installer: all tests passed');
