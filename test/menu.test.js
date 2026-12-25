@@ -1,0 +1,94 @@
+process.env.MICRO_DATA_DIR = require('fs').mkdtempSync(require('os').tmpdir() + '/menu-');
+const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const menu = require('../src/menu');
+const pm = require('../src/premiummark');
+
+// a fake bot folder, parsed from disk like the real one
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cmds-'));
+const add = (cat, name, extra) => { fs.mkdirSync(path.join(root, cat), { recursive: true }); fs.writeFileSync(path.join(root, cat, name + '.js'), `module.exports = { name: '${name}', ${extra} };`); };
+add('general', 'ping', "aliases: ['p'], description: 'Check bot response time'");
+add('general', 'help', "description: 'Show help'");
+add('fun', 'joke', "description: 'Get a random joke that is far too long to fit on one single line of a phone'");
+add('admin', 'kick', "description: 'Kick a member', ownerOnly: false");
+add('owner', 'eval', "description: 'Run code', ownerOnly: true");
+add('ai', 'gpt', "description: 'Ask the AI'");
+fs.writeFileSync(path.join(root, 'general', 'notes.txt'), 'ignored');
+const cmds = menu.parseDir(root);
+assert.strictEqual(cmds.length, 6);
+assert.deepStrictEqual(cmds.find((c) => c.name === 'ping').aliases, ['p']);
+assert.ok(cmds.find((c) => c.name === 'eval').ownerOnly);
+
+const cfg = pm.theme('ntandomods');
+const now = new Date('2026-12-25T11:20:00');
+const base = { commands: cmds, cfg, now, user: 'Nthando *x*' };
+
+// overview: categories in order, counts, owner hidden from users
+const ov = menu.build({ ...base });
+assert.strictEqual(ov.kind, 'overview');
+assert.ok(ov.pages[0].includes('5 commands'), 'owner commands are not counted for users');
+assert.ok(!/Owner/.test(ov.pages[0]));
+assert.ok(ov.pages[0].indexOf('General') < ov.pages[0].indexOf('Admin'), 'categories follow the house order');
+assert.ok(/\bAI\b/.test(ov.pages[0]), 'short names are upper case');
+assert.ok(!ov.pages[0].includes('*x*'), 'user names cannot inject formatting');
+assert.ok(menu.build({ ...base, isOwner: true }).pages[0].includes('Owner'), 'owners see the owner section');
+
+// category: exact, prefix, long descriptions are shortened to the screen
+const fun = menu.build({ ...base, query: 'fun' });
+assert.strictEqual(fun.kind, 'category');
+assert.ok(fun.pages[0].includes('.joke') && fun.pages[0].includes('\u2026'));
+assert.strictEqual(menu.build({ ...base, query: 'adm' }).category, 'admin', 'prefix match');
+assert.ok(menu.widest(fun.pages) <= 36, 'no line is wider than the screen budget: ' + menu.widest(fun.pages));
+
+// search by name, alias and description; typos fall back to search
+assert.strictEqual(menu.build({ ...base, query: 'search ping' }).count, 1);
+assert.ok(menu.build({ ...base, query: 'search p' }).pages[0].includes('.ping'));
+assert.ok(menu.build({ ...base, query: 'kick' }).pages[0].includes('.kick'));
+assert.ok(menu.build({ ...base, query: 'search zzzz' }).pages[0].includes('No command matches'));
+assert.strictEqual(menu.build({ ...base, query: 'search zzzz' }).count, 0);
+
+// all: paginated, each page under the limit, owner hidden
+const many = menu.fromList(Array.from({ length: 160 }, (_, i) => ({ name: 'cmd' + i, category: 'cat' + (i % 8), description: 'Does thing number ' + i + ' for people' })));
+const all = menu.build({ ...base, commands: many, query: 'all' });
+assert.ok(all.pages.length > 1, 'big menus split into pages');
+for (const pg of all.pages) assert.ok(pg.length <= menu.PAGE_CHARS + 400, 'page fits one message: ' + pg.length);
+assert.ok(all.pages[1].includes('page 2/'), 'pages are numbered');
+assert.strictEqual(all.pages.join('\n').match(/\.cmd\d+\b/g).length, 160, 'every command appears exactly once');
+
+// every theme, every page: nothing wider than the budget, no long rulers
+for (const t of Object.keys(pm.THEMES)) {
+  for (const q of ['', 'fun', 'all', 'search a']) {
+    const out = menu.build({ ...base, cfg: pm.theme(t), commands: many, query: q });
+    assert.ok(menu.widest(out.pages) <= 38, `${t}/${q || 'overview'} widest ${menu.widest(out.pages)}`);
+    for (const pg of out.pages) assert.strictEqual(pm.autofit(pg, 18), pg, `${t}/${q} is already fitted`);
+  }
+}
+
+// the real bundled index builds too
+const real = menu.fromList(require('../public/commands.json'));
+const r = menu.build({ commands: real, cfg, now });
+assert.ok(r.count > 100 && r.pages[0].includes('CATEGORIES'.slice(0, 3)) || r.pages[0].length > 200);
+
+// bot command end to end (utils path is resolved relative to commands/general)
+const bot = fs.mkdtempSync(path.join(os.tmpdir(), 'bot-'));
+fs.cpSync(root, path.join(bot, 'commands'), { recursive: true });
+fs.mkdirSync(path.join(bot, 'utils'), { recursive: true });
+fs.copyFileSync(path.join(__dirname, '..', 'src', 'menu.js'), path.join(bot, 'utils', 'micromenu.js'));
+fs.copyFileSync(path.join(__dirname, '..', 'src', 'premiummark.js'), path.join(bot, 'utils', 'premiummark.js'));
+fs.copyFileSync(path.join(__dirname, '..', 'src', 'humanize.js'), path.join(bot, 'utils', 'humanize.js'));
+fs.copyFileSync(path.join(__dirname, '..', 'src', 'guard.js'), path.join(bot, 'utils', 'guard.js'));
+fs.mkdirSync(path.join(bot, 'commands', 'general'), { recursive: true });
+fs.copyFileSync(path.join(__dirname, '..', 'bot', 'micromenu.js'), path.join(bot, 'commands', 'general', 'micromenu.js'));
+const cmd = require(path.join(bot, 'commands', 'general', 'micromenu.js'));
+(async () => {
+  const sent = [];
+  await cmd.execute({}, { pushName: 'Ntando', key: { remoteJid: 'a@s.whatsapp.net' } }, [], { reply: async (t) => sent.push(t) });
+  assert.strictEqual(sent.length, 1);
+  assert.ok(sent[0].includes('6 commands') && !sent[0].includes('*LADYBUG MINI*\n') && sent[0].includes('Ntando'));
+  await cmd.execute({}, { key: {} }, ['search', 'ping'], { reply: async (t) => sent.push(t) });
+  assert.ok(sent[1].includes('.ping'));
+  assert.strictEqual(cmd.name, 'micromenu');
+  console.log('menu: all tests passed');
+})().catch((e) => { console.error(e); process.exit(1); });

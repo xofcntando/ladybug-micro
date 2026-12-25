@@ -63,7 +63,7 @@ if (undo) {
     ix = ix.replace(/\n[^\n]*\/\/ Ladybug Micro(?=\n)/g, '').replace(/\n[^\n]*\/\/ Ladybug Micro autopilot(?=\n)/g, '');
     fs.writeFileSync(indexPath, ix);
   }
-  [utils, core, cmd, path.join(root, 'utils', 'autopilot.js'), path.join(root, 'utils', 'plus.js'), path.join(cmdDir, 'micro.js'), path.join(root, 'utils', 'premiummark.js'), path.join(root, 'utils', 'microstatus.js')].forEach((f) => fs.rmSync(f, { force: true }));
+  [utils, core, cmd, path.join(root, 'utils', 'autopilot.js'), path.join(root, 'utils', 'plus.js'), path.join(cmdDir, 'micro.js'), path.join(root, 'utils', 'premiummark.js'), path.join(root, 'utils', 'microstatus.js'), path.join(root, 'utils', 'micromenu.js'), path.join(root, 'commands', 'general', 'micromenu.js')].forEach((f) => fs.rmSync(f, { force: true }));
   fs.rmSync(updDir, { recursive: true, force: true });
   console.log('Ladybug Micro removed.'); process.exit(0);
 }
@@ -126,4 +126,8 @@ fs.copyFileSync(path.join(__dirname, 'src', 'plus.js'), path.join(root, 'utils',
 fs.copyFileSync(path.join(__dirname, 'src', 'premiummark.js'), path.join(root, 'utils', 'premiummark.js'));
 fs.copyFileSync(path.join(__dirname, 'bot', 'micro.js'), path.join(cmdDir, 'micro.js'));
 fs.copyFileSync(path.join(__dirname, 'bot', 'microstatus.js'), path.join(root, 'utils', 'microstatus.js'));
+// Premium menu: the builder lives in utils/, the .micromenu command next to the bot's other general commands.
+fs.copyFileSync(path.join(__dirname, 'src', 'menu.js'), path.join(root, 'utils', 'micromenu.js'));
+fs.mkdirSync(path.join(root, 'commands', 'general'), { recursive: true });
+fs.copyFileSync(path.join(__dirname, 'bot', 'micromenu.js'), path.join(root, 'commands', 'general', 'micromenu.js'));
 console.log(`Ladybug Micro v${built.version} installed (auto-update from ${SERVICE_URL}). Restart the bot, then send .human in WhatsApp (owner only).\nFrom now on Micro upgrades arrive by themselves (signed, applied on restart). Pin a bot with MICRO_AUTOUPDATE=0.\nBusiness or bank bot? Send: .human preset business   or   .human preset regulated`);
