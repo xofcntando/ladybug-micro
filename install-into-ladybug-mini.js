@@ -131,6 +131,7 @@ fs.copyFileSync(path.join(__dirname, 'src', 'plus.js'), path.join(root, 'utils',
 fs.copyFileSync(path.join(__dirname, 'src', 'premiummark.js'), path.join(root, 'utils', 'premiummark.js'));
 fs.copyFileSync(path.join(__dirname, 'bot', 'micro.js'), path.join(cmdDir, 'micro.js'));
 fs.copyFileSync(path.join(__dirname, 'bot', 'microstatus.js'), path.join(root, 'utils', 'microstatus.js'));
+fs.copyFileSync(path.join(__dirname, 'src', 'report.js'), path.join(root, 'utils', 'report.js'));
 // Premium menu: the builder lives in utils/, the .micromenu command next to the bot's other general commands.
 fs.copyFileSync(path.join(__dirname, 'src', 'menu.js'), path.join(root, 'utils', 'micromenu.js'));
 fs.mkdirSync(path.join(root, 'commands', 'general'), { recursive: true });
