@@ -116,6 +116,7 @@ const ALL_DIVIDERS = Object.keys(DIVIDERS);
 const THEMES = {
   classic:   { pmEmoji: '\ud83d\udc1e', pmFont: 'smallcaps', pmFrame: 'none', pmBadge: 'card', pmTime: false, pmDate: false, pmTagline: 'Ladybug Mini \u00b7 Ntandomods', pmSignature: '', pmBold: false, pmUpper: false, pmDivider: 'none', pmVerify: false },
   premium:   { pmEmoji: '\ud83e\udeb6', pmFont: 'bold', pmFrame: 'star', pmBadge: 'card', pmTime: true, pmDate: false, pmTagline: 'Premium AI \u00b7 Verified', pmSignature: '\u2014 Sent by Ladybug Mini \u2726', pmBold: true, pmUpper: false, pmDivider: 'stars', pmVerify: true },
+  ladybug:   { pmEmoji: '', pmFont: 'plain', pmFrame: 'none', pmBadge: 'none', pmTime: false, pmDate: false, pmTagline: '', pmSignature: '', pmBold: false, pmUpper: false, pmDivider: 'none', pmVerify: false, pmTick: true },
   luxury:    { pmEmoji: '\u2728', pmFont: 'script', pmFrame: 'double', pmBadge: 'card', pmTime: true, pmDate: true, pmTagline: 'Luxury Edition \u00b7 Concierge', pmSignature: '', pmBold: true, pmUpper: false, pmDivider: 'double', pmVerify: true },
   neon:      { pmEmoji: '\u26a1', pmFont: 'bubble', pmFrame: 'tech', pmBadge: 'card', pmTime: true, pmDate: false, pmTagline: 'Neon AI \u00b7 Fast Lane', pmSignature: '\u2014 Powered by Micro \u26a1', pmBold: true, pmUpper: true, pmDivider: 'wave', pmVerify: true },
   minimal:   { pmEmoji: '', pmFont: 'plain', pmFrame: 'none', pmBadge: 'text', pmTime: false, pmDate: false, pmTagline: '', pmSignature: '', pmBold: false, pmUpper: false, pmDivider: 'none', pmVerify: false },
@@ -245,7 +246,7 @@ function cfgOf(cfg) {
   if (!FONTS[c.pmFont]) c.pmFont = 'bold';
   if (!FRAMES[c.pmFrame]) c.pmFrame = 'none';
   if (!DIVIDERS[c.pmDivider]) c.pmDivider = 'none';
-  if (!['card', 'text'].includes(c.pmBadge)) c.pmBadge = 'card';
+  if (!['card', 'text', 'none'].includes(c.pmBadge)) c.pmBadge = 'card';
   if (!THEMES[c.pmTheme]) c.pmTheme = 'premium';
   c.pmFit = c.pmFit !== false;
   c.pmMaxWidth = num(c.pmMaxWidth, 16, 60, 34);
@@ -430,6 +431,18 @@ function applyMain(content, cfg = h.load(), jid) {
   const mark = r.display;
   if (!mark) return content;
   if (!shouldTag(content, c, jid, Date.now(), true)) return content;
+
+  if (c.pmBadge === 'none') {
+    // Bottom-mark-only style: nothing on top. Remove any older header/core mark, the micro mark is added by withTick.
+    if (INTERACTIVE.some((k) => k in content)) return content;
+    const out = { ...content };
+    for (const k of ['text', 'caption']) if (typeof out[k] === 'string') out[k] = stripCore(out[k], cfg);
+    if (out.contextInfo && out.contextInfo.externalAdReply && !('__keepCard' in out)) {
+      const { externalAdReply, ...rest } = out.contextInfo; // eslint-disable-line no-unused-vars
+      out.contextInfo = rest;
+    }
+    return out;
+  }
 
   if (INTERACTIVE.some((k) => k in content)) {
     const f = String(content.footer || '');

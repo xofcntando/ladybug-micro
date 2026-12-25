@@ -110,7 +110,7 @@ module.exports = {
       }
       if (sub === 'tick') {
         const v = String(args[2] || '').toLowerCase();
-        if (v === 'on' || v === 'off') { h.save({ pmTick: v === 'on' }); return extra.reply(v === 'on' ? '✦ Micro mark *on*: a tiny mark sits beside the time on tagged replies.' : '✦ Micro mark *off*.'); }
+        if (v === 'on' || v === 'off') { h.save(v === 'on' ? pm.theme('ladybug') : { pmTick: false }); return extra.reply(v === 'on' ? '✦ Micro mark *on*: only a tiny ✦ ʟᴀᴅʏʙᴜɢ mark beside the time, nothing on top.' : '✦ Micro mark *off*.'); }
         if (v === 'time') {
           const o = String(args[3] || '').toLowerCase();
           if (o !== 'on' && o !== 'off') return extra.reply('Use: .micro mark tick time on|off');
