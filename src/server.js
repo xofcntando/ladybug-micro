@@ -384,9 +384,25 @@ async function handle(req, res) {
           enabled: !!cfg.pmEnabled, theme: pmCfg.pmTheme, title: pm.title, display: pm.display,
           tagline: pm.tagline, signature: pm.signature, divider: pm.divider, badge: pmCfg.pmBadge,
           emoji: pmCfg.pmEmoji, font: pmCfg.pmFont, frame: pmCfg.pmFrame, verify: pmCfg.pmVerify,
+          cardBody: premiumMark.cardBody(pm, pmCfg), fit: premiumMark.lint(cfg),
           time: pmCfg.pmTime, date: pmCfg.pmDate, upper: pmCfg.pmUpper, bold: pmCfg.pmBold,
         },
         themes: Object.keys(premiumMark.THEMES), fonts: premiumMark.FONTS, frames: premiumMark.FRAMES, dividers: premiumMark.DIVIDERS,
+      });
+    });
+  }
+  // Public, stateless: measure and fit a piece of text. Nothing is stored, no settings are read.
+  if (req.method === 'POST' && req.url.split('?')[0] === '/api/fit') {
+    return readJson(req, (err, body) => {
+      if (err) return send(res, 400, { error: 'invalid json' });
+      const text = String((body && body.text) || '').slice(0, 4000);
+      const rule = Math.min(40, Math.max(4, Math.floor(Number(body && body.rule)) || 18));
+      const max = Math.min(60, Math.max(16, Math.floor(Number(body && body.maxWidth)) || 34));
+      const fitted = premiumMark.autofit(text, rule);
+      const lines = fitted.split('\n').map((l) => ({ text: l, width: premiumMark.width(l), over: premiumMark.width(l) > max + 8 }));
+      return send(res, 200, {
+        input: text, fitted, changed: fitted !== text, rule, maxWidth: max,
+        saved: [...text].length - [...fitted].length, lines,
       });
     });
   }

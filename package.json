@@ -1,11 +1,11 @@
 {
   "name": "ladybug-micro",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "Tiny human-like pacing layer (typing, read receipts, fast replies) for WhatsApp bots, plus a standalone Render service.",
   "main": "src/index.js",
   "scripts": {
     "start": "node src/server.js",
-    "test": "node test/humanize.test.js && node test/server.test.js && node test/adapters.test.js && node test/presets.test.js && node test/installer.test.js && node test/updater.test.js && node test/release.test.js && node test/advanced.test.js && node test/privacy.test.js && node test/guard.test.js && node test/chip.test.js && node test/autopilot.test.js && node test/plus.test.js && node test/search.test.js && node test/premiummark.test.js && node test/automations.test.js && node test/mcp.test.js && node test/store-supabase.test.js && node test/safe-send.test.js && node test/android-format.test.js"
+    "test": "node test/humanize.test.js && node test/server.test.js && node test/adapters.test.js && node test/presets.test.js && node test/installer.test.js && node test/updater.test.js && node test/release.test.js && node test/advanced.test.js && node test/privacy.test.js && node test/guard.test.js && node test/chip.test.js && node test/autopilot.test.js && node test/plus.test.js && node test/search.test.js && node test/premiummark.test.js && node test/automations.test.js && node test/mcp.test.js && node test/store-supabase.test.js && node test/safe-send.test.js && node test/android-format.test.js && node test/fit.test.js"
   },
   "engines": {
     "node": ">=18"
