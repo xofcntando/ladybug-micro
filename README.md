@@ -61,6 +61,56 @@ POST /plan   Authorization: Bearer $MICRO_TOKEN
 ```
 `MICRO_TOKEN` is optional: leave it unset and the API and Micro OS work without a token. Set your own value on Render to require `Authorization: Bearer <token>`.
 
+## Ntando Till POS integration
+
+Ladybug Micro can read sales data from a Ntando Till instance and receive till alerts.
+It is zero-dependency (plain `fetch`). Link a till per chat (owner only) with
+`.till link <url> <api-key>`, or set `TIL_URL` and `TIL_API_KEY` on the service.
+
+The till expects the machine API key in the **`X-API-Key`** header (create one as an
+admin with `POST /api/admin/api-keys` on the till; a key bound to a premises only sees
+that store, an unbound key sees the group).
+
+### Bot commands
+
+| Command | What it returns |
+| --- | --- |
+| `.till` | Today's sales summary: gross, orders, average ticket, payment mix, top 3 sellers |
+| `.till stock` | Low stock / reorder list |
+| `.till sales [date]` | Sales summary for a date (`YYYY-MM-DD`) |
+| `.till turnover [day\|week\|month]` | Turnover vs previous period |
+| `.till pnl [day\|week\|month]` | Profit & loss (turnover, cost of sales, expenses, net profit) |
+| `.till shift` | Open shifts / cash-up status |
+| `.till receipt <order-ref>` | Public receipt link for an order |
+| `.till link <url> <api-key>` | Owner only — save the till connection for this chat |
+| `.till unlink` | Owner only — remove the saved connection |
+
+Commands are implemented in `src/command.js` (exported as `command.till`, also reachable
+through `.human`'s dispatcher) and can be called over the service API with
+`POST /api/command {"command":"till","args":["stock"]}`.
+
+### Service endpoints
+
+| Method | Path | Auth | Purpose |
+| --- | --- | --- | --- |
+| GET | `/api/till/status` | public | `{ configured, url, lastCheck, ok }` (never returns the API key) |
+| POST | `/api/till/link` | MICRO_TOKEN | `{ url, apiKey, chat? }` — save a connection |
+| POST | `/api/till/unlink` | MICRO_TOKEN | remove the connection |
+| POST | `/api/till/alert` | `X-Till-Secret: <TIL_ALERT_SECRET>` or `Authorization: Bearer <MICRO_TOKEN>` | accept `{ type, text, chatJid }` |
+| GET | `/api/till/alerts?after=` | MICRO_TOKEN | list queued alerts |
+
+Alert `type` is one of `daily-summary`, `low-stock`, `large-sale`, `shift-closed`.
+Micro has no direct WhatsApp sender, so an accepted alert is **queued** as a notification
+document and emitted as the **`till.alert`** webhook event (`webhooks.js`). A bot can pick
+it up from the webhook payload or by polling `GET /api/till/alerts?after=<lastId>` and send
+the text to `chatJid` with its own WhatsApp socket.
+
+Environment variables: `TIL_URL`, `TIL_API_KEY`, `TIL_ALERT_SECRET` (shared secret the till
+sends in `X-Till-Secret`; `MICRO_TOKEN` is also accepted on `/api/till/alert`).
+
+The Micro OS desktop and the landing page include a **Ntando Till** card showing the live
+connection status and the commands the bot can run.
+
 ## Automatic upgrades (v1.2): upgrade Micro, not every bot
 Run the installer **once** per bot. After that, Micro upgrades reach the bot by themselves.
 

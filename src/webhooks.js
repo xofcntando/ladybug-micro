@@ -19,7 +19,7 @@ const store = require('./store-supabase');
 
 const DATA_DIR = process.env.MICRO_DATA_DIR || path.join(__dirname, '..', 'data');
 const FILE = path.join(DATA_DIR, 'webhooks.json');
-const EVENTS = ['settings.change', 'preset.change', 'pause', 'resume', 'chat.mode', 'watermark', 'automation.run', 'test'];
+const EVENTS = ['settings.change', 'preset.change', 'pause', 'resume', 'chat.mode', 'watermark', 'automation.run', 'till.alert', 'test'];
 
 const deliveries = [];
 let seq = 0;

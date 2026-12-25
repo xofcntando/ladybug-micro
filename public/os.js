@@ -52,6 +52,7 @@ const APPS = [
 { id:'health', title:'Health', icon:'🩺', w:600, h:520, render:renderDoctor, refresh:refreshDoctorWin },
 { id:'audit', title:'Audit Log', icon:'📜', w:560, h:440, render:renderAudit },
 { id:'commands', title:'Commands', icon:'⌨️', w:600, h:500, render:renderCommands },
+{ id:'till', title:'Ntando Till', icon:'🏪', w:600, h:520, render:renderTill, refresh:refreshTillWin },
 ];
 function buildIcons() {
 const box = $('#icons'), sm = $('#smgrid');
@@ -838,7 +839,7 @@ cmds.map(([c, d]) => '<tr><td><code>' + esc(c) + '</code></td><td>' + esc(d) + '
 '<h2 class="sec">Pacing API</h2>' +
 '<pre class="code">POST /plan   Authorization: Bearer $MICRO_TOKEN\n{"text":"your reply","mode":"fast","elapsedMs":400}\n→ {"readDelayMs":312,"typingMs":611,"waitMs":211,"presence":"composing"}</pre>' +
 '<h2 class="sec">Micro OS API</h2>' +
-'<pre class="code">GET  /api/status        public overview + live stats\nGET  /api/doctor        health check + warnings\nGET  /api/settings      full settings (token)\nPOST /api/settings      patch settings (token)\nPOST /api/preset        apply preset (token)\nPOST /api/simulate      pacing simulation (token)\nPOST /api/mark-preview  watermark preview incl. premium (token)\nPOST /api/mark-theme    apply a premium watermark theme (token)\nPOST /api/pause         pause/resume pacing (token)\nPOST /api/chat-mode     per-chat override (token)\nGET  /api/export        settings backup (token)\nPOST /api/import        restore backup (token)\nGET  /api/audit?n=25    recent audit events (token)\nGET  /api/automations   timed rules (token)\nPOST /api/automations   add timed rule (token)\nGET  /api/webhooks      webhooks + deliveries (token)\nPOST /api/webhooks      add webhook (token)\nGET  /api/metrics       JSON metrics\nGET  /metrics           Prometheus metrics\nGET  /api/mcp           MCP servers + tools (token)\nPOST /api/mcp/connect   connect MCP server(s) (token)\nPOST /api/mcp/call      call an MCP tool (token)\nGET  /api/search?q=     universal local search\nGET  /api/search/suggest?q=  type-ahead suggestions\nGET  /api/websearch?q=  web search via DuckDuckGo\nPOST /api/search/docs   add a search doc (token)</pre>';
+'<pre class="code">GET  /api/status        public overview + live stats\nGET  /api/doctor        health check + warnings\nGET  /api/settings      full settings (token)\nPOST /api/settings      patch settings (token)\nPOST /api/preset        apply preset (token)\nPOST /api/simulate      pacing simulation (token)\nPOST /api/mark-preview  watermark preview incl. premium (token)\nPOST /api/mark-theme    apply a premium watermark theme (token)\nPOST /api/pause         pause/resume pacing (token)\nPOST /api/chat-mode     per-chat override (token)\nGET  /api/export        settings backup (token)\nPOST /api/import        restore backup (token)\nGET  /api/audit?n=25    recent audit events (token)\nGET  /api/automations   timed rules (token)\nPOST /api/automations   add timed rule (token)\nGET  /api/webhooks      webhooks + deliveries (token)\nPOST /api/webhooks      add webhook (token)\nGET  /api/metrics       JSON metrics\nGET  /metrics           Prometheus metrics\nGET  /api/mcp           MCP servers + tools (token)\nPOST /api/mcp/connect   connect MCP server(s) (token)\nPOST /api/mcp/call      call an MCP tool (token)\nGET  /api/till/status   Ntando Till connection status\nPOST /api/till/alert    till alerts (X-Till-Secret)\nGET  /api/till/alerts   queued till alerts\nGET  /api/search?q=     universal local search\nGET  /api/search/suggest?q=  type-ahead suggestions\nGET  /api/websearch?q=  web search via DuckDuckGo\nPOST /api/search/docs   add a search doc (token)</pre>';
 }
 /* ---------- search ---------- */
 const SEARCH_ICONS = { command:'⌨️', setting:'⚙️', preset:'🎛️', feature:'🧩', api:'🔌', audit:'📜', doc:'📝', web:'🌐' };
@@ -990,6 +991,46 @@ $('#tokenSave').addEventListener('click', () => { saveToken($('#tokenInput').val
 document.addEventListener('pointerdown', (e) => {
 if (!e.target.closest('#startmenu') && !e.target.closest('#startbtn')) closeStart();
 });
+/* ---------- Ntando Till ---------- */
+function renderTill(el) {
+  $('.content', el).innerHTML =
+    '<div class="grid g2" id="tillTiles"><div class="tile"><div class="k">Status</div><div class="v">…</div></div></div>' +
+    '<h2 class="sec">What the bot can do</h2>' +
+    '<pre class="code">.till                 today\'s sales summary\n.till stock           low stock / reorder list\n.till sales [date]    sales for a date\n.till turnover [day|week|month]\n.till pnl [period]    profit &amp; loss\n.till shift           open shifts / cash-up\n.till receipt &lt;ref&gt;  public receipt link\n.till link &lt;url&gt; &lt;api-key&gt;  owner only\n.till unlink          owner only</pre>' +
+    '<h2 class="sec">Alerts</h2>' +
+    '<p class="hint">The till can POST daily-summary, low-stock, large-sale and shift-closed alerts to <code>/api/till/alert</code> (X-Till-Secret). Micro queues them and emits the <code>till.alert</code> webhook event.</p>' +
+    '<h2 class="sec">Connect</h2>' +
+    '<div class="grid g2">' +
+    '<label class="f">Till URL<input id="tillUrl" type="url" placeholder="https://til-pos-4zky.onrender.com"></label>' +
+    '<label class="f">API key<input id="tillKey" type="password" placeholder="til_…" autocomplete="off"></label>' +
+    '</div>' +
+    '<div class="row" style="margin-top:10px"><button class="btn primary" id="tillSave">Connect</button><button class="btn" id="tillRemove">Unlink</button><button class="btn" id="tillRefresh">Refresh</button><span class="hint" id="tillState"></span></div>';
+  $('#tillSave', el).addEventListener('click', async () => {
+    try {
+      const url = $('#tillUrl', el).value.trim(), apiKey = $('#tillKey', el).value.trim();
+      if (!url || !apiKey) { $('#tillState', el).textContent = 'Enter URL and API key.'; return; }
+      await api('/api/till/link', { method: 'POST', body: { url, apiKey } });
+      $('#tillKey', el).value = ''; $('#tillState', el).textContent = 'Linked.'; refreshTillWin(el);
+    } catch (e) { $('#tillState', el).textContent = e.status === 401 ? 'Token required.' : e.message; }
+  });
+  $('#tillRemove', el).addEventListener('click', async () => {
+    try { await api('/api/till/unlink', { method: 'POST', body: {} }); $('#tillState', el).textContent = 'Unlinked.'; refreshTillWin(el); }
+    catch (e) { $('#tillState', el).textContent = e.status === 401 ? 'Token required.' : e.message; }
+  });
+  $('#tillRefresh', el).addEventListener('click', () => refreshTillWin(el, true));
+  refreshTillWin(el);
+}
+function refreshTillWin(el, force) {
+  const box = $('#tillTiles', el); if (!box) return;
+  api('/api/till/status' + (force ? '?force=1' : '')).then((d) => {
+    box.innerHTML =
+      tile('Status', d.configured ? (d.ok ? 'CONNECTED' : 'UNREACHABLE') : 'NOT CONFIGURED', d.configured ? d.url : 'link a till below') +
+      tile('Till URL', d.url || '—', d.source ? 'source: ' + d.source : '') +
+      tile('Last check', d.lastCheck ? new Date(d.lastCheck).toTimeString().slice(0, 8) : '—', d.ok ? 'health ok' : (d.error || 'not checked')) +
+      tile('Delivery', 'Queued + webhook', 'till.alert event');
+  }).catch((e) => { box.innerHTML = '<div class="msg err" style="display:block">' + esc(e.message) + '</div>'; });
+}
+
 /* ---------- boot ---------- */
 buildIcons();
 settingsTokenNote();

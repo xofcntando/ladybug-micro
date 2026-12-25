@@ -10,7 +10,8 @@ const USAGE = '.human on|off|fast|natural|read|typing|dedupe on/off|limit N|quie
   'afterhours <text>|afterhours off|audit [N]|audit on/off|update|stats|' +
   'split on/off|split <min chars>|think on/off|chatlimit N|warmup on/off|vip add|del <number>|vip list|' +
   'mark [text]|mark style text|mark font ...|mark frame none|box|pill|line|brackets|' +
-  'mark time on/off|mark hidden on/off|mark sub <text>|mark link <url>|mark top|bottom|mark preview';
+  'mark time on/off|mark hidden on/off|mark sub <text>|mark link <url>|mark top|bottom|mark preview|' +
+  'till [stock|sales [date]|turnover [day|week|month]|pnl [period]|shift|receipt <ref>|link <url> <api-key>|unlink';
 
 const DAY_NAMES = { mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6, sun: 7 };
 function parseDays(word) {
@@ -24,6 +25,123 @@ function parseDays(word) {
 const dayLabel = (d) => (d.length === 7 ? 'daily' : d.length === 5 && d.join() === '1,2,3,4,5' ? 'Mon-Fri'
   : d.map((n) => Object.keys(DAY_NAMES).find((k) => DAY_NAMES[k] === n)).join(','));
 
+
+/* ------------------------------------------------------------------ */
+/* Ntando Till commands (.till ...)                                    */
+/* ------------------------------------------------------------------ */
+
+function tillChatId(extra, msg) {
+  return String((extra && (extra.from || extra.chat)) || (msg && msg.key && msg.key.remoteJid) || 'default');
+}
+
+function tillReply(extra, msg, text) {
+  if (extra && typeof extra.reply === 'function') return extra.reply(text);
+  if (msg && msg.reply) return msg.reply(text);
+  return text;
+}
+
+function tillModule() {
+  try { return require('./till'); } catch (_) { return null; }
+}
+
+async function executeTill(sock, msg, args, extra) {
+  const till = tillModule();
+  if (!till) return tillReply(extra, msg, '❌ Ntando Till integration is not available in this build.');
+  const chatId = tillChatId(extra, msg);
+  const sub = String(args[0] || '').toLowerCase();
+  const rest = args.slice(1);
+  const reply = (t) => tillReply(extra, msg, t);
+  const fail = (e) => reply(`❌ ${e && e.code === 'TILL_UNCONFIGURED' ? e.message : ('Ntando Till: ' + ((e && e.message) || e))}`);
+
+  if (sub === 'link') {
+    if (extra && extra.isOwner === false) return reply('👑 Only the bot owner can link Ntando Till.');
+    const url = rest[0];
+    const apiKey = rest[1];
+    if (!url || !apiKey) return reply('❌ Usage: .till link <url> <api-key>\nExample: .till link https://til-pos-4zky.onrender.com til_xxxxx');
+    const r = till.link(chatId, url, apiKey);
+    if (!r.ok) return reply('❌ ' + r.error);
+    return reply(`✅ *Ntando Till linked* for this chat.\n🔗 ${r.url}\n\nThe till API key is stored server-side and never shown in status. Try \`.till\` for today's sales.`);
+  }
+  if (sub === 'unlink') {
+    if (extra && extra.isOwner === false) return reply('👑 Only the bot owner can unlink Ntando Till.');
+    const r = till.unlink(chatId);
+    if (!r.ok) return reply('ℹ️ ' + r.error);
+    return reply('✅ Ntando Till unlinked from this chat.');
+  }
+  if (sub === 'status') {
+    const st = await till.status(chatId);
+    return reply(st.configured
+      ? `🏪 *Ntando Till* — connected to ${st.url} (${st.ok ? 'online' : 'unreachable'})`
+      : '🏪 *Ntando Till* is not configured. Use `.till link <url> <api-key>` or set TIL_URL and TIL_API_KEY.');
+  }
+  if (!sub || sub === 'help') {
+    if (!sub) {
+      try {
+        const data = await till.getSummary(chatId, new Date().toISOString().slice(0, 10));
+        return reply(till.formatSummary(data));
+      } catch (e) { return fail(e); }
+    }
+    return reply(
+      '🏪 *Ntando Till*\n\n' +
+      '• `.till` — today\'s sales summary\n' +
+      '• `.till stock` — low stock / reorder list\n' +
+      '• `.till sales [date]` — sales for a date (YYYY-MM-DD)\n' +
+      '• `.till turnover [day|week|month]` — turnover\n' +
+      '• `.till pnl [day|week|month]` — profit & loss\n' +
+      '• `.till shift` — open shifts / cash-up status\n' +
+      '• `.till receipt <order-ref>` — public receipt link\n' +
+      '• `.till link <url> <api-key>` — owner only\n' +
+      '• `.till unlink` — owner only'
+    );
+  }
+  if (sub === 'stock' || sub === 'lowstock') {
+    try {
+      const items = await till.getLowStock(chatId);
+      return reply(till.formatStock(items));
+    } catch (e) { return fail(e); }
+  }
+  if (sub === 'sales') {
+    const date = rest[0] && /^\d{4}-\d{2}-\d{2}$/.test(rest[0]) ? rest[0] : new Date().toISOString().slice(0, 10);
+    try {
+      const data = await till.getSummary(chatId, date);
+      return reply(till.formatSummary(data, date));
+    } catch (e) { return fail(e); }
+  }
+  if (sub === 'turnover') {
+    const period = ['day', 'week', 'month'].includes(String(rest[0] || '').toLowerCase()) ? String(rest[0]).toLowerCase() : 'day';
+    try {
+      const data = await till.getTurnover(chatId, period);
+      return reply(till.formatTurnover(data, period));
+    } catch (e) { return fail(e); }
+  }
+  if (sub === 'pnl' || sub === 'profit') {
+    const period = ['day', 'week', 'month'].includes(String(rest[0] || '').toLowerCase()) ? String(rest[0]).toLowerCase() : 'month';
+    try {
+      const data = await till.getProfitLoss(chatId, period);
+      return reply(till.formatPnl(data, period));
+    } catch (e) { return fail(e); }
+  }
+  if (sub === 'shift' || sub === 'shifts') {
+    try {
+      const data = await till.getShifts(chatId);
+      return reply(till.formatShifts(data));
+    } catch (e) { return fail(e); }
+  }
+  if (sub === 'receipt') {
+    const ref = rest.join(' ').trim();
+    if (!ref) return reply('❌ Usage: .till receipt <order-ref>');
+    try {
+      const data = await till.findOrder(chatId, ref);
+      const order = data && (data.order || data);
+      if (order && !data.share_url && !data.receipt_url && order.invoice_token) {
+        data.share_url = till.receiptUrl(chatId, order.invoice_token);
+      }
+      return reply(till.formatReceipt(data));
+    } catch (e) { return fail(e); }
+  }
+  return reply('❌ Unknown .till option. Use `.till` for the summary or `.till help`.');
+}
+
 module.exports = {
   name: 'human',
   aliases: ['humanmode', 'micro'],
@@ -33,6 +151,7 @@ module.exports = {
   ownerOnly: true,
 
   async execute(sock, msg, args, extra) {
+    if (String(args[0] || '').toLowerCase() === 'till') return executeTill(sock, msg, args.slice(1), extra);
     const a = (args[0] || '').toLowerCase();
     const b = (args[1] || '').toLowerCase();
     const flag = (v) => (v === 'on' ? true : v === 'off' ? false : null);
@@ -161,5 +280,14 @@ module.exports = {
       `Audit trail: *${s.audit ? 'on' : 'off'}*\n\n` +
       `fast = replies never wait more than ~1.2 s\nnatural = longer, length-based typing time` + notice
     );
+  },
+
+  till: {
+    name: 'till',
+    aliases: ['ntandotill'],
+    category: 'owner',
+    description: 'Ntando Till POS: sales summary, stock, turnover, P&L, shifts, receipts',
+    usage: '.till [stock|sales [date]|turnover [day|week|month]|pnl [period]|shift|receipt <ref>|link <url> <api-key>|unlink]',
+    execute: executeTill,
   },
 };
