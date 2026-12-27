@@ -49,6 +49,15 @@ assert.strictEqual(fun.kind, 'category');
 assert.ok(fun.pages[0].includes('.joke') && fun.pages[0].includes('far too long to fit on one single line of a phone') && !fun.pages[0].includes('\u2026'));
 assert.strictEqual(menu.build({ ...base, query: 'adm' }).category, 'admin', 'prefix match');
 
+// v3 design: numbered overview, `.menu <number>` opens a section, open-ended blocks without side walls
+assert.ok(/`01` .*General/.test(ov.pages[0]) && ov.pages[0].includes('\u250f\u2501') && ov.pages[0].includes('\u2517'), 'numbered overview in open blocks');
+const byNum = menu.build({ ...base, query: '3' });
+assert.strictEqual(byNum.kind, 'category');
+assert.strictEqual(byNum.category, menu.build({ ...base, query: 'categories' }).pages[0].match(/`03` \S+ (\w+)/)[1].toLowerCase());
+assert.ok(menu.build({ ...base, query: '1' }).pages[0].includes('next:'), 'sections point to the next one');
+assert.ok(dflt.pages[0].includes('\n   Check bot response time'), 'description sits under the command');
+assert.ok(!/^\u2503/m.test(dflt.pages[0]), 'no side walls');
+
 // search by name, alias and description; typos fall back to search
 assert.strictEqual(menu.build({ ...base, query: 'search ping' }).count, 1);
 assert.ok(menu.build({ ...base, query: 'search p' }).pages[0].includes('.ping'));
