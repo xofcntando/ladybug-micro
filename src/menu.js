@@ -104,7 +104,12 @@ function fontOf(cfg) {
 }
 const label = (txt, cfg) => (pm ? pm.style(txt, fontOf(cfg)) : txt);
 
-const RULE = (cfg) => '\u2500'.repeat(Math.min(16, (cfg && cfg.pmRule) || 16));
+// New design (v3): open-ended blocks. A heavy corner opens a section, a heavy rule closes it, and
+// there are NO side walls, so a wrapped line can never turn into a staircase on a small phone.
+const RULE = (cfg) => '\u2501'.repeat(Math.min(12, (cfg && cfg.pmRule) || 12));
+const open = (title) => `\u250f\u2501 ${title}`;
+const close = (cfg) => `\u2517${RULE(cfg)}`;
+const num = (n) => '`' + pad2(n) + '`';
 
 /** The header block: the Micro watermark title in its frame, without the clock. */
 function header(cfg, now) {
@@ -129,6 +134,7 @@ function greeting(user, now) {
 function findCategory(cats, q) {
   const s = String(q || '').toLowerCase().trim();
   if (!s) return null;
+  if (/^\d{1,2}$/.test(s)) return cats[Number(s) - 1] || null;
   return cats.find((c) => c.key === s) || cats.find((c) => c.key.startsWith(s)) || cats.find((c) => c.key.includes(s)) || null;
 }
 
@@ -149,8 +155,9 @@ function search(cmds, q) {
 }
 
 function row(cmd, prefix, limit, full) {
+  const alias = cmd.aliases && cmd.aliases.length ? ` \u00b7 _${cmd.aliases.slice(0, 2).map((a) => prefix + a).join(', ')}_` : '';
   const head = `\u203a *${prefix}${cmd.name}*`;
-  if (full) return cmd.description ? `${head} \u00b7 ${cmd.description}` : head;
+  if (full) return cmd.description ? `${head}${alias}\n   ${cmd.description}` : `${head}${alias}`;
   const left = Math.max(0, limit - width(head) - 3);
   if (!cmd.description || left < 8) return head;
   return `${head} \u00b7 ${trunc(cmd.description, left)}`;
@@ -183,18 +190,20 @@ function build(opts = {}) {
   const mc = String(opts.command || 'menu');
   const visible = (opts.commands || []).filter((c) => opts.isOwner || !c.ownerOnly);
   const cats = categoriesOf(visible);
-  const rule = RULE(cfg);
+  const end = close(cfg);
   const head = header(cfg, now);
   const query = String(opts.query || '').trim();
   const word = query.toLowerCase().split(/\s+/)[0];
-  const intro = [head.block, '', greeting(opts.user, now)];
+  const stat = `\ud83d\udce6 ${visible.length} commands  \u00b7  \ud83d\udd11 prefix *${prefix}*`;
+  const intro = [head.block, '', greeting(opts.user, now), stat];
+  const title = (c) => `${c.emoji} *${label(c.key.toUpperCase(), cfg)}* \u00b7 ${c.commands.length}`;
 
   // ---- search
   if (word === 'search' || word === 's' || word === 'find') {
     const q = query.split(/\s+/).slice(1).join(' ');
     const hits = search(visible, q).slice(0, 25);
     const body = hits.length ? hits.map((c) => row(c, prefix, limit, true)) : [`No command matches *${String(q).slice(0, 30) || '...'}*.`, `Try \`${prefix}${mc}\` for all categories.`];
-    return { kind: 'search', count: hits.length, pages: [[...intro, '', `*\ud83d\udd0e ${label('SEARCH', cfg)}* \u00b7 ${hits.length}`, rule, ...body].join('\n')] };
+    return { kind: 'search', count: hits.length, pages: [[...intro, '', open(`\ud83d\udd0e *${label('SEARCH', cfg)}* \u00b7 ${hits.length}`), ...body, end].join('\n')] };
   }
 
   // ---- everything: ONE message, every command with its full description, nothing cut
@@ -202,11 +211,12 @@ function build(opts = {}) {
   if (wantAll && !(word === 'categories' || word === 'cats')) {
     const lines = [];
     for (const c of cats) {
-      lines.push('', `*${c.emoji} ${label(c.key.toUpperCase(), cfg)}* \u00b7 ${c.commands.length}`, rule);
+      lines.push('', open(title(c)));
       for (const cmd of c.commands) lines.push(row(cmd, prefix, limit, true));
+      lines.push(end);
     }
-    const foot = ['', rule, `\u203a \`${prefix}${mc} <category>\` one section`, `\u203a \`${prefix}${mc} search <word>\` find a command`];
-    const top = [...intro, `${visible.length} commands \u00b7 prefix *${prefix}*`];
+    const foot = ['', `\u203a \`${prefix}${mc} <number>\` one section`, `\u203a \`${prefix}${mc} search <word>\` find a command`];
+    const top = [...intro];
     const whole = [...top, ...lines, ...foot].join('\n');
     if (whole.length <= SINGLE_MAX) return { kind: 'all', count: visible.length, pages: [whole] };
     // only if a bot has an enormous command list: split into the fewest big pages
@@ -218,31 +228,33 @@ function build(opts = {}) {
   if (query && word !== 'categories' && word !== 'cats') {
     const cat = findCategory(cats, word);
     if (cat) {
+      const at = cats.indexOf(cat);
       const lines = cat.commands.map((c) => row(c, prefix, limit, true));
-      const foot = ['', rule, `\u203a \`${prefix}${mc}\` the full menu`];
-      const head1 = [...intro, '', `*${cat.emoji} ${label(cat.key.toUpperCase(), cfg)}* \u00b7 ${cat.commands.length}`, rule];
+      const nav = [];
+      if (cats[at + 1]) nav.push(`\u203a next: ${cats[at + 1].emoji} \`${prefix}${mc} ${at + 2}\``);
+      nav.push(`\u203a \`${prefix}${mc} categories\` all sections`, `\u203a \`${prefix}${mc}\` the full menu`);
+      const foot = [end, '', ...nav];
+      const head1 = [...intro, '', open(title(cat))];
       const groups = paginate(lines, head1, foot, SINGLE_MAX);
-      return { kind: 'category', category: cat.key, count: cat.commands.length, pages: groups.map((g, i) => [...(i === 0 ? head1 : [`*${cat.emoji} ${label(cat.key.toUpperCase(), cfg)}* (${i + 1}/${groups.length})`, rule]), ...g, ...foot].join('\n')) };
+      return { kind: 'category', category: cat.key, count: cat.commands.length, pages: groups.map((g, i) => [...(i === 0 ? head1 : [open(`${title(cat)} (${i + 1}/${groups.length})`)]), ...g, ...foot].join('\n')) };
     }
     // not a category: treat as a search so a typo still helps
     const hits = search(visible, query).slice(0, 25);
     const body = hits.length ? hits.map((c) => row(c, prefix, limit, true)) : [`Nothing called *${query.slice(0, 30)}*.`];
-    return { kind: 'search', count: hits.length, pages: [[...intro, '', `*\ud83d\udd0e ${label('RESULTS', cfg)}* \u00b7 ${hits.length}`, rule, ...body, '', rule, `\u203a \`${prefix}${mc}\` all categories`].join('\n')] };
+    return { kind: 'search', count: hits.length, pages: [[...intro, '', open(`\ud83d\udd0e *${label('RESULTS', cfg)}* \u00b7 ${hits.length}`), ...body, end, '', `\u203a \`${prefix}${mc}\` all categories`].join('\n')] };
   }
 
-  // ---- overview
-  const lines = cats.map((c) => `${c.emoji} ${(c.key.length <= 2 ? c.key.toUpperCase() : c.key.charAt(0).toUpperCase() + c.key.slice(1))} \u00b7 *${c.commands.length}*`);
+  // ---- overview: numbered, so `.menu 3` opens a section
+  const lines = cats.map((c, i) => `${num(i + 1)} ${c.emoji} ${(c.key.length <= 2 ? c.key.toUpperCase() : c.key.charAt(0).toUpperCase() + c.key.slice(1))} \u00b7 *${c.commands.length}*`);
   const text = [
     ...intro,
-    `${visible.length} commands \u00b7 prefix *${prefix}*`,
     '',
-    `*\ud83d\udcc2 ${label('CATEGORIES', cfg)}*`,
-    rule,
+    open(`\ud83d\udcc2 *${label('CATEGORIES', cfg)}*`),
     ...lines,
+    end,
     '',
-    rule,
-    `\u203a \`${prefix}${mc} <category>\``,
-    `\u203a \`${prefix}${mc} search <word>\``,
+    `\u203a \`${prefix}${mc} <number>\` open a section`,
+    `\u203a \`${prefix}${mc} search <word>\` find a command`,
     `\u203a \`${prefix}${mc}\` the full menu`,
   ].join('\n');
   return { kind: 'overview', count: visible.length, pages: [text] };
