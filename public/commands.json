@@ -291,6 +291,26 @@
   "usage": ".ai <question>"
  },
  {
+  "name": "bizname",
+  "aliases": [
+   "brandname",
+   "slogan"
+  ],
+  "category": "ai",
+  "description": "Business names and slogans",
+  "usage": ".bizname <what the business does>"
+ },
+ {
+  "name": "caption",
+  "aliases": [
+   "igcaption",
+   "hashtags"
+  ],
+  "category": "ai",
+  "description": "Social media captions with hashtags",
+  "usage": ".caption <what the post is about>"
+ },
+ {
   "name": "chatgpt",
   "aliases": [
    "gpt",
@@ -301,6 +321,48 @@
   "category": "ai",
   "description": "Ask ChatGPT (GPT-4o) anything",
   "usage": ".chatgpt <question> [--web] [--model=gpt-4o-mini]"
+ },
+ {
+  "name": "code",
+  "aliases": [
+   "codehelp",
+   "dev",
+   "debug"
+  ],
+  "category": "ai",
+  "description": "Write, fix or explain code",
+  "usage": ".code <what you need, or paste code>"
+ },
+ {
+  "name": "draftmail",
+  "aliases": [
+   "email",
+   "writemail",
+   "mail"
+  ],
+  "category": "ai",
+  "description": "Draft an email from a short brief",
+  "usage": ".draftmail <who it is to and what you want to say>"
+ },
+ {
+  "name": "explain",
+  "aliases": [
+   "eli5",
+   "simplify"
+  ],
+  "category": "ai",
+  "description": "Explain anything in simple words",
+  "usage": ".explain <topic or text>"
+ },
+ {
+  "name": "ideas",
+  "aliases": [
+   "brainstorm",
+   "idea"
+  ],
+  "category": "ai",
+  "description": "Brainstorm ideas for anything",
+  "usage": ".ideas <topic>"
  },
  {
   "name": "imagine",
@@ -340,6 +402,72 @@
   "category": "ai",
   "description": "Generate an image via the Ladybug API",
   "usage": ".lbimage <prompt>"
+ },
+ {
+  "name": "proofread",
+  "aliases": [
+   "fixgrammar",
+   "grammar",
+   "fixtext"
+  ],
+  "category": "ai",
+  "description": "Fix spelling and grammar",
+  "usage": ".proofread <text>"
+ },
+ {
+  "name": "rewrite",
+  "aliases": [
+   "reword",
+   "tone"
+  ],
+  "category": "ai",
+  "description": "Rewrite text in a tone (professional, friendly, short, funny)",
+  "usage": ".rewrite [professional|friendly|short|funny|formal] <text>"
+ },
+ {
+  "name": "suggest",
+  "aliases": [
+   "replyai",
+   "smartreply",
+   "replies"
+  ],
+  "category": "ai",
+  "description": "Suggest 3 replies to a message (reply to it)",
+  "usage": ".suggest  (reply to a message)"
+ },
+ {
+  "name": "summarize",
+  "aliases": [
+   "summary",
+   "tldr",
+   "brief"
+  ],
+  "category": "ai",
+  "description": "Summarize long text or a replied message",
+  "usage": ".summarize <text>  |  reply to a message with .summarize"
+ },
+ {
+  "name": "transcribe",
+  "aliases": [
+   "stt",
+   "vn2text",
+   "voice2text",
+   "totext"
+  ],
+  "category": "ai",
+  "description": "Turn a voice note or audio into text (reply to it)",
+  "usage": ".transcribe  (reply to a voice note)"
+ },
+ {
+  "name": "vnsum",
+  "aliases": [
+   "voicesum",
+   "vnsummary",
+   "vnsummarize"
+  ],
+  "category": "ai",
+  "description": "Transcribe a voice note and summarize it (reply to it)",
+  "usage": ".vnsum  (reply to a voice note)"
  },
  {
   "name": "konachan",
@@ -389,6 +517,76 @@
   "usage": "waifu"
  },
  {
+  "name": "exchange",
+  "aliases": [
+   "diamondshop",
+   "swap"
+  ],
+  "category": "economy",
+  "description": "Buy diamonds with coins or sell diamonds for coins",
+  "usage": ".exchange buy|sell <diamonds>"
+ },
+ {
+  "name": "interest",
+  "aliases": [
+   "bankinterest",
+   "collectinterest"
+  ],
+  "category": "economy",
+  "description": "Collect daily interest on the coins in your bank",
+  "usage": ".interest"
+ },
+ {
+  "name": "inventory",
+  "aliases": [
+   "inv",
+   "networth",
+   "wealth"
+  ],
+  "category": "economy",
+  "description": "Your items, diamonds and net worth",
+  "usage": ".inventory"
+ },
+ {
+  "name": "lottery",
+  "aliases": [
+   "lotto",
+   "jackpot"
+  ],
+  "category": "economy",
+  "description": "Chat lottery: 100 coins a ticket, one winner takes the pot",
+  "usage": ".lottery [buy <tickets>]"
+ },
+ {
+  "name": "mug",
+  "aliases": [
+   "pickpocket",
+   "robmember"
+  ],
+  "category": "economy",
+  "description": "Try to rob another member (risky, 2h cooldown). Keep coins in the bank to be safe.",
+  "usage": ".mug @user"
+ },
+ {
+  "name": "sell",
+  "aliases": [
+   "sellitem"
+  ],
+  "category": "economy",
+  "description": "Sell items from your inventory (60% of the shop price)",
+  "usage": ".sell <item|all> [qty]"
+ },
+ {
+  "name": "slots",
+  "aliases": [
+   "slot",
+   "spinslots"
+  ],
+  "category": "economy",
+  "description": "Play the slot machine",
+  "usage": ".slots <bet|all>"
+ },
+ {
   "name": "christmas",
   "aliases": [
    "xmas",
@@ -410,6 +608,25 @@
   "usage": ".8ball <question>"
  },
  {
+  "name": "awoo",
+  "aliases": [
+   "howl"
+  ],
+  "category": "fun",
+  "description": "Awoo!",
+  "usage": ""
+ },
+ {
+  "name": "birthday",
+  "aliases": [
+   "bday",
+   "hbd"
+  ],
+  "category": "fun",
+  "description": "Birthday wish GIF",
+  "usage": ""
+ },
+ {
   "name": "bomb",
   "aliases": [
    "bom",
@@ -417,6 +634,25 @@
   ],
   "category": "fun",
   "description": "8💣 · 1💎 · any stake 500+",
+  "usage": ""
+ },
+ {
+  "name": "bonk",
+  "aliases": [
+   "gohorny"
+  ],
+  "category": "fun",
+  "description": "Bonk someone (playful)",
+  "usage": ""
+ },
+ {
+  "name": "cheerup",
+  "aliases": [
+   "staystrong",
+   "support"
+  ],
+  "category": "fun",
+  "description": "Cheer-up GIF",
   "usage": ""
  },
  {
@@ -428,6 +664,26 @@
   "category": "fun",
   "description": "",
   "usage": "compliment [@user]"
+ },
+ {
+  "name": "congrats",
+  "aliases": [
+   "congratulations",
+   "gz"
+  ],
+  "category": "fun",
+  "description": "Congratulations GIF",
+  "usage": ""
+ },
+ {
+  "name": "cringe",
+  "aliases": [
+   "yikes",
+   "cringey"
+  ],
+  "category": "fun",
+  "description": "Cringe reaction",
+  "usage": ""
  },
  {
   "name": "dare",
@@ -464,6 +720,56 @@
   ],
   "category": "fun",
   "description": "Send coins or items to another member",
+  "usage": ""
+ },
+ {
+  "name": "giftpack",
+  "aliases": [
+   "giftgifs",
+   "gifpack"
+  ],
+  "category": "fun",
+  "description": "List the Ntandomods Gift GIF commands",
+  "usage": ".giftpack"
+ },
+ {
+  "name": "glomp",
+  "aliases": [
+   "tackle",
+   "bearhug"
+  ],
+  "category": "fun",
+  "description": "Glomp (a big tackle hug)",
+  "usage": ""
+ },
+ {
+  "name": "goodluck",
+  "aliases": [
+   "gl",
+   "bestofluck"
+  ],
+  "category": "fun",
+  "description": "Good luck GIF",
+  "usage": ""
+ },
+ {
+  "name": "goodmorning",
+  "aliases": [
+   "gm",
+   "morning"
+  ],
+  "category": "fun",
+  "description": "Good morning GIF",
+  "usage": ""
+ },
+ {
+  "name": "goodnight",
+  "aliases": [
+   "gn",
+   "sweetdreams"
+  ],
+  "category": "fun",
+  "description": "Good night GIF",
   "usage": ""
  },
  {
@@ -507,6 +813,15 @@
   "usage": ".joke"
  },
  {
+  "name": "lick",
+  "aliases": [
+   "licks"
+  ],
+  "category": "fun",
+  "description": "Playful lick",
+  "usage": ""
+ },
+ {
   "name": "meme",
   "aliases": [
    "memes"
@@ -538,6 +853,27 @@
   "usage": "memesearch <query>"
  },
  {
+  "name": "ntgift",
+  "aliases": [
+   "teamgift",
+   "giftgif",
+   "surprise"
+  ],
+  "category": "fun",
+  "description": "A surprise GIF gift from the Ntandomods team",
+  "usage": ""
+ },
+ {
+  "name": "partytime",
+  "aliases": [
+   "party",
+   "celebrate"
+  ],
+  "category": "fun",
+  "description": "Party GIF",
+  "usage": ""
+ },
+ {
   "name": "pies",
   "aliases": [
    "pie",
@@ -565,6 +901,16 @@
   "usage": ".ship (random) OR .ship @user1 @user2 OR reply with .ship"
  },
  {
+  "name": "thankyou",
+  "aliases": [
+   "thanksgif",
+   "thx"
+  ],
+  "category": "fun",
+  "description": "Thank-you GIF",
+  "usage": ""
+ },
+ {
   "name": "tictactoe",
   "aliases": [
    "ttt",
@@ -589,6 +935,16 @@
   "category": "fun",
   "description": "Wanted poster card of a user",
   "usage": ".wanted @user [crime]"
+ },
+ {
+  "name": "welcomegif",
+  "aliases": [
+   "hello2",
+   "greet"
+  ],
+  "category": "fun",
+  "description": "Welcome GIF",
+  "usage": ""
  },
  {
   "name": "wyr",
@@ -642,6 +998,18 @@
   "usage": ".bratgpt <text>"
  },
  {
+  "name": "bug",
+  "aliases": [
+   "reportbug",
+   "report",
+   "issue",
+   "broken"
+  ],
+  "category": "general",
+  "description": "Report a bug to the bot owner",
+  "usage": ".bug <what went wrong>"
+ },
+ {
   "name": "crop",
   "aliases": [
    "square",
@@ -673,6 +1041,17 @@
   "category": "general",
   "description": "Run a live self-diagnostics health check on the bot",
   "usage": ".diag"
+ },
+ {
+  "name": "download",
+  "aliases": [
+   "dl",
+   "downloader",
+   "media"
+  ],
+  "category": "general",
+  "description": "Route a media link to the right downloader",
+  "usage": ".download <url>  |  .download"
  },
  {
   "name": "getpp",
@@ -789,7 +1168,7 @@
   "name": "list",
   "aliases": [],
   "category": "general",
-  "description": "List all commands with descriptions",
+  "description": "Full command index (same as .menu all)",
   "usage": ".list"
  },
  {
@@ -799,8 +1178,19 @@
    "commands"
   ],
   "category": "general",
-  "description": "${count} command${count === 1 ? '' : 's'}",
-  "usage": ".menu [all|category]"
+  "description": "Browse every command \\u2014 sections, search, full index",
+  "usage": ".menu [section|all|beta|search <term>]"
+ },
+ {
+  "name": "micromenu",
+  "aliases": [
+   "mmenu",
+   "pmenu",
+   "premiummenu"
+  ],
+  "category": "general",
+  "description": "Premium menu from Ladybug Micro: categories, search, fitted to your screen",
+  "usage": ".micromenu [category | search <word> | all]"
  },
  {
   "name": "myactivity",
@@ -832,7 +1222,7 @@
    "latency"
   ],
   "category": "general",
-  "description": "Check bot response time",
+  "description": "Check bot response time and live health",
   "usage": ".ping"
  },
  {
@@ -887,6 +1277,17 @@
   "category": "general",
   "description": "Take a screenshot of a website",
   "usage": ".ssweb <url>"
+ },
+ {
+  "name": "status",
+  "aliases": [
+   "settings",
+   "botstatus",
+   "config"
+  ],
+  "category": "general",
+  "description": "Show bot status and current settings",
+  "usage": ".status [group]"
  },
  {
   "name": "sticker",
@@ -982,6 +1383,16 @@
   "category": "general",
   "description": "One song a week — love, zim, gospel, amapiano and more",
   "usage": ".weekly | .weekly love | .weekly zim | .weekly next | .weekly on|off"
+ },
+ {
+  "name": "wiki",
+  "aliases": [
+   "wikipedia",
+   "wik"
+  ],
+  "category": "general",
+  "description": "Look up a topic on Wikipedia",
+  "usage": ".wiki <topic>"
  },
  {
   "name": "zoom",
@@ -1096,25 +1507,56 @@
   "usage": "<city> [imperial]"
  },
  {
-  "name": "wiki",
+  "name": "badges",
   "aliases": [
-   "wikipedia",
-   "whatis"
-  ],
-  "category": "info",
-  "description": "Wikipedia summary of a topic",
-  "usage": "<topic>"
- },
- {
-  "name": "bug",
-  "aliases": [
-   "ladybugfact",
-   "bugfact",
-   "fact"
+   "mybadges",
+   "lbbadges"
   ],
   "category": "ladybug",
-  "description": "Get a random ladybug fact",
-  "usage": ".bug"
+  "description": "Your Ladybug badges and the ones still to earn",
+  "usage": ".badges"
+ },
+ {
+  "name": "botcontact",
+  "aliases": [
+   "botcard",
+   "savebot",
+   "botnumber"
+  ],
+  "category": "ladybug",
+  "description": "Get the bot\\'s contact card and save its number",
+  "usage": ".botcontact"
+ },
+ {
+  "name": "checkin",
+  "aliases": [
+   "streak",
+   "lbcheckin"
+  ],
+  "category": "ladybug",
+  "description": "Unlocked at 20 messages: daily check-in, the streak grows your coins",
+  "usage": ".checkin"
+ },
+ {
+  "name": "claimgift",
+  "aliases": [
+   "claiminvite",
+   "claimrewards",
+   "collectgift"
+  ],
+  "category": "ladybug",
+  "description": "Collect your pending invite gifts into this chat\\'s wallet",
+  "usage": ".claimgift"
+ },
+ {
+  "name": "contacts",
+  "aliases": [
+   "savedcontacts",
+   "contactbook"
+  ],
+  "category": "ladybug",
+  "description": "Owner: saved numbers (bot + users). .contacts | check <number> | export",
+  "usage": ".contacts [check <number>|export]"
  },
  {
   "name": "crawl",
@@ -1127,6 +1569,16 @@
   "usage": ".crawl"
  },
  {
+  "name": "dailygift",
+  "aliases": [
+   "inviterdaily",
+   "lbdaily"
+  ],
+  "category": "ladybug",
+  "description": "Unlocked at 3 invites: a daily gift that grows with every friend you bring",
+  "usage": ""
+ },
+ {
   "name": "garden",
   "aliases": [
    "ladybuggarden",
@@ -1135,6 +1587,71 @@
   "category": "ladybug",
   "description": "Show a themed overview of this group",
   "usage": ".garden"
+ },
+ {
+  "name": "invitebonus",
+  "aliases": [
+   "giveinvitegift",
+   "giftinviter"
+  ],
+  "category": "ladybug",
+  "description": "Owner: add bonus coins/diamonds to a person\\'s invite gift box",
+  "usage": ".invitebonus @user <coins> [diamonds]"
+ },
+ {
+  "name": "invitebot",
+  "aliases": [
+   "myinvite",
+   "invitecode",
+   "refer",
+   "referral"
+  ],
+  "category": "ladybug",
+  "description": "Get your invite code and link, earn gifts for every friend who joins",
+  "usage": ".invitebot"
+ },
+ {
+  "name": "invitegifts",
+  "aliases": [
+   "invitereward",
+   "invitemilestones",
+   "invitegift"
+  ],
+  "category": "ladybug",
+  "description": "See what you earn for inviting friends",
+  "usage": ".invitegifts"
+ },
+ {
+  "name": "invitestats",
+  "aliases": [
+   "myinvites",
+   "invites",
+   "invitecount"
+  ],
+  "category": "ladybug",
+  "description": "Your invite count, earnings and next milestone",
+  "usage": ".invitestats"
+ },
+ {
+  "name": "invitetop",
+  "aliases": [
+   "topinviters",
+   "invitelb"
+  ],
+  "category": "ladybug",
+  "description": "Leaderboard of people who invited the most friends",
+  "usage": ".invitetop"
+ },
+ {
+  "name": "ladybugcard",
+  "aliases": [
+   "lbcard",
+   "profilecard",
+   "mycard"
+  ],
+  "category": "ladybug",
+  "description": "Your Ladybug profile card",
+  "usage": ".ladybugcard"
  },
  {
   "name": "ladybugfact",
@@ -1146,6 +1663,55 @@
   "category": "ladybug",
   "description": "Get a random ladybug fact",
   "usage": ".ladybugfact"
+ },
+ {
+  "name": "legendcrate",
+  "aliases": [
+   "lbcrate",
+   "legendbox"
+  ],
+  "category": "ladybug",
+  "description": "Unlocked at 50 invites + 500 messages: a weekly crate with big prizes",
+  "usage": ""
+ },
+ {
+  "name": "luckyspin",
+  "aliases": [
+   "lbspin",
+   "freespin"
+  ],
+  "category": "ladybug",
+  "description": "Unlocked at 1 invite: a free spin every 24h",
+  "usage": ""
+ },
+ {
+  "name": "mysterybox",
+  "aliases": [
+   "mbox",
+   "lbbox"
+  ],
+  "category": "ladybug",
+  "description": "Unlocked at 10 invites + 100 messages: a mystery box every 3 days",
+  "usage": ""
+ },
+ {
+  "name": "setinvite",
+  "aliases": [
+   "invitesettings"
+  ],
+  "category": "ladybug",
+  "description": "Owner: set invite coins, diamonds, daily cap, group-add rewards, on/off",
+  "usage": ".setinvite coins 500 | diamonds 1 | cap 20 | groups on|off | on|off"
+ },
+ {
+  "name": "settitle",
+  "aliases": [
+   "mytitle",
+   "lbtitle"
+  ],
+  "category": "ladybug",
+  "description": "Unlocked at 5 invites: set a custom title on your card",
+  "usage": ".settitle <text>"
  },
  {
   "name": "speed",
@@ -1189,6 +1755,28 @@
   "category": "ladybug",
   "description": "Show the server and runtime the bot lives on",
   "usage": ".sysinfo"
+ },
+ {
+  "name": "unlocks",
+  "aliases": [
+   "perks",
+   "unlockables",
+   "rewardsmap"
+  ],
+  "category": "ladybug",
+  "description": "See what you can unlock by using the bot and inviting friends",
+  "usage": ".unlocks"
+ },
+ {
+  "name": "usecode",
+  "aliases": [
+   "joincode",
+   "invitedby",
+   "redeemcode"
+  ],
+  "category": "ladybug",
+  "description": "Enter the invite code of the friend who brought you",
+  "usage": ".usecode LB-XXXXXX"
  },
  {
   "name": "wings",
@@ -1369,7 +1957,7 @@
   ],
   "category": "media",
   "description": "Download audio from YouTube",
-  "usage": ".song <song name or YouTube link>  |  .song doc <name>  |  .song voice <name>"
+  "usage": ".song <name or link>  |  .song doc <name>  |  .song voice <name>"
  },
  {
   "name": "tiktok",
@@ -1403,7 +1991,7 @@
   ],
   "category": "media",
   "description": "Download video from YouTube",
-  "usage": ".video <song name or YouTube link>"
+  "usage": ".video <name or link>  |  .video doc <name or link>"
  },
  {
   "name": "yts",
@@ -1513,7 +2101,7 @@
    "bc"
   ],
   "category": "owner",
-  "description": "Broadcast message to all chats",
+  "description": "Broadcast message to all chats (paced, capped)",
   "usage": ".broadcast <message>"
  },
  {
@@ -1611,11 +2199,12 @@
   "name": "restart",
   "aliases": [
    "reboot",
-   "reload"
+   "restartserver",
+   "restartbot"
   ],
   "category": "owner",
-  "description": "Restart the bot (Owner Only)",
-  "usage": ".restart"
+  "description": "Safely restart the bot process (owner only, needs confirmation)",
+  "usage": ".restart  |  .restart confirm"
  },
  {
   "name": "savestatus",
@@ -1941,6 +2530,37 @@
   "usage": ".clock [city or Area/City]"
  },
  {
+  "name": "color",
+  "aliases": [
+   "colour",
+   "hex"
+  ],
+  "category": "utility",
+  "description": "Convert a colour between HEX, RGB and HSL",
+  "usage": ".color #8b5cf6  |  .color 139 92 246"
+ },
+ {
+  "name": "countdown",
+  "aliases": [
+   "daysuntil",
+   "until"
+  ],
+  "category": "utility",
+  "description": "How long until a date",
+  "usage": ".countdown <YYYY-MM-DD> [HH:MM]"
+ },
+ {
+  "name": "dice",
+  "aliases": [
+   "roll",
+   "flip",
+   "coin"
+  ],
+  "category": "utility",
+  "description": "Roll dice (2d6, d20) or flip a coin",
+  "usage": ".dice 2d6  |  .flip"
+ },
+ {
   "name": "hash",
   "aliases": [
    "checksum",
@@ -1999,8 +2619,26 @@
    "remindme"
   ],
   "category": "utility",
-  "description": "Set a reminder that pings this chat later",
-  "usage": ".remind <10s|5m|1h|1d> <what>"
+  "description": "Set, list, snooze or cancel reminders that ping this chat",
+  "usage": ".remind <10s|5m|1h|1d> <what> | list | cancel [id] | snooze <id> <time>"
+ },
+ {
+  "name": "split",
+  "aliases": [
+   "billsplit"
+  ],
+  "category": "utility",
+  "description": "Split a bill between people with optional tip",
+  "usage": ".split <total> <people> [tip%]"
+ },
+ {
+  "name": "strongpass",
+  "aliases": [
+   "pwgen"
+  ],
+  "category": "utility",
+  "description": "Generate a strong random password",
+  "usage": ".strongpass [length 8-64] [nosymbols]"
  },
  {
   "name": "tip",
@@ -2021,5 +2659,25 @@
   "category": "utility",
   "description": "Convert units (length, weight, temperature, data, speed)",
   "usage": ".unit <value> <from> <to>   e.g. .unit 10 km mi"
+ },
+ {
+  "name": "uuidgen",
+  "aliases": [
+   "newid"
+  ],
+  "category": "utility",
+  "description": "Generate random UUIDs",
+  "usage": ".uuidgen [1-10]"
+ },
+ {
+  "name": "worldtime",
+  "aliases": [
+   "time",
+   "tz",
+   "timein"
+  ],
+  "category": "utility",
+  "description": "Current time in any city or timezone",
+  "usage": ".worldtime <city | Area/City>"
  }
 ]

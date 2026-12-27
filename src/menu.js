@@ -19,9 +19,9 @@ const path = require('path');
 let pm = null;
 try { pm = require('./premiummark'); } catch (_) { try { pm = require('./premiummark.js'); } catch (e) { pm = null; } }
 
-const ORDER = ['general', 'ai', 'media', 'fun', 'games', 'utility', 'info', 'textmaker', 'anime', 'premium', 'admin', 'owner', 'ladybug', 'prank', 'festive'];
+const ORDER = ['general', 'ai', 'media', 'fun', 'games', 'utility', 'economy', 'info', 'textmaker', 'anime', 'premium', 'admin', 'owner', 'ladybug', 'prank', 'festive'];
 const EMOJI = {
-  general: '🏠', ai: '🤖', media: '🎬', fun: '🎭', games: '🎮', utility: '🧰', info: 'ℹ️', textmaker: '🖋️',
+  general: '🏠', ai: '🤖', media: '🎬', fun: '🎭', games: '🎮', utility: '🧰', economy: '💰', download: '⬇️', crush: '💘', group: '🔵', info: 'ℹ️', textmaker: '🖋️',
   anime: '🌸', premium: '💎', admin: '🛡️', owner: '👑', ladybug: '🐞', prank: '😈', festive: '🎄',
 };
 const RESTRICTED = new Set(['owner']);
